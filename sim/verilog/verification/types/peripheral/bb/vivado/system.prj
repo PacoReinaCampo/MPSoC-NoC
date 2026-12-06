@@ -43,6 +43,7 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 
+vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/peripheral/bb/peripheral_bb_pkg.vhd
 vhdl2008 work ../../../../../../../verification/types/application/peripheral/bb/peripheral_design.vhd
 
 vhdl2008 work ../../../../../../../verification/types/library/peripheral/bb/peripheral_model.vhd

@@ -42,6 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
+../../../../../../../rtl/vhdl/code/pkg/peripheral/apb4/peripheral_apb4_pkg.vhd
 ../../../../../../../validation/types/application/peripheral/apb4/peripheral_design.vhd
 
 ../../../../../../../validation/types/library/peripheral/apb4/peripheral_model.vhd

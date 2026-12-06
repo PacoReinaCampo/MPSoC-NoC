@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              UVM PERIPHERAL Testbench                                      //
+//              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -43,46 +44,31 @@ import uvm_pkg::*;
 `include "peripheral_model.sv"
 
 module peripheral_uvm_testbench;
-  // Clock and Reset declaration
-  bit PCLK;
+  bit pclk;
 
-  // Clock Generation
-  always #1 PCLK = ~PCLK;
+  always #5 pclk = ~pclk;
 
-  initial begin
-    PCLK = 0;
-  end
+  peripheral_design_if vif (pclk);
 
-  // Virtual interface
-  peripheral_design_if vif (PCLK);
-
-  // DUT instantiation
   peripheral_design dut (
-    // Global Signals
-    .PCLK   (vif.PCLK),
-    .PRESETn(vif.PRESETn),
-
-    .PADDR   (vif.PADDR),
-    .PWRITE  (vif.PWRITE),
-    .PSEL    (vif.PSEL),
-    .PENABLE (vif.PENABLE),
-    .PWDATA  (vif.PWDATA),
-    .PRDATA  (vif.PRDATA),
-    .PREADY  (vif.PREADY),
-    .PSLVERR (vif.PSLVERR)
+    .pclk   (vif.pclk),
+    .presetn(vif.presetn),
+    .paddr  (vif.paddr),
+    .pprot  (vif.pprot),
+    .psel   (vif.psel),
+    .penable(vif.penable),
+    .pwrite (vif.pwrite),
+    .pwdata (vif.pwdata),
+    .pstrb  (vif.pstrb),
+    .pready (vif.pready),
+    .prdata (vif.prdata),
+    .pslverr(vif.pslverr)
   );
 
   initial begin
-    // Passing the interface handle to lower heirarchy using set method
     uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
-
-    // Enable wave dump
     $dumpfile("dump.vcd");
-    $dumpvars(0);
-  end
-
-  // Calling TestCase
-  initial begin
-    run_test("base_test");
+    $dumpvars(0, peripheral_uvm_testbench);
+    run_test("peripheral_uvm_test");
   end
 endmodule

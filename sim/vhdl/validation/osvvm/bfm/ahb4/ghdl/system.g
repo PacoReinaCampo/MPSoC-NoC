@@ -1,20 +1,21 @@
 set -e
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg_default.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/TextUtilPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/ResolutionPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/NamePkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmGlobalPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/VendorCovApiPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/TranscriptPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/AlertLogPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/NameStorePkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/MessageListPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/SortListPkg_int.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomBasePkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomPkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomProcedurePkg.vhd
-ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/CoveragePkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/OsvvmScriptSettingsPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/OsvvmScriptSettingsPkg_default.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/TextUtilPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/ResolutionPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/NamePkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/OsvvmGlobalPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/VendorCovApiPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/TranscriptPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/AlertLogPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/NameStorePkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/MessageListPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/SortListPkg_int.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/RandomBasePkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/RandomPkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/RandomProcedurePkg.vhd
+ghdl -a --std=08 --work=osvvm ../../../../../../../validation/osvvm/src/CoveragePkg.vhd
+ghdl -a --std=08 ../../../../../../../rtl/vhdl/code/pkg/peripheral/ahb4/peripheral_ahb4_pkg.vhd
 ghdl -a --std=08 ../../../../../../../validation/osvvm/application/bfm/ahb4/peripheral_design.vhd
 ghdl -a --std=08 ../../../../../../../validation/osvvm/library/bfm/ahb4/peripheral_model.vhd
 ghdl -a --std=08 ../../../../../../../validation/osvvm/library/bfm/ahb4/peripheral_testbench.vhd

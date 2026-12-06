@@ -43,6 +43,7 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 
+vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/peripheral/axi4/peripheral_axi4_pkg.vhd
 vhdl2008 work ../../../../../../../validation/types/application/bfm/axi4/peripheral_design.vhd
 
 vhdl2008 work ../../../../../../../validation/types/library/bfm/axi4/peripheral_model.vhd

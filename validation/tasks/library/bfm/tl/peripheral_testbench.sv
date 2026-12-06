@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks BFM Testbench                                           //
+//              TileLink TL-UL Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -39,79 +40,45 @@
 
 `include "peripheral_model.sv"
 
-import peripheral_axi4_pkg::*;
+import peripheral_tl_pkg::*;
 
 module peripheral_testbench;
-  bit aclk;
+  bit clk;
 
-  // Clock declaration
-  always #1 aclk = ~aclk;
+  always #5 clk = ~clk;
 
-  initial begin
-    aclk = 0;
-  end
+  peripheral_design_if vif (clk);
 
-  // Interface instantiation
-  peripheral_design_if vif (aclk);
-
-  // DUT instantiation
   peripheral_design dut (
-    // Global Signals
-    .aclk   (vif.aclk),
-    .aresetn(vif.aresetn),
-
-    // Write Address Channel
-    .awid   (vif.awid),
-    .awadr  (vif.awadr),
-    .awlen  (vif.awlen),
-    .awsize (vif.awsize),
-    .awburst(vif.awburst),
-    .awlock (vif.awlock),
-    .awcache(vif.awcache),
-    .awprot (vif.awprot),
-    .awvalid(vif.awvalid),
-    .awready(vif.awready),
-
-    // Write Data Channel
-    .wid   (vif.wid),
-    .wrdata(vif.wrdata),
-    .wstrb (vif.wstrb),
-    .wlast (vif.wlast),
-    .wvalid(vif.wvalid),
-    .wready(vif.wready),
-
-    // Write Response Channel
-    .bid   (vif.bid),
-    .bresp (vif.bresp),
-    .bvalid(vif.bvalid),
-    .bready(vif.bready),
-
-    // Read Address Channel
-    .arid   (vif.arid),
-    .araddr (vif.araddr),
-    .arlen  (vif.arlen),
-    .arsize (vif.arsize),
-    .arlock (vif.arlock),
-    .arcache(vif.arcache),
-    .arprot (vif.arprot),
-    .arvalid(vif.arvalid),
-    .arready(vif.arready),
-
-    // Read Data Channel
-    .rid   (vif.rid),
-    .rdata (vif.rdata),
-    .rresp (vif.rresp),
-    .rlast (vif.rlast),
-    .rvalid(vif.rvalid),
-    .rready(vif.rready)
+    .clk      (vif.clk),
+    .rst_n    (vif.rst_n),
+    .a_valid  (vif.a_valid),
+    .a_ready  (vif.a_ready),
+    .a_opcode (vif.a_opcode),
+    .a_param  (vif.a_param),
+    .a_size   (vif.a_size),
+    .a_source (vif.a_source),
+    .a_address(vif.a_address),
+    .a_mask   (vif.a_mask),
+    .a_data   (vif.a_data),
+    .a_corrupt(vif.a_corrupt),
+    .d_valid  (vif.d_valid),
+    .d_ready  (vif.d_ready),
+    .d_opcode (vif.d_opcode),
+    .d_param  (vif.d_param),
+    .d_size   (vif.d_size),
+    .d_source (vif.d_source),
+    .d_sink   (vif.d_sink),
+    .d_denied (vif.d_denied),
+    .d_data   (vif.d_data),
+    .d_corrupt(vif.d_corrupt)
   );
 
   initial begin
-    // Enable wave dump
     $dumpfile("dump.vcd");
-    $dumpvars(0);
+    $dumpvars(0, peripheral_testbench);
     vif.run();
-    $display("Peripheral tasks template PASS");
+    $display("Peripheral tasks TL template PASS");
     $finish;
   end
 endmodule

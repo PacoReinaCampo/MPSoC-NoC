@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Procedures PERIPHERAL Testbench                               --
+--              openMSP430 BackBone Bus Interface                             --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,46 +41,108 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
+use work.peripheral_bb_pkg.all;
+use work.peripheral_types_design_pkg.all;
 use work.peripheral_types_model_pkg.all;
 
 entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
-  signal clk, reset_n : std_logic := '0';
-  signal left, right : unsigned(3 downto 0) := (others => '0');
-  signal result, reference : unsigned(4 downto 0);
+  signal mclk     : std_logic := '0';
+  signal puc_rst  : std_logic := '1';
+  signal per_addr : std_logic_vector(BB_ADDR_WIDTH - 1 downto 0) := (others => '0');
+  signal per_din  : std_logic_vector(BB_DATA_WIDTH - 1 downto 0) := (others => '0');
+  signal per_en   : std_logic := '0';
+  signal per_we   : std_logic_vector(BB_WE_WIDTH - 1 downto 0)   := "00";
+
+  signal per_dout_dut, per_dout_ref : std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
 begin
-  clk <= not clk after 5 ns;
+  mclk <= not mclk after 5 ns;
 
   dut : entity work.peripheral_types_design
-    port map (clk, reset_n, left, right, result);
+    generic map (BASE_ADDR => BB_BASE_ADDR)
+    port map (
+      mclk => mclk, puc_rst => puc_rst, per_addr => per_addr,
+      per_din => per_din, per_en => per_en, per_we => per_we, per_dout => per_dout_dut
+    );
 
   model : entity work.peripheral_types_model
-    port map (clk, reset_n, left, right, reference);
+    generic map (BASE_ADDR => BB_BASE_ADDR)
+    port map (
+      mclk => mclk, puc_rst => puc_rst, per_addr => per_addr,
+      per_din => per_din, per_en => per_en, per_we => per_we, per_dout => per_dout_ref
+    );
 
   stimulus : process
-    procedure drive_and_check(a, b : natural) is
+    procedure reset_bus is
     begin
-      wait until falling_edge(clk);
-      left <= to_unsigned(a, left'length);
-      right <= to_unsigned(b, right'length);
-      wait until rising_edge(clk);
+      puc_rst  <= '1';
+      per_addr <= (others => '0');
+      per_din  <= (others => '0');
+      per_en   <= '0';
+      per_we   <= "00";
+      wait until falling_edge(mclk);
+      wait until falling_edge(mclk);
+      puc_rst  <= '0';
+      wait until falling_edge(mclk);
+    end procedure;
+
+    procedure bb_write(
+      constant addr : in std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
+      constant val  : in std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
+      constant we   : in std_logic_vector(BB_WE_WIDTH - 1 downto 0)
+    ) is
+    begin
+      wait until falling_edge(mclk);
+      per_addr <= addr;
+      per_din  <= val;
+      per_en   <= '1';
+      per_we   <= we;
       wait for 1 ns;
-      check_sum(result, reference, a+b);
+      check_bb_word("write_or_bus", per_dout_dut, per_dout_ref, x"0000");
+      wait until rising_edge(mclk);
+      wait until falling_edge(mclk);
+      per_en <= '0';
+      per_we <= "00";
+    end procedure;
+
+    procedure bb_read(
+      constant addr    : in std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
+      constant exp_val : in std_logic_vector(BB_DATA_WIDTH - 1 downto 0)
+    ) is
+    begin
+      wait until falling_edge(mclk);
+      per_addr <= addr;
+      per_din  <= (others => '0');
+      per_en   <= '1';
+      per_we   <= "00";
+      wait for 1 ns;
+      check_bb_word("read", per_dout_dut, per_dout_ref, exp_val);
+      wait until rising_edge(mclk);
+      wait until falling_edge(mclk);
+      per_en <= '0';
     end procedure;
   begin
-    wait until rising_edge(clk);
-    assert result = 0 and reference = 0 report "Incorrect fixture reset" severity failure;
-    reset_n <= '1';
-    for a in 0 to 15 loop
-      for b in 0 to 15 loop
-        drive_and_check(a, b);
-      end loop;
-    end loop;
-    report "Peripheral procedures template PASS" severity note;
+    reset_bus;
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"0000");
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"1234", "11");
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 1), x"96A5", "11");
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 2), x"5A69", "11");
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 3), x"ABCD", "11");
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"1234");
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 1), x"96A5");
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 2), x"5A69");
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 3), x"ABCD");
+    -- Byte-lane writes
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"00EF", "01");
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"12EF");
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 1), x"BE00", "10");
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 1), x"BEA5");
+    -- Unselected address must drive 0x0000 (openMSP430 OR-bus)
+    bb_read ("00000000010000", x"0000");
+    report "Peripheral procedures BB template PASS" severity note;
     finish;
     wait;
   end process;

@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks PERIPHERAL Model Interface                              //
+//              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -37,105 +38,119 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+import peripheral_ahb4_pkg::*;
+
 interface peripheral_design_if (
-  input logic aclk
+  input logic hclk
 );
+  logic        hresetn;
+  logic        hsel;
+  logic [31:0] haddr;
+  logic [ 1:0] htrans;
+  logic        hwrite;
+  logic [ 2:0] hsize;
+  logic [ 2:0] hburst;
+  logic [ 3:0] hprot;
+  logic        hmastlock;
+  logic [31:0] hwdata;
+  logic        hready;
+  logic        hreadyout;
+  logic        hresp;
+  logic [31:0] hrdata;
 
-  // Global Signals
-  logic        aresetn; // Active LOW
-
-  // Write Address Channel
-  logic [ 3:0] awid;     // Address Write ID
-  logic [31:0] awadr;    // Write Address
-  logic [ 3:0] awlen;    // Burst Length
-  logic [ 2:0] awsize;   // Burst Size
-  logic [ 1:0] awburst;  // Burst Type
-  logic [ 1:0] awlock;   // Lock Type
-  logic [ 3:0] awcache;  // Cache Type
-  logic [ 2:0] awprot;   // Protection Type
-  logic        awvalid;  // Write Address Valid
-  logic        awready;  // Write Address Ready
-
-  // Write Data Channel
-  logic [ 3:0] wid;     // Write ID
-  logic [31:0] wrdata;  // Write Data
-  logic [ 3:0] wstrb;   // Write Strobes
-  logic        wlast;   // Write Last
-  logic        wvalid;  // Write Valid
-  logic        wready;  // Write Ready
-
-  // Write Response CHannel
-  logic [3:0] bid;     // Response ID
-  logic [1:0] bresp;   // Write Response
-  logic       bvalid;  // Write Response Valid
-  logic       bready;  // Response Ready
-
-  // Read Address Channel
-  logic [ 3:0] arid;     // Read Address ID
-  logic [31:0] araddr;   // Read Address
-  logic [ 3:0] arlen;    // Burst Length
-  logic [ 2:0] arsize;   // Burst Size
-  logic [ 1:0] arlock;   // Lock Type
-  logic [ 3:0] arcache;  // Cache Type
-  logic [ 2:0] arprot;   // Protection Type
-  logic        arvalid;  // Read Address Valid
-  logic        arready;  // Read Address Ready
-
-  // Read Data Channel
-  logic [ 3:0] rid;     // Read ID
-  logic [31:0] rdata;   // Read Data
-  logic [ 1:0] rresp;   // Read Response
-  logic        rlast;   // Read Last
-  logic        rvalid;  // Read Valid
-  logic        rready;  // Read Ready
-
-
-  task automatic write_word(input logic [31:0] address, input logic [31:0] value);
-    @(negedge aclk);
-    awadr = address;
-    awvalid = 1;
-    wrdata = value;
-    wstrb = '1;
-    wvalid = 1;
-    wlast = 1;
-    bready = 1;
-
-    @(negedge aclk);
-    if ({awready, wready, bvalid, bresp} !== 5'b11100)
-      $fatal(1, "AXI4 fixture did not acknowledge write at %h", address);
-    awvalid = 0;
-    wvalid = 0;
-    wlast = 0;
-    bready = 0;
+  task automatic reset_bus;
+    hresetn   = 1'b0;
+    hsel      = 1'b0;
+    haddr     = 32'h0;
+    htrans    = HTRANS_IDLE;
+    hwrite    = 1'b0;
+    hsize     = HSIZE_WORD;
+    hburst    = HBURST_SINGLE;
+    hprot     = HPROT_DATA;
+    hmastlock = 1'b0;
+    hwdata    = 32'h0;
+    hready    = 1'b1;
+    repeat (2) @(negedge hclk);
+    hresetn = 1'b1;
+    @(negedge hclk);
   endtask
 
-  task automatic read_word(input logic [31:0] address, input logic [31:0] expected);
-    @(negedge aclk);
-    araddr = address;
-    arvalid = 1;
-    @(negedge aclk);
-    if (arready !== 1'b1)
-      $fatal(1, "AXI4 fixture did not accept read address %h", address);
-    arvalid = 0;
-    rready = 1;
-    @(negedge aclk);
-    if (rvalid !== 1'b1 || rresp !== 2'b00 || rdata !== expected)
-      $fatal(1, "AXI4 read at %h returned %h, expected %h", address, rdata, expected);
-    rready = 0;
+  task automatic write_transfer(input logic [31:0] address, input logic [31:0] data, input logic [2:0] size);
+    // Address phase
+    @(negedge hclk);
+    hsel   = 1'b1;
+    haddr  = address;
+    htrans = HTRANS_NONSEQ;
+    hwrite = 1'b1;
+    hsize  = size;
+    hready = hreadyout;
+    @(posedge hclk);
+    // Data phase
+    @(negedge hclk);
+    hsel   = 1'b0;
+    htrans = HTRANS_IDLE;
+    hwdata = data;
+    hready = hreadyout;
+    @(posedge hclk);
+    if (hreadyout !== 1'b1 || hresp !== HRESP_OKAY)
+      $fatal(1, "AHB4 write at %h failed (hreadyout=%b hresp=%b)", address, hreadyout, hresp);
+  endtask
+
+  task automatic read_transfer(input logic [31:0] address, input logic [31:0] expected);
+    // Address phase
+    @(negedge hclk);
+    hsel   = 1'b1;
+    haddr  = address;
+    htrans = HTRANS_NONSEQ;
+    hwrite = 1'b0;
+    hsize  = HSIZE_WORD;
+    hready = hreadyout;
+    @(posedge hclk);
+    // Data phase
+    @(negedge hclk);
+    hsel   = 1'b0;
+    htrans = HTRANS_IDLE;
+    hready = hreadyout;
+    @(posedge hclk);
+    if (hreadyout !== 1'b1 || hresp !== HRESP_OKAY || hrdata !== expected)
+      $fatal(1, "AHB4 read at %h returned %h (resp=%b), expected %h", address, hrdata, hresp, expected);
+  endtask
+
+  task automatic check_error(input logic [31:0] address);
+    @(negedge hclk);
+    hsel   = 1'b1;
+    haddr  = address;
+    htrans = HTRANS_NONSEQ;
+    hwrite = 1'b0;
+    hsize  = HSIZE_WORD;
+    hready = 1'b1;
+    @(posedge hclk);
+    // Cycle 1 of 2-cycle ERROR response
+    @(negedge hclk);
+    hsel   = 1'b0;
+    htrans = HTRANS_IDLE;
+    if (hreadyout !== 1'b0 || hresp !== HRESP_ERROR)
+      $fatal(1, "AHB4 error beat 1 failed at %h (hreadyout=%b hresp=%b)", address, hreadyout, hresp);
+    @(posedge hclk);
+    // Cycle 2 of 2-cycle ERROR response
+    @(negedge hclk);
+    if (hreadyout !== 1'b1 || hresp !== HRESP_ERROR)
+      $fatal(1, "AHB4 error beat 2 failed at %h (hreadyout=%b hresp=%b)", address, hreadyout, hresp);
+    @(posedge hclk);
   endtask
 
   task automatic run;
-    aresetn = 0;
-    {awid, awadr, awlen, awsize, awburst, awlock, awcache, awprot, awvalid} = '0;
-    {wid, wrdata, wstrb, wlast, wvalid, bready} = '0;
-    {arid, araddr, arlen, arsize, arlock, arcache, arprot, arvalid, rready} = '0;
-    awsize = 3'd2;
-    arsize = 3'd2;
-    repeat (2) @(negedge aclk);
-    aresetn = 1;
-    write_word(4, 32'h12345678);
-    write_word(8, 32'h96a55a69);
-    read_word(4, 32'h12345678);
-    read_word(8, 32'h96a55a69);
+    reset_bus();
+    write_transfer(32'h0000_0004, 32'h1234_5678, HSIZE_WORD);
+    write_transfer(32'h0000_0008, 32'h96a5_5a69, HSIZE_WORD);
+    read_transfer (32'h0000_0004, 32'h1234_5678);
+    read_transfer (32'h0000_0008, 32'h96a5_5a69);
+    // Byte and halfword updates
+    write_transfer(32'h0000_0005, 32'h0000_aa00, HSIZE_BYTE);
+    read_transfer (32'h0000_0004, 32'h1234_aa78);
+    write_transfer(32'h0000_000a, 32'hbeef_0000, HSIZE_HWORD);
+    read_transfer (32'h0000_0008, 32'hbeef_5a69);
+    // Out-of-range error check
+    check_error(32'h0000_0400);
   endtask
 endinterface

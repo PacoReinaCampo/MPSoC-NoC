@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks PERIPHERAL Model Interface                              //
+//              TileLink TL-UL Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -37,105 +38,127 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+import peripheral_tl_pkg::*;
+
 interface peripheral_design_if (
-  input logic aclk
+  input logic clk
 );
+  logic                       rst_n;
+  logic                       a_valid;
+  logic                       a_ready;
+  logic [                2:0] a_opcode;
+  logic [                2:0] a_param;
+  logic [  TL_SIZE_WIDTH-1:0] a_size;
+  logic [TL_SOURCE_WIDTH-1:0] a_source;
+  logic [  TL_ADDR_WIDTH-1:0] a_address;
+  logic [  TL_MASK_WIDTH-1:0] a_mask;
+  logic [  TL_DATA_WIDTH-1:0] a_data;
+  logic                       a_corrupt;
 
-  // Global Signals
-  logic        aresetn; // Active LOW
+  logic                       d_valid;
+  logic                       d_ready;
+  logic [                2:0] d_opcode;
+  logic [                1:0] d_param;
+  logic [  TL_SIZE_WIDTH-1:0] d_size;
+  logic [TL_SOURCE_WIDTH-1:0] d_source;
+  logic                       d_sink;
+  logic                       d_denied;
+  logic [  TL_DATA_WIDTH-1:0] d_data;
+  logic                       d_corrupt;
 
-  // Write Address Channel
-  logic [ 3:0] awid;     // Address Write ID
-  logic [31:0] awadr;    // Write Address
-  logic [ 3:0] awlen;    // Burst Length
-  logic [ 2:0] awsize;   // Burst Size
-  logic [ 1:0] awburst;  // Burst Type
-  logic [ 1:0] awlock;   // Lock Type
-  logic [ 3:0] awcache;  // Cache Type
-  logic [ 2:0] awprot;   // Protection Type
-  logic        awvalid;  // Write Address Valid
-  logic        awready;  // Write Address Ready
-
-  // Write Data Channel
-  logic [ 3:0] wid;     // Write ID
-  logic [31:0] wrdata;  // Write Data
-  logic [ 3:0] wstrb;   // Write Strobes
-  logic        wlast;   // Write Last
-  logic        wvalid;  // Write Valid
-  logic        wready;  // Write Ready
-
-  // Write Response CHannel
-  logic [3:0] bid;     // Response ID
-  logic [1:0] bresp;   // Write Response
-  logic       bvalid;  // Write Response Valid
-  logic       bready;  // Response Ready
-
-  // Read Address Channel
-  logic [ 3:0] arid;     // Read Address ID
-  logic [31:0] araddr;   // Read Address
-  logic [ 3:0] arlen;    // Burst Length
-  logic [ 2:0] arsize;   // Burst Size
-  logic [ 1:0] arlock;   // Lock Type
-  logic [ 3:0] arcache;  // Cache Type
-  logic [ 2:0] arprot;   // Protection Type
-  logic        arvalid;  // Read Address Valid
-  logic        arready;  // Read Address Ready
-
-  // Read Data Channel
-  logic [ 3:0] rid;     // Read ID
-  logic [31:0] rdata;   // Read Data
-  logic [ 1:0] rresp;   // Read Response
-  logic        rlast;   // Read Last
-  logic        rvalid;  // Read Valid
-  logic        rready;  // Read Ready
-
-
-  task automatic write_word(input logic [31:0] address, input logic [31:0] value);
-    @(negedge aclk);
-    awadr = address;
-    awvalid = 1;
-    wrdata = value;
-    wstrb = '1;
-    wvalid = 1;
-    wlast = 1;
-    bready = 1;
-
-    @(negedge aclk);
-    if ({awready, wready, bvalid, bresp} !== 5'b11100)
-      $fatal(1, "AXI4 fixture did not acknowledge write at %h", address);
-    awvalid = 0;
-    wvalid = 0;
-    wlast = 0;
-    bready = 0;
+  task automatic reset_bus;
+    rst_n     = 1'b0;
+    a_valid   = 1'b0;
+    a_opcode  = TL_A_GET;
+    a_param   = 3'd0;
+    a_size    = 2'd2;
+    a_source  = 4'd0;
+    a_address = 32'h0;
+    a_mask    = 4'h0;
+    a_data    = 32'h0;
+    a_corrupt = 1'b0;
+    d_ready   = 1'b0;
+    repeat (2) @(negedge clk);
+    rst_n = 1'b1;
+    @(negedge clk);
   endtask
 
-  task automatic read_word(input logic [31:0] address, input logic [31:0] expected);
-    @(negedge aclk);
-    araddr = address;
-    arvalid = 1;
-    @(negedge aclk);
-    if (arready !== 1'b1)
-      $fatal(1, "AXI4 fixture did not accept read address %h", address);
-    arvalid = 0;
-    rready = 1;
-    @(negedge aclk);
-    if (rvalid !== 1'b1 || rresp !== 2'b00 || rdata !== expected)
-      $fatal(1, "AXI4 read at %h returned %h, expected %h", address, rdata, expected);
-    rready = 0;
+  task automatic send_req(
+    input logic [                2:0] opcode,
+    input logic [TL_SOURCE_WIDTH-1:0] src,
+    input logic [  TL_ADDR_WIDTH-1:0] addr,
+    input logic [  TL_MASK_WIDTH-1:0] mask,
+    input logic [  TL_DATA_WIDTH-1:0] data,
+    input logic [  TL_DATA_WIDTH-1:0] exp_data,
+    input bit                         exp_denied,
+    input int                         d_stall
+  );
+    int cycles;
+    bit done;
+    logic [2:0] exp_d_op;
+
+    exp_d_op = (opcode == TL_A_GET) ? TL_D_ACCESS_ACK_DATA : TL_D_ACCESS_ACK;
+
+    // Channel A request
+    @(negedge clk);
+    a_valid   = 1'b1;
+    a_opcode  = opcode;
+    a_param   = 3'd0;
+    a_size    = 2'd2;
+    a_source  = src;
+    a_address = addr;
+    a_mask    = mask;
+    a_data    = data;
+    a_corrupt = 1'b0;
+    d_ready   = 1'b0;
+
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge clk);
+      if (a_ready === 1'b1) done = 1'b1;
+    end
+    if (!done) $fatal(1, "TileLink Channel A timeout at %h", addr);
+
+    @(negedge clk);
+    a_valid = 1'b0;
+
+    // Optional Channel D backpressure
+    if (d_stall > 0) begin
+      for (cycles = 0; cycles < d_stall; cycles = cycles + 1) begin
+        @(posedge clk);
+        if (d_valid !== 1'b1)
+          $fatal(1, "TileLink d_valid dropped during stall at %h", addr);
+      end
+      @(negedge clk);
+    end
+    d_ready = 1'b1;
+
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge clk);
+      if (d_valid === 1'b1) begin
+        done = 1'b1;
+        if (d_opcode !== exp_d_op || d_source !== src || d_denied !== exp_denied ||
+            (opcode == TL_A_GET && !exp_denied && d_data !== exp_data))
+          $fatal(1, "TileLink Channel D mismatch at %h: op=%0d src=%0d denied=%b data=%h exp=%h",
+                 addr, d_opcode, d_source, d_denied, d_data, exp_data);
+      end
+    end
+    if (!done) $fatal(1, "TileLink Channel D timeout at %h", addr);
+    @(negedge clk);
+    d_ready = 1'b0;
   endtask
 
   task automatic run;
-    aresetn = 0;
-    {awid, awadr, awlen, awsize, awburst, awlock, awcache, awprot, awvalid} = '0;
-    {wid, wrdata, wstrb, wlast, wvalid, bready} = '0;
-    {arid, araddr, arlen, arsize, arlock, arcache, arprot, arvalid, rready} = '0;
-    awsize = 3'd2;
-    arsize = 3'd2;
-    repeat (2) @(negedge aclk);
-    aresetn = 1;
-    write_word(4, 32'h12345678);
-    write_word(8, 32'h96a55a69);
-    read_word(4, 32'h12345678);
-    read_word(8, 32'h96a55a69);
+    reset_bus();
+    send_req(TL_A_PUT_FULL_DATA,    4'd1, 32'h0000_0004, 4'b1111, 32'h1234_5678, 32'h0,        1'b0, 0);
+    send_req(TL_A_PUT_FULL_DATA,    4'd2, 32'h0000_0008, 4'b1111, 32'h96a5_5a69, 32'h0,        1'b0, 0);
+    send_req(TL_A_GET,              4'd3, 32'h0000_0004, 4'b1111, 32'h0,         32'h1234_5678, 1'b0, 0);
+    send_req(TL_A_GET,              4'd4, 32'h0000_0008, 4'b1111, 32'h0,         32'h96a5_5a69, 1'b0, 2);
+    // Partial data write + readback
+    send_req(TL_A_PUT_PARTIAL_DATA, 4'd5, 32'h0000_0004, 4'b1010, 32'haa00_bb00, 32'h0,        1'b0, 0);
+    send_req(TL_A_GET,              4'd6, 32'h0000_0004, 4'b1111, 32'h0,         32'haa34_bb78, 1'b0, 0);
+    // Out-of-range denied check
+    send_req(TL_A_GET,              4'd7, 32'h0000_0400, 4'b1111, 32'h0,         32'h0,        1'b1, 0);
   endtask
 endinterface

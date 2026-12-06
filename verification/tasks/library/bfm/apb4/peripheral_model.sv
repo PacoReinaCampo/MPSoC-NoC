@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks BFM Model Interface                                     //
+//              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -42,65 +43,85 @@ import peripheral_apb4_pkg::*;
 interface peripheral_design_if (
   input logic pclk
 );
-
   logic                  presetn;
-
   logic [PADDR_SIZE-1:0] paddr;
-  logic [           1:0] pstrb;
-  logic                  pwrite;
-  logic                  pready;
+  logic [           2:0] pprot;
   logic                  psel;
-  logic [PDATA_SIZE-1:0] pwdata;
-  logic [PDATA_SIZE-1:0] prdata;
   logic                  penable;
+  logic                  pwrite;
+  logic [PDATA_SIZE-1:0] pwdata;
+  logic [PSTRB_SIZE-1:0] pstrb;
+  logic                  pready;
+  logic [PDATA_SIZE-1:0] prdata;
   logic                  pslverr;
 
+  task automatic reset_bus;
+    presetn = 1'b0;
+    paddr   = '0;
+    pprot   = PPROT_NORMAL;
+    psel    = 1'b0;
+    penable = 1'b0;
+    pwrite  = 1'b0;
+    pwdata  = '0;
+    pstrb   = '0;
+    repeat (2) @(negedge pclk);
+    presetn = 1'b1;
+    @(negedge pclk);
+  endtask
 
-  task automatic access_word(input logic [PADDR_SIZE-1:0] address,
-                             input logic [PDATA_SIZE-1:0] value, input bit write_word);
+  task automatic access_word(
+    input logic [PADDR_SIZE-1:0] address,
+    input logic [PDATA_SIZE-1:0] value,
+    input logic [PSTRB_SIZE-1:0] strobe,
+    input bit                    write_word,
+    input bit                    expect_err
+  );
     int cycles;
     bit responded;
 
+    // SETUP phase
     @(negedge pclk);
-    paddr = address;
-    pwrite = write_word;
-    pstrb = '1;
-    pwdata = value;
-    psel = 1;
-    penable = 0;
+    paddr   = address;
+    pprot   = PPROT_NORMAL;
+    pwrite  = write_word;
+    pstrb   = write_word ? strobe : '0;
+    pwdata  = value;
+    psel    = 1'b1;
+    penable = 1'b0;
+
+    // ACCESS phase
     @(negedge pclk);
-    penable = 1;
-    responded = 0;
-    for (cycles = 0; cycles < 16 && !responded; cycles++) begin
+    penable   = 1'b1;
+    responded = 1'b0;
+    for (cycles = 0; cycles < 16 && !responded; cycles = cycles + 1) begin
       @(posedge pclk);
       if (pready === 1'b1) begin
-        responded = 1;
-        if (pslverr !== 1'b0 || (!write_word && prdata !== value))
-          $fatal(1, "APB4 access at %h returned %h, expected %h", address, prdata, value);
+        responded = 1'b1;
+        if (pslverr !== expect_err)
+          $fatal(1, "APB4 pslverr mismatch at %h: got %b expected %b", address, pslverr, expect_err);
+        if (!write_word && !expect_err && prdata !== value)
+          $fatal(1, "APB4 read at %h returned %h, expected %h", address, prdata, value);
       end
     end
     if (!responded)
       $fatal(1, "APB4 access at %h timed out", address);
 
     @(negedge pclk);
-    psel = 0;
-    penable = 0;
+    psel    = 1'b0;
+    penable = 1'b0;
     @(posedge pclk);
   endtask
 
   task automatic run;
-    presetn = 0;
-    psel = 0;
-    penable = 0;
-    pwrite = 0;
-    paddr = 0;
-    pwdata = 0;
-    pstrb = 0;
-    repeat (2) @(negedge pclk);
-    presetn = 1;
-    access_word(1, 'h12345678, 1);
-    access_word(2, 'h96a55a69, 1);
-    access_word(1, 'h12345678, 0);
-    access_word(2, 'h96a55a69, 0);
+    reset_bus();
+    access_word(32'h0000_0004, 32'h1234_5678, 4'b1111, 1'b1, 1'b0);
+    access_word(32'h0000_0008, 32'h96a5_5a69, 4'b1111, 1'b1, 1'b0);
+    access_word(32'h0000_0004, 32'h1234_5678, 4'b0000, 1'b0, 1'b0);
+    access_word(32'h0000_0008, 32'h96a5_5a69, 4'b0000, 1'b0, 1'b0);
+    // Partial byte-strobe write
+    access_word(32'h0000_0004, 32'h00ff_00aa, 4'b0101, 1'b1, 1'b0);
+    access_word(32'h0000_0004, 32'h12ff_56aa, 4'b0000, 1'b0, 1'b0);
+    // Out-of-range error check
+    access_word(32'h0000_0400, 32'h0000_0000, 4'b0000, 1'b0, 1'b1);
   endtask
 endinterface

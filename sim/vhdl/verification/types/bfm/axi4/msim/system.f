@@ -42,6 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
+../../../../../../../rtl/vhdl/code/pkg/peripheral/axi4/peripheral_axi4_pkg.vhd
 ../../../../../../../verification/types/application/bfm/axi4/peripheral_design.vhd
 
 ../../../../../../../verification/types/library/bfm/axi4/peripheral_model.vhd

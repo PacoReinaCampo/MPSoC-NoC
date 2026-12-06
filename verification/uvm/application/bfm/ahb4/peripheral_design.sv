@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              UVM BFM Design Template                                       //
+//              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -37,169 +38,129 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-import peripheral_axi4_pkg::*;
+import peripheral_ahb4_pkg::*;
 
-module peripheral_design (
+module peripheral_design #(
+  parameter HADDR_WIDTH = 32,
+  parameter HDATA_WIDTH = 32,
+  parameter MEM_DEPTH   = 64
+) (
+  input  logic                   hclk,
+  input  logic                   hresetn,
 
-  // Global Signals
-  input wire aclk,
-  input wire aresetn, // Active LOW
+  input  logic                   hsel,
+  input  logic [HADDR_WIDTH-1:0] haddr,
+  input  logic [            1:0] htrans,
+  input  logic                   hwrite,
+  input  logic [            2:0] hsize,
+  input  logic [            2:0] hburst,
+  input  logic [            3:0] hprot,
+  input  logic                   hmastlock,
+  input  logic [HDATA_WIDTH-1:0] hwdata,
+  input  logic                   hready,
 
-  // Write Address Channel
-  input  wire [ 3:0] awid,     // Address Write ID
-  input  wire [31:0] awadr,    // Write Address
-  input  wire [ 3:0] awlen,    // Burst Length
-  input  wire [ 2:0] awsize,   // Burst Size
-  input  wire [ 1:0] awburst,  // Burst Type
-  input  wire [ 1:0] awlock,   // Lock Type
-  input  wire [ 3:0] awcache,  // Cache Type
-  input  wire [ 2:0] awprot,   // Protection Type
-  input  wire        awvalid,  // Write Address Valid
-  output reg         awready,  // Write Address Ready
-
-  // Write Data Channel
-  input  wire [ 3:0] wid,     // Write ID
-  input  wire [31:0] wrdata,  // Write Data
-  input  wire [ 3:0] wstrb,   // Write Strobes
-  input  wire        wlast,   // Write Last
-  input  wire        wvalid,  // Write Valid
-  output reg         wready,  // Write Ready
-
-  // Write Response CHannel
-  output reg  [3:0] bid,     // Response ID
-  output reg  [1:0] bresp,   // Write Response
-  output reg        bvalid,  // Write Response Valid
-  input  wire       bready,  // Response Ready
-
-  // Read Address Channel
-  input  wire [ 3:0] arid,     // Read Address ID
-  input  wire [31:0] araddr,   // Read Address
-  input  wire [ 3:0] arlen,    // Burst Length
-  input  wire [ 2:0] arsize,   // Burst Size
-  input  wire [ 1:0] arlock,   // Lock Type
-  input  wire [ 3:0] arcache,  // Cache Type
-  input  wire [ 2:0] arprot,   // Protection Type
-  input  wire        arvalid,  // Read Address Valid
-  output reg         arready,  // Read Address Ready
-
-  // Read Data Channel
-  output reg  [ 3:0] rid,     // Read ID
-  output reg  [31:0] rdata,   // Read Data
-  output reg  [ 1:0] rresp,   // Read Response
-  output reg         rlast,   // Read Last
-  output reg         rvalid,  // Read Valid
-  input  wire        rready   // Read Ready
+  output logic                   hreadyout,
+  output logic                   hresp,
+  output logic [HDATA_WIDTH-1:0] hrdata
 );
 
-  // Internal Signals
-  reg     [31:0] memory [0:127];
+  logic [HDATA_WIDTH-1:0] memory [0:MEM_DEPTH-1];
 
-  // Write Address Channel
-  reg     [31:0] write_address;
-  reg     [ 2:0] write_size;
+  logic                   active_q;
+  logic                   write_q;
+  logic [HADDR_WIDTH-1:0] addr_q;
+  logic [            2:0] size_q;
+  logic                   err_phase_q;
 
-  always @(posedge aclk)
-    if (~aresetn) begin
-      write_address <= 0;
-      awready       <= 1;
-      write_size    <= 0;
+  wire                    addr_req;
+  wire                    addr_oob;
+  wire  [            5:0] word_idx_in;
+  wire  [            5:0] word_idx_q;
+
+  assign addr_req    = hsel && hready && (htrans == HTRANS_NONSEQ || htrans == HTRANS_SEQ);
+  assign addr_oob    = (haddr[HADDR_WIDTH-1:8] != '0);
+  assign word_idx_in = haddr[7:2];
+  assign word_idx_q  = addr_q[7:2];
+
+  integer i;
+
+  always @(posedge hclk or negedge hresetn) begin
+    if (!hresetn) begin
+      for (i = 0; i < MEM_DEPTH; i = i + 1) begin
+        memory[i] <= '0;
+      end
+      active_q    <= 1'b0;
+      write_q     <= 1'b0;
+      addr_q      <= '0;
+      size_q      <= HSIZE_WORD;
+      err_phase_q <= 1'b0;
+      hreadyout   <= 1'b1;
+      hresp       <= HRESP_OKAY;
+      hrdata      <= '0;
     end else begin
-      if (awvalid) begin
-        write_address <= {2'b00, awadr[31:2]};
-        awready       <= 1;
+      // Two-cycle AHB-Lite error response second beat
+      if (err_phase_q) begin
+        err_phase_q <= 1'b0;
+        hreadyout   <= 1'b1;
+        hresp       <= HRESP_ERROR;
+        active_q    <= 1'b0;
       end else begin
-        awready <= 0;
+        // Complete previous data phase if it was a valid write
+        if (active_q && write_q && hready) begin
+          case (size_q)
+            HSIZE_BYTE: begin
+              case (addr_q[1:0])
+                2'b00: memory[word_idx_q][ 7: 0] <= hwdata[ 7: 0];
+                2'b01: memory[word_idx_q][15: 8] <= hwdata[15: 8];
+                2'b10: memory[word_idx_q][23:16] <= hwdata[23:16];
+                2'b11: memory[word_idx_q][31:24] <= hwdata[31:24];
+              endcase
+            end
+            HSIZE_HWORD: begin
+              if (addr_q[1]) begin
+                memory[word_idx_q][31:16] <= hwdata[31:16];
+              end else begin
+                memory[word_idx_q][15: 0] <= hwdata[15: 0];
+              end
+            end
+            default: begin
+              memory[word_idx_q] <= hwdata;
+            end
+          endcase
+        end
+
+        // Capture next address phase
+        if (addr_req) begin
+          if (addr_oob) begin
+            // First cycle of two-cycle AHB-Lite ERROR response
+            err_phase_q <= 1'b1;
+            hreadyout   <= 1'b0;
+            hresp       <= HRESP_ERROR;
+            active_q    <= 1'b0;
+            hrdata      <= '0;
+          end else begin
+            hreadyout <= 1'b1;
+            hresp     <= HRESP_OKAY;
+            active_q  <= 1'b1;
+            write_q   <= hwrite;
+            addr_q    <= haddr;
+            size_q    <= hsize;
+            if (!hwrite) begin
+              // Forward write-to-read same-address hazard in pipelined AHB
+              if (active_q && write_q && hready && (word_idx_q == word_idx_in)) begin
+                hrdata <= hwdata;
+              end else begin
+                hrdata <= memory[word_idx_in];
+              end
+            end
+          end
+        end else if (hready) begin
+          active_q  <= 1'b0;
+          hreadyout <= 1'b1;
+          hresp     <= HRESP_OKAY;
+        end
       end
-    end
-
-  // Write Burst Counting
-  always @(posedge aclk)
-    if (~aresetn) begin
-      write_size <= 0;
-    end else begin
-      if (awvalid) begin
-        write_size <= awsize;
-      end
-    end
-
-  // Write Data Channel
-  reg [31:0] write_data;
-  reg [ 3:0] write_strobe;
-  always @(posedge aclk)
-    if (~aresetn) begin
-      write_data   <= 0;
-      wready       <= 1;
-      write_strobe <= 0;
-    end else begin
-      if (wvalid) begin
-        write_data   <= wrdata;
-        wready       <= 1;
-        write_strobe <= wstrb;
-      end else begin
-        wready <= 0;
-      end
-    end
-
-  // Write Response Channel
-  always @(posedge aclk)
-    if (~aresetn) begin
-      bid    <= 0;
-      bresp  <= AXI_RESPONSE_OKAY;
-      bvalid <= 0;
-    end else begin
-      if (bready & wlast) begin
-        bvalid <= 1;
-      end else begin
-        bvalid <= 0;
-      end
-    end
-
-  // Read Address Channel
-  reg [31:0] read_address;
-  always @(posedge aclk)
-    if (~aresetn) begin
-      read_address <= 0;
-      arready      <= 0;
-    end else begin
-      if (arvalid) begin
-        read_address <= {2'b00, araddr[31:2]};
-        arready      <= 1;
-      end else begin
-        arready <= 0;
-      end
-    end
-
-  // Read Data Channel
-  always @(posedge aclk)
-    if (~aresetn) begin
-      rdata  <= 0;
-      rvalid <= 0;
-      rresp  <= AXI_RESPONSE_OKAY;
-      rlast  <= 0;
-    end else begin
-      if (rready) begin
-        rdata  <= memory[read_address];
-        rvalid <= 1;
-      end else begin
-        rdata  <= 0;
-        rvalid <= 0;
-      end
-    end
-
-  // Memory Operations
-
-  // Memory Write
-  always @(posedge aclk) begin
-    if (wready) begin
-      case (write_strobe)
-        4'b0001: memory[write_address] <= {memory[write_address][31:8], write_data[7:0]};
-        4'b0010: memory[write_address] <= {memory[write_address][31:16], write_data[15:8], memory[write_address][7:0]};
-        4'b0100: memory[write_address] <= {memory[write_address][31:24], write_data[23:16], memory[write_address][15:0]};
-        4'b1000: memory[write_address] <= {write_data[31:24], memory[write_address][23:0]};
-        4'b0011: memory[write_address] <= {write_data[31:16], memory[write_address][15:0]};
-        4'b1100: memory[write_address] <= {memory[write_address][31:16], write_data[15:0]};
-        4'b1111: memory[write_address] <= write_data[31:0];
-      endcase
     end
   end
-endmodule  // peripheral_design
+
+endmodule

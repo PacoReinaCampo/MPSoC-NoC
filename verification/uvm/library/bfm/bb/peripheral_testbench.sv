@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              UVM BFM Testbench                                             //
+//              openMSP430 BackBone Bus Interface                             //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -42,50 +43,29 @@ import uvm_pkg::*;
 
 `include "peripheral_model.sv"
 
-import peripheral_bb_pkg::*;
-
 module peripheral_uvm_testbench;
-  // Clock and Reset declaration
   bit mclk;
 
-  // Clock Generation
-  always #1 mclk = ~mclk;
+  always #5 mclk = ~mclk;
 
-  initial begin
-    mclk = 0;
-  end
-
-  // Virtual interface
   peripheral_design_if vif (mclk);
 
-  // DUT instantiation
   peripheral_design #(
-    .AW      (AW),  // Address bus
-    .DW      (DW),  // Data bus
-
-    .MEMORY_SIZE(256)  // Memory Size
+    .BASE_ADDR(BB_BASE_ADDR)
   ) dut (
-    .mclk (vif.mclk),  // RAM clock
-    .rst (vif.rst),    // Asynchronous Reset - active low
-
-    .addr(vif.addr),  // RAM address
-    .dout(vif.dout),  // RAM data output
-    .din (vif.din),   // RAM data input
-    .cen (vif.cen),   // RAM chip enable (low active)
-    .wen (vif.wen)    // RAM write enable (low active)
+    .per_dout(vif.per_dout),
+    .mclk    (vif.mclk),
+    .per_addr(vif.per_addr),
+    .per_din (vif.per_din),
+    .per_en  (vif.per_en),
+    .per_we  (vif.per_we),
+    .puc_rst (vif.puc_rst)
   );
 
   initial begin
-    // Passing the interface handle to lower heirarchy using set method
     uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
-
-    // Enable wave dump
     $dumpfile("dump.vcd");
-    $dumpvars(0);
-  end
-
-  // Calling TestCase
-  initial begin
+    $dumpvars(0, peripheral_uvm_testbench);
     run_test("peripheral_uvm_test");
   end
 endmodule

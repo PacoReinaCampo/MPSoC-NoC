@@ -11,11 +11,10 @@
 --                                                                            --
 --              Package                                                       --
 --              Bus Functional Model                                          --
---              AMBA4 AHB-Lite Bus Interface                                  --
+--              openMSP430 BackBone Bus Interface                             --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2017-2018 by the author(s)
+-- Copyright (c) 2017-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -42,55 +41,21 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-use ieee.math_real.all;
 
 package peripheral_bb_pkg is
 
-  constant HADDR_SIZE : integer := 64;
-  constant HDATA_SIZE : integer := 64;
+  -- openMSP430 BackBone 16-bit peripheral bus parameters (template_periph_16b)
+  constant BB_ADDR_WIDTH : integer := 14;
+  constant BB_DATA_WIDTH : integer := 16;
+  constant BB_WE_WIDTH   : integer := 2;
+  constant BB_BASE_ADDR  : std_logic_vector(14 downto 0) := "000000110010000"; -- 15'h0190
+  constant BB_BASE_WORD  : std_logic_vector(13 downto 0) := BB_BASE_ADDR(14 downto 1); -- 14'h00C8
+  constant BB_DEC_WD     : integer := 3;
 
-  -- HTRANS
-  constant HTRANS_IDLE   : std_logic_vector(1 downto 0) := "00";
-  constant HTRANS_BUSY   : std_logic_vector(1 downto 0) := "01";
-  constant HTRANS_NONSEQ : std_logic_vector(1 downto 0) := "10";
-  constant HTRANS_SEQ    : std_logic_vector(1 downto 0) := "11";
-
-  -- HSIZE
-  constant HSIZE_B8    : std_logic_vector(2 downto 0) := "000";
-  constant HSIZE_B16   : std_logic_vector(2 downto 0) := "001";
-  constant HSIZE_B32   : std_logic_vector(2 downto 0) := "010";
-  constant HSIZE_B64   : std_logic_vector(2 downto 0) := "011";
-  constant HSIZE_B128  : std_logic_vector(2 downto 0) := "100";  -- 4-word line
-  constant HSIZE_B256  : std_logic_vector(2 downto 0) := "101";  -- 8-word line
-  constant HSIZE_B512  : std_logic_vector(2 downto 0) := "110";
-  constant HSIZE_B1024 : std_logic_vector(2 downto 0) := "111";
-  constant HSIZE_BYTE  : std_logic_vector(2 downto 0) := HSIZE_B8;
-  constant HSIZE_HWORD : std_logic_vector(2 downto 0) := HSIZE_B16;
-  constant HSIZE_WORD  : std_logic_vector(2 downto 0) := HSIZE_B32;
-  constant HSIZE_DWORD : std_logic_vector(2 downto 0) := HSIZE_B64;
-
-  -- HBURST
-  constant HBURST_SINGLE : std_logic_vector(2 downto 0) := "000";
-  constant HBURST_INCR   : std_logic_vector(2 downto 0) := "001";
-  constant HBURST_WRAP4  : std_logic_vector(2 downto 0) := "010";
-  constant HBURST_INCR4  : std_logic_vector(2 downto 0) := "011";
-  constant HBURST_WRAP8  : std_logic_vector(2 downto 0) := "100";
-  constant HBURST_INCR8  : std_logic_vector(2 downto 0) := "101";
-  constant HBURST_WRAP16 : std_logic_vector(2 downto 0) := "110";
-  constant HBURST_INCR16 : std_logic_vector(2 downto 0) := "111";
-
-  -- HPROT
-  constant HPROT_OPCODE         : std_logic_vector(3 downto 0) := "0000";
-  constant HPROT_DATA           : std_logic_vector(3 downto 0) := "0001";
-  constant HPROT_USER           : std_logic_vector(3 downto 0) := "0000";
-  constant HPROT_PRIVILEGED     : std_logic_vector(3 downto 0) := "0010";
-  constant HPROT_NON_BUFFERABLE : std_logic_vector(3 downto 0) := "0000";
-  constant HPROT_BUFFERABLE     : std_logic_vector(3 downto 0) := "0100";
-  constant HPROT_NON_CACHEABLE  : std_logic_vector(3 downto 0) := "0000";
-  constant HPROT_CACHEABLE      : std_logic_vector(3 downto 0) := "1000";
-
-  -- HRESP
-  constant HRESP_OKAY  : std_logic := '0';
-  constant HRESP_ERROR : std_logic := '1';
+  -- Register word offsets (0..3 -> byte offsets 0x0, 0x2, 0x4, 0x6)
+  constant BB_CNTRL1 : std_logic_vector(1 downto 0) := "00";
+  constant BB_CNTRL2 : std_logic_vector(1 downto 0) := "01";
+  constant BB_CNTRL3 : std_logic_vector(1 downto 0) := "10";
+  constant BB_CNTRL4 : std_logic_vector(1 downto 0) := "11";
 
 end peripheral_bb_pkg;

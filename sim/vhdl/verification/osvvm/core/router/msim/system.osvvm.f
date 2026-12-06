@@ -14,19 +14,19 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg_default.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/TextUtilPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/ResolutionPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/NamePkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmGlobalPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/VendorCovApiPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/TranscriptPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/AlertLogPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/NameStorePkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/MessageListPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/SortListPkg_int.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomBasePkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomPkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomProcedurePkg.vhd
-../../../../../../../../../WorkPath/DV/OSVVM/src/main/CoveragePkg.vhd
+../../../../../../../verification/osvvm/src/OsvvmScriptSettingsPkg.vhd
+../../../../../../../verification/osvvm/src/OsvvmScriptSettingsPkg_default.vhd
+../../../../../../../verification/osvvm/src/TextUtilPkg.vhd
+../../../../../../../verification/osvvm/src/ResolutionPkg.vhd
+../../../../../../../verification/osvvm/src/NamePkg.vhd
+../../../../../../../verification/osvvm/src/OsvvmGlobalPkg.vhd
+../../../../../../../verification/osvvm/src/VendorCovApiPkg.vhd
+../../../../../../../verification/osvvm/src/TranscriptPkg.vhd
+../../../../../../../verification/osvvm/src/AlertLogPkg.vhd
+../../../../../../../verification/osvvm/src/NameStorePkg.vhd
+../../../../../../../verification/osvvm/src/MessageListPkg.vhd
+../../../../../../../verification/osvvm/src/SortListPkg_int.vhd
+../../../../../../../verification/osvvm/src/RandomBasePkg.vhd
+../../../../../../../verification/osvvm/src/RandomPkg.vhd
+../../../../../../../verification/osvvm/src/RandomProcedurePkg.vhd
+../../../../../../../verification/osvvm/src/CoveragePkg.vhd

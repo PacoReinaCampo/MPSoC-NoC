@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks PERIPHERAL Model Interface                              //
+//              openMSP430 BackBone Bus Interface                             //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -42,41 +43,80 @@ import peripheral_bb_pkg::*;
 interface peripheral_design_if (
   input logic mclk
 );
+  logic                     puc_rst;
+  logic [BB_ADDR_WIDTH-1:0] per_addr;
+  logic [BB_DATA_WIDTH-1:0] per_din;
+  logic                     per_en;
+  logic [  BB_WE_WIDTH-1:0] per_we;
+  logic [BB_DATA_WIDTH-1:0] per_dout;
 
-  logic          rst;  // RAM reset
-
-  logic [AW-1:0] addr;  // RAM address
-  logic [DW-1:0] dout;  // RAM data output
-  logic [DW-1:0] din;   // RAM data input
-  logic          cen;   // RAM chip enable (low active)
-  logic [   1:0] wen;   // RAM write enable (low active)
-
-
-  task automatic access_word(input logic [AW-1:0] address,
-                             input logic [DW-1:0] value, input bit write_word);
+  task automatic reset_bus;
+    puc_rst  = 1'b1;
+    per_addr = '0;
+    per_din  = '0;
+    per_en   = 1'b0;
+    per_we   = 2'b00;
+    repeat (2) @(negedge mclk);
+    puc_rst = 1'b0;
     @(negedge mclk);
-    addr = address;
-    din = value;
-    cen = 0;
-    wen = write_word ? 2'b00 : 2'b11;
+  endtask
+
+  task automatic write_reg(
+    input logic [BB_ADDR_WIDTH-1:0] address,
+    input logic [BB_DATA_WIDTH-1:0] value,
+    input logic [  BB_WE_WIDTH-1:0] we
+  );
+    @(negedge mclk);
+    per_addr = address;
+    per_din  = value;
+    per_en   = 1'b1;
+    per_we   = we;
+    #1;
+    if (per_dout !== 16'h0000)
+      $fatal(1, "BB per_dout must be 0x0000 during write at %h, got %h", address, per_dout);
     @(posedge mclk);
     @(negedge mclk);
-    if (!write_word && dout !== value)
-      $fatal(1, "BB read at %h returned %h, expected %h", address, dout, value);
-    cen = 1;
+    per_en = 1'b0;
+    per_we = 2'b00;
+  endtask
+
+  task automatic read_reg(
+    input logic [BB_ADDR_WIDTH-1:0] address,
+    input logic [BB_DATA_WIDTH-1:0] expected
+  );
+    @(negedge mclk);
+    per_addr = address;
+    per_din  = 16'h0000;
+    per_en   = 1'b1;
+    per_we   = 2'b00;
+    #1;
+    if (per_dout !== expected)
+      $fatal(1, "BB read at %h returned %h, expected %h", address, per_dout, expected);
+    @(posedge mclk);
+    @(negedge mclk);
+    per_en = 1'b0;
   endtask
 
   task automatic run;
-    rst = 0;
-    addr = 0;
-    cen = 1;
-    wen = 2'b11;
-    din = 0;
-    repeat (2) @(negedge mclk);
-    rst = 1;
-    access_word(1, 'h12345678, 1);
-    access_word(2, 'h96a55a69, 1);
-    access_word(1, 'h12345678, 0);
-    access_word(2, 'h96a55a69, 0);
+    reset_bus();
+    // Verify reset values
+    read_reg(BB_BASE_WORD + 14'd0, 16'h0000);
+    read_reg(BB_BASE_WORD + 14'd1, 16'h0000);
+    // 16-bit full writes
+    write_reg(BB_BASE_WORD + 14'd0, 16'h1234, 2'b11);
+    write_reg(BB_BASE_WORD + 14'd1, 16'h96a5, 2'b11);
+    write_reg(BB_BASE_WORD + 14'd2, 16'h5a69, 2'b11);
+    write_reg(BB_BASE_WORD + 14'd3, 16'habcd, 2'b11);
+    read_reg (BB_BASE_WORD + 14'd0, 16'h1234);
+    read_reg (BB_BASE_WORD + 14'd1, 16'h96a5);
+    read_reg (BB_BASE_WORD + 14'd2, 16'h5a69);
+    read_reg (BB_BASE_WORD + 14'd3, 16'habcd);
+    // Byte-lane writes (per_we[0] low byte, per_we[1] high byte)
+    write_reg(BB_BASE_WORD + 14'd0, 16'h00ef, 2'b01);
+    read_reg (BB_BASE_WORD + 14'd0, 16'h12ef);
+    write_reg(BB_BASE_WORD + 14'd1, 16'hbe00, 2'b10);
+    read_reg (BB_BASE_WORD + 14'd1, 16'hbea5);
+    // Unselected address must drive 0x0000 (openMSP430 OR-bus)
+    read_reg (14'h0010, 16'h0000);
   endtask
 endinterface

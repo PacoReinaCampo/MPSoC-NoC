@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Classes BFM Design Template                                   //
+//              TileLink TL-UL Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -37,169 +38,116 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-import peripheral_axi4_pkg::*;
+import peripheral_tl_pkg::*;
 
-module peripheral_design (
+// TileLink 1.8 TL-UL (Uncached Lightweight) Slave Template
+module peripheral_design #(
+  parameter MEM_DEPTH = 64
+) (
+  input  logic                       clk,
+  input  logic                       rst_n,
 
-  // Global Signals
-  input wire aclk,
-  input wire aresetn, // Active LOW
+  // Channel A (Master -> Slave)
+  input  logic                       a_valid,
+  output logic                       a_ready,
+  input  logic [                2:0] a_opcode,
+  input  logic [                2:0] a_param,
+  input  logic [  TL_SIZE_WIDTH-1:0] a_size,
+  input  logic [TL_SOURCE_WIDTH-1:0] a_source,
+  input  logic [  TL_ADDR_WIDTH-1:0] a_address,
+  input  logic [  TL_MASK_WIDTH-1:0] a_mask,
+  input  logic [  TL_DATA_WIDTH-1:0] a_data,
+  input  logic                       a_corrupt,
 
-  // Write Address Channel
-  input  wire [ 3:0] awid,     // Address Write ID
-  input  wire [31:0] awadr,    // Write Address
-  input  wire [ 3:0] awlen,    // Burst Length
-  input  wire [ 2:0] awsize,   // Burst Size
-  input  wire [ 1:0] awburst,  // Burst Type
-  input  wire [ 1:0] awlock,   // Lock Type
-  input  wire [ 3:0] awcache,  // Cache Type
-  input  wire [ 2:0] awprot,   // Protection Type
-  input  wire        awvalid,  // Write Address Valid
-  output reg         awready,  // Write Address Ready
-
-  // Write Data Channel
-  input  wire [ 3:0] wid,     // Write ID
-  input  wire [31:0] wrdata,  // Write Data
-  input  wire [ 3:0] wstrb,   // Write Strobes
-  input  wire        wlast,   // Write Last
-  input  wire        wvalid,  // Write Valid
-  output reg         wready,  // Write Ready
-
-  // Write Response CHannel
-  output reg  [3:0] bid,     // Response ID
-  output reg  [1:0] bresp,   // Write Response
-  output reg        bvalid,  // Write Response Valid
-  input  wire       bready,  // Response Ready
-
-  // Read Address Channel
-  input  wire [ 3:0] arid,     // Read Address ID
-  input  wire [31:0] araddr,   // Read Address
-  input  wire [ 3:0] arlen,    // Burst Length
-  input  wire [ 2:0] arsize,   // Burst Size
-  input  wire [ 1:0] arlock,   // Lock Type
-  input  wire [ 3:0] arcache,  // Cache Type
-  input  wire [ 2:0] arprot,   // Protection Type
-  input  wire        arvalid,  // Read Address Valid
-  output reg         arready,  // Read Address Ready
-
-  // Read Data Channel
-  output reg  [ 3:0] rid,     // Read ID
-  output reg  [31:0] rdata,   // Read Data
-  output reg  [ 1:0] rresp,   // Read Response
-  output reg         rlast,   // Read Last
-  output reg         rvalid,  // Read Valid
-  input  wire        rready   // Read Ready
+  // Channel D (Slave -> Master)
+  output logic                       d_valid,
+  input  logic                       d_ready,
+  output logic [                2:0] d_opcode,
+  output logic [                1:0] d_param,
+  output logic [  TL_SIZE_WIDTH-1:0] d_size,
+  output logic [TL_SOURCE_WIDTH-1:0] d_source,
+  output logic                       d_sink,
+  output logic                       d_denied,
+  output logic [  TL_DATA_WIDTH-1:0] d_data,
+  output logic                       d_corrupt
 );
 
-  // Internal Signals
-  reg     [31:0] memory [0:127];
+  logic [TL_DATA_WIDTH-1:0] memory [0:MEM_DEPTH-1];
 
-  // Write Address Channel
-  reg     [31:0] write_address;
-  reg     [ 2:0] write_size;
+  wire [5:0] word_idx = a_address[7:2];
+  wire       addr_oob = (a_address[TL_ADDR_WIDTH-1:8] != '0);
 
-  always @(posedge aclk)
-    if (~aresetn) begin
-      write_address <= 0;
-      awready       <= 1;
-      write_size    <= 0;
-    end else begin
-      if (awvalid) begin
-        write_address <= {2'b00, awadr[31:2]};
-        awready       <= 1;
-      end else begin
-        awready <= 0;
+  // Ready for a new request when no response is pending (no combinational loop)
+  assign a_ready = !d_valid;
+
+  integer i, b;
+
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      for (i = 0; i < MEM_DEPTH; i = i + 1) begin
+        memory[i] <= '0;
       end
-    end
-
-  // Write Burst Counting
-  always @(posedge aclk)
-    if (~aresetn) begin
-      write_size <= 0;
+      d_valid   <= 1'b0;
+      d_opcode  <= TL_D_ACCESS_ACK;
+      d_param   <= 2'b00;
+      d_size    <= '0;
+      d_source  <= '0;
+      d_sink    <= 1'b0;
+      d_denied  <= 1'b0;
+      d_data    <= '0;
+      d_corrupt <= 1'b0;
     end else begin
-      if (awvalid) begin
-        write_size <= awsize;
+      if (d_valid && d_ready) begin
+        d_valid <= 1'b0;
       end
-    end
 
-  // Write Data Channel
-  reg [31:0] write_data;
-  reg [ 3:0] write_strobe;
-  always @(posedge aclk)
-    if (~aresetn) begin
-      write_data   <= 0;
-      wready       <= 1;
-      write_strobe <= 0;
-    end else begin
-      if (wvalid) begin
-        write_data   <= wrdata;
-        wready       <= 1;
-        write_strobe <= wstrb;
-      end else begin
-        wready <= 0;
+      if (a_valid && a_ready) begin
+        d_valid  <= 1'b1;
+        d_param  <= 2'b00;
+        d_size   <= a_size;
+        d_source <= a_source;
+        d_sink   <= 1'b0;
+
+        case (a_opcode)
+          TL_A_PUT_FULL_DATA,
+          TL_A_PUT_PARTIAL_DATA: begin
+            d_opcode  <= TL_D_ACCESS_ACK;
+            d_data    <= '0;
+            d_corrupt <= 1'b0;
+            if (addr_oob || a_corrupt) begin
+              d_denied <= 1'b1;
+            end else begin
+              d_denied <= 1'b0;
+              for (b = 0; b < TL_MASK_WIDTH; b = b + 1) begin
+                if (a_mask[b]) begin
+                  memory[word_idx][8*b +: 8] <= a_data[8*b +: 8];
+                end
+              end
+            end
+          end
+
+          TL_A_GET: begin
+            d_opcode <= TL_D_ACCESS_ACK_DATA;
+            if (addr_oob) begin
+              d_denied  <= 1'b1;
+              d_corrupt <= 1'b1;
+              d_data    <= '0;
+            end else begin
+              d_denied  <= 1'b0;
+              d_corrupt <= 1'b0;
+              d_data    <= memory[word_idx];
+            end
+          end
+
+          default: begin
+            d_opcode  <= TL_D_ACCESS_ACK;
+            d_denied  <= 1'b1;
+            d_corrupt <= 1'b0;
+            d_data    <= '0;
+          end
+        endcase
       end
-    end
-
-  // Write Response Channel
-  always @(posedge aclk)
-    if (~aresetn) begin
-      bid    <= 0;
-      bresp  <= AXI_RESPONSE_OKAY;
-      bvalid <= 0;
-    end else begin
-      if (bready & wlast) begin
-        bvalid <= 1;
-      end else begin
-        bvalid <= 0;
-      end
-    end
-
-  // Read Address Channel
-  reg [31:0] read_address;
-  always @(posedge aclk)
-    if (~aresetn) begin
-      read_address <= 0;
-      arready      <= 0;
-    end else begin
-      if (arvalid) begin
-        read_address <= {2'b00, araddr[31:2]};
-        arready      <= 1;
-      end else begin
-        arready <= 0;
-      end
-    end
-
-  // Read Data Channel
-  always @(posedge aclk)
-    if (~aresetn) begin
-      rdata  <= 0;
-      rvalid <= 0;
-      rresp  <= AXI_RESPONSE_OKAY;
-      rlast  <= 0;
-    end else begin
-      if (rready) begin
-        rdata  <= memory[read_address];
-        rvalid <= 1;
-      end else begin
-        rdata  <= 0;
-        rvalid <= 0;
-      end
-    end
-
-  // Memory Operations
-
-  // Memory Write
-  always @(posedge aclk) begin
-    if (wready) begin
-      case (write_strobe)
-        4'b0001: memory[write_address] <= {memory[write_address][31:8], write_data[7:0]};
-        4'b0010: memory[write_address] <= {memory[write_address][31:16], write_data[15:8], memory[write_address][7:0]};
-        4'b0100: memory[write_address] <= {memory[write_address][31:24], write_data[23:16], memory[write_address][15:0]};
-        4'b1000: memory[write_address] <= {write_data[31:24], memory[write_address][23:0]};
-        4'b0011: memory[write_address] <= {write_data[31:16], memory[write_address][15:0]};
-        4'b1100: memory[write_address] <= {memory[write_address][31:16], write_data[15:0]};
-        4'b1111: memory[write_address] <= write_data[31:0];
-      endcase
     end
   end
-endmodule  // peripheral_design
+
+endmodule

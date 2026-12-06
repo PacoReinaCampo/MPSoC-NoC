@@ -11,7 +11,7 @@
 //                                                                            //
 //              Package                                                       //
 //              Bus Functional Model                                          //
-//              AMBA4 AHB-Lite Bus Interface                                  //
+//              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2018-2019 by the author(s)
@@ -42,6 +42,17 @@ package peripheral_apb4_pkg;
 
   localparam PADDR_SIZE = 32;
   localparam PDATA_SIZE = 32;
+  localparam PSTRB_SIZE = PDATA_SIZE / 8;
+
+  // PPROT
+  localparam [2:0] PPROT_NORMAL     = 3'b000;
+  localparam [2:0] PPROT_PRIVILEGED = 3'b001;
+  localparam [2:0] PPROT_NONSECURE  = 3'b010;
+  localparam [2:0] PPROT_INSTR      = 3'b100;
+
+  // PSLVERR
+  localparam PSLVERR_OKAY  = 1'b0;
+  localparam PSLVERR_ERROR = 1'b1;
 
   // Address Test
   localparam APB_ADDRESS_TEST = 32'h0000000F;

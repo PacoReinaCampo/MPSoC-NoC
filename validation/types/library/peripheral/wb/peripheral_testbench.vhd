@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Types PERIPHERAL Testbench                                    --
+--              WishBone B4 Bus Interface                                     --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,45 +41,161 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
+use work.peripheral_wb_pkg.all;
+use work.peripheral_types_design_pkg.all;
 use work.peripheral_types_model_pkg.all;
 
 entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
-  signal clk, reset_n : std_logic := '0';
-  signal left, right : unsigned(3 downto 0) := (others => '0');
-  signal result, reference : unsigned(4 downto 0);
+  signal wb_clk_i : std_logic := '0';
+  signal wb_rst_i : std_logic := '1';
+  signal wb_adr_i : std_logic_vector(WB_ADDR_WIDTH - 1 downto 0) := (others => '0');
+  signal wb_dat_i : std_logic_vector(WB_DATA_WIDTH - 1 downto 0) := (others => '0');
+  signal wb_sel_i : std_logic_vector(WB_SEL_WIDTH - 1 downto 0)  := (others => '0');
+  signal wb_we_i  : std_logic := '0';
+  signal wb_cyc_i : std_logic := '0';
+  signal wb_stb_i : std_logic := '0';
+  signal wb_cti_i : std_logic_vector(2 downto 0) := CTI_CLASSIC;
+  signal wb_bte_i : std_logic_vector(1 downto 0) := BTE_LINEAR;
+
+  signal wb_dat_o_dut, wb_dat_o_ref : std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+  signal wb_ack_o_dut, wb_ack_o_ref : std_logic;
+  signal wb_err_o_dut, wb_err_o_ref : std_logic;
+  signal wb_rty_o_dut, wb_rty_o_ref : std_logic;
 begin
-  clk <= not clk after 5 ns;
+  wb_clk_i <= not wb_clk_i after 5 ns;
 
   dut : entity work.peripheral_types_design
-    port map (clk, reset_n, left, right, result);
+    port map (
+      wb_clk_i => wb_clk_i, wb_rst_i => wb_rst_i, wb_adr_i => wb_adr_i,
+      wb_dat_i => wb_dat_i, wb_sel_i => wb_sel_i, wb_we_i => wb_we_i,
+      wb_cyc_i => wb_cyc_i, wb_stb_i => wb_stb_i, wb_cti_i => wb_cti_i, wb_bte_i => wb_bte_i,
+      wb_dat_o => wb_dat_o_dut, wb_ack_o => wb_ack_o_dut, wb_err_o => wb_err_o_dut, wb_rty_o => wb_rty_o_dut
+    );
 
   model : entity work.peripheral_types_model
-    port map (clk, reset_n, left, right, reference);
+    port map (
+      wb_clk_i => wb_clk_i, wb_rst_i => wb_rst_i, wb_adr_i => wb_adr_i,
+      wb_dat_i => wb_dat_i, wb_sel_i => wb_sel_i, wb_we_i => wb_we_i,
+      wb_cyc_i => wb_cyc_i, wb_stb_i => wb_stb_i, wb_cti_i => wb_cti_i, wb_bte_i => wb_bte_i,
+      wb_dat_o => wb_dat_o_ref, wb_ack_o => wb_ack_o_ref, wb_err_o => wb_err_o_ref, wb_rty_o => wb_rty_o_ref
+    );
 
   stimulus : process
-    variable observation : add_case_t;
+    procedure reset_bus is
+    begin
+      wb_rst_i <= '1';
+      wb_cyc_i <= '0';
+      wb_stb_i <= '0';
+      wb_we_i  <= '0';
+      wb_cti_i <= CTI_CLASSIC;
+      wb_bte_i <= BTE_LINEAR;
+      wait until falling_edge(wb_clk_i);
+      wait until falling_edge(wb_clk_i);
+      wb_rst_i <= '0';
+      wait until falling_edge(wb_clk_i);
+    end procedure;
+
+    procedure wb_write(
+      constant addr    : in std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
+      constant data    : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      constant sel     : in std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
+      constant exp_err : in std_logic
+    ) is
+    begin
+      wait until falling_edge(wb_clk_i);
+      wb_adr_i <= addr;
+      wb_dat_i <= data;
+      wb_sel_i <= sel;
+      wb_we_i  <= WRITING;
+      wb_cti_i <= CTI_CLASSIC;
+      wb_cyc_i <= '1';
+      wb_stb_i <= '1';
+      wait until rising_edge(wb_clk_i);
+      while wb_ack_o_dut = '0' and wb_err_o_dut = '0' loop
+        wait until rising_edge(wb_clk_i);
+      end loop;
+      assert wb_ack_o_dut = (not exp_err) and wb_ack_o_ref = (not exp_err) and wb_err_o_dut = exp_err and wb_err_o_ref = exp_err report "WB write resp mismatch" severity failure;
+      wait until falling_edge(wb_clk_i);
+      wb_cyc_i <= '0';
+      wb_stb_i <= '0';
+      wb_we_i  <= READING;
+    end procedure;
+
+    procedure wb_read(
+      constant addr     : in std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
+      constant exp_data : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      constant exp_err  : in std_logic
+    ) is
+    begin
+      wait until falling_edge(wb_clk_i);
+      wb_adr_i <= addr;
+      wb_dat_i <= (others => '0');
+      wb_sel_i <= "1111";
+      wb_we_i  <= READING;
+      wb_cti_i <= CTI_CLASSIC;
+      wb_cyc_i <= '1';
+      wb_stb_i <= '1';
+      wait until rising_edge(wb_clk_i);
+      while wb_ack_o_dut = '0' and wb_err_o_dut = '0' loop
+        wait until rising_edge(wb_clk_i);
+      end loop;
+      assert wb_ack_o_dut = (not exp_err) and wb_ack_o_ref = (not exp_err) and
+             wb_err_o_dut = exp_err and wb_err_o_ref = exp_err
+        report "WB read resp mismatch" severity failure;
+      if exp_err = '0' then
+        assert wb_dat_o_dut = exp_data and wb_dat_o_ref = exp_data
+          report "WB read data mismatch" severity failure;
+      end if;
+      wait until falling_edge(wb_clk_i);
+      wb_cyc_i <= '0';
+      wb_stb_i <= '0';
+    end procedure;
+
+    procedure wb_burst_read_3(
+      constant base_addr : in std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
+      constant exp0      : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      constant exp1      : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      constant exp2      : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0)
+    ) is
+      type exp_arr_t is array (0 to 2) of std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      variable exp_a : exp_arr_t := (exp0, exp1, exp2);
+    begin
+      for b in 0 to 2 loop
+        wait until falling_edge(wb_clk_i);
+        wb_adr_i <= std_logic_vector(unsigned(base_addr) + to_unsigned(4 * b, WB_ADDR_WIDTH));
+        wb_sel_i <= "1111";
+        wb_we_i  <= READING;
+        if b = 2 then wb_cti_i <= CTI_END_OF_BURST; else wb_cti_i <= CTI_INC_BURST; end if;
+        wb_cyc_i <= '1';
+        wb_stb_i <= '1';
+        wait until rising_edge(wb_clk_i);
+        while wb_ack_o_dut = '0' loop
+          wait until rising_edge(wb_clk_i);
+        end loop;
+        assert wb_dat_o_dut = exp_a(b) and wb_dat_o_ref = exp_a(b) and wb_ack_o_ref = '1'
+          report "WB burst read mismatch" severity failure;
+      end loop;
+      wait until falling_edge(wb_clk_i);
+      wb_cyc_i <= '0';
+      wb_stb_i <= '0';
+      wb_cti_i <= CTI_CLASSIC;
+    end procedure;
   begin
-    wait until rising_edge(clk);
-    assert result = 0 and reference = 0 report "Incorrect fixture reset" severity failure;
-    reset_n <= '1';
-    for index in cases'range loop
-      wait until falling_edge(clk);
-      left <= to_unsigned(cases(index).left, left'length);
-      right <= to_unsigned(cases(index).right, right'length);
-      wait until rising_edge(clk);
-      wait for 1 ns;
-      assert not is_x(std_logic_vector(result))
-        report "Unknown value in the typed fixture" severity failure;
-      observation := (to_integer(left), to_integer(right), to_integer(result));
-      assert observation = cases(index) and reference = result
-        report "Incorrect typed transaction in the adder fixture" severity failure;
+    reset_bus;
+    for i in BUS_TEST_VECTOR'range loop
+      if BUS_TEST_VECTOR(i).is_write then
+        wb_write(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).wdata,
+                 BUS_TEST_VECTOR(i).sel,  BUS_TEST_VECTOR(i).exp_err);
+      else
+        wb_read(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).exp_data,
+                BUS_TEST_VECTOR(i).exp_err);
+      end if;
     end loop;
-    report "Peripheral types template PASS" severity note;
+    report "Peripheral types WB template PASS" severity note;
     finish;
     wait;
   end process;

@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Osvvm PERIPHERAL Testbench                                    --
+--              AMBA4 AHB-Lite Bus Interface                                  --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,138 +41,143 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
-
 library osvvm;
-use osvvm.RandomPkg.all;
 use osvvm.CoveragePkg.all;
+use work.peripheral_ahb4_pkg.all;
+use work.peripheral_osvvm_design_pkg.all;
+use work.peripheral_osvvm_model_pkg.all;
 
 entity peripheral_osvvm_testbench is
 end entity peripheral_osvvm_testbench;
 
-use work.peripheral_osvvm_model_pkg.all;
-use work.peripheral_osvvm_design_pkg.all;
+architecture test of peripheral_osvvm_testbench is
+  signal hclk      : std_logic := '0';
+  signal hresetn   : std_logic := '0';
+  signal hsel      : std_logic := '0';
+  signal haddr     : std_logic_vector(31 downto 0) := (others => '0');
+  signal hwdata    : std_logic_vector(31 downto 0) := (others => '0');
+  signal hwrite    : std_logic := '0';
+  signal hsize     : std_logic_vector(2 downto 0)  := HSIZE_WORD;
+  signal hburst    : std_logic_vector(2 downto 0)  := HBURST_SINGLE;
+  signal hprot     : std_logic_vector(3 downto 0)  := HPROT_DATA;
+  signal htrans    : std_logic_vector(1 downto 0)  := HTRANS_IDLE;
+  signal hmastlock : std_logic := '0';
+  signal hready    : std_logic := '1';
 
-architecture peripheral_osvvm_testbench_architecture of peripheral_osvvm_testbench is
-
-  ------------------------------------------------------------------------------
-  -- Constants
-  ------------------------------------------------------------------------------
-
-  -- width of adder inputs
-  constant DATA_SIZE : positive := 8;
-
-  -- clock period
-  constant PERIOD : time := 20 ns;
-
-  -- how many bins should be generated
-  constant C_MAX_BINS : natural := 16;
-
-  ------------------------------------------------------------------------------
-  -- Signals
-  ------------------------------------------------------------------------------
-
-  -- GLOBAL
-  signal clk_int : std_logic := '0';
-  signal rst_int : std_logic := '0';
-
-  -- CONTROL
-  -- coverage object of (protected) type CovPType
-  shared variable sv_coverage : CovPType;
-
-  -- SCALAR ADDER
-  signal data_a_in_int : unsigned(DATA_SIZE-1 downto 0);
-  signal data_b_in_int : unsigned(DATA_SIZE-1 downto 0);
-
-  signal data_out_model_int  : unsigned(DATA_SIZE downto 0) := (others => '0');
-  signal data_out_design_int : unsigned(DATA_SIZE downto 0) := (others => '0');
-
+  signal hrdata_dut, hrdata_ref       : std_logic_vector(31 downto 0);
+  signal hreadyout_dut, hreadyout_ref : std_logic;
+  signal hresp_dut, hresp_ref         : std_logic;
 begin
+  hclk   <= not hclk after 5 ns;
+  hready <= hreadyout_dut;
 
-  ------------------------------------------------------------------------------
-  -- Body
-  ------------------------------------------------------------------------------
-
-  -- clk generation
-  clk_int <= not clk_int after PERIOD/2;
-
-  -- rst generation
-  rst_int <= '1' after 100 ns;
-
-  -- MODEL
-  model_adder : peripheral_osvvm_model
-    generic map (
-      DATA_SIZE => DATA_SIZE
-      )
+  dut : entity work.peripheral_osvvm_design
     port map (
-      CLK => clk_int,
-      RST => rst_int,
+      hclk => hclk, hresetn => hresetn, hsel => hsel, haddr => haddr,
+      hwdata => hwdata, hwrite => hwrite, hsize => hsize, hburst => hburst,
+      hprot => hprot, htrans => htrans, hmastlock => hmastlock, hready => hready,
+      hrdata => hrdata_dut, hreadyout => hreadyout_dut, hresp => hresp_dut
+    );
 
-      DATA_A_IN => data_a_in_int,
-      DATA_B_IN => data_b_in_int,
-      DATA_OUT  => data_out_model_int
-      );
-
-  -- DUT
-  design_adder : peripheral_osvvm_design
-    generic map (
-      DATA_SIZE => DATA_SIZE
-      )
+  model : entity work.peripheral_osvvm_model
     port map (
-      CLK => clk_int,
-      RST => rst_int,
+      hclk => hclk, hresetn => hresetn, hsel => hsel, haddr => haddr,
+      hwdata => hwdata, hwrite => hwrite, hsize => hsize, hburst => hburst,
+      hprot => hprot, htrans => htrans, hmastlock => hmastlock, hready => hready,
+      hrdata => hrdata_ref, hreadyout => hreadyout_ref, hresp => hresp_ref
+    );
 
-      DATA_A_IN => data_a_in_int,
-      DATA_B_IN => data_b_in_int,
-      DATA_OUT  => data_out_design_int
-      );
+  stimulus : process
+    variable cov : bus_cov_bins_t := init_bus_cov;
+    procedure reset_bus is
+    begin
+      hresetn <= '0';
+      hsel    <= '0';
+      htrans  <= HTRANS_IDLE;
+      hwrite  <= '0';
+      haddr   <= (others => '0');
+      hwdata  <= (others => '0');
+      hsize   <= HSIZE_WORD;
+      wait until falling_edge(hclk);
+      wait until falling_edge(hclk);
+      hresetn <= '1';
+      wait until falling_edge(hclk);
+    end procedure;
 
-  -- stimulus & coverage of adder inputs
-  StimCoverageProcess : process is
-    -- holds the two random values from sv_coverage object
-    variable v_adder_in : integer_vector(0 to 1);
+    procedure ahb_write(
+      constant addr     : in std_logic_vector(31 downto 0);
+      constant size     : in std_logic_vector(2 downto 0);
+      constant data     : in std_logic_vector(31 downto 0);
+      constant exp_resp : in std_logic
+    ) is
+    begin
+      wait until falling_edge(hclk);
+      hsel   <= '1';
+      htrans <= HTRANS_NONSEQ;
+      hwrite <= '1';
+      haddr  <= addr;
+      hsize  <= size;
+      wait until rising_edge(hclk);
+      -- Data phase
+      wait until falling_edge(hclk);
+      hsel   <= '0';
+      htrans <= HTRANS_IDLE;
+      hwrite <= '0';
+      hwdata <= data;
+      wait until rising_edge(hclk);
+      while hreadyout_dut /= '1' loop
+        assert hreadyout_dut = hreadyout_ref report "AHB4 hreadyout mismatch" severity failure;
+        wait until rising_edge(hclk);
+      end loop;
+      assert hresp_dut = exp_resp and hresp_ref = exp_resp report "AHB4 write resp mismatch" severity failure;
+      wait until falling_edge(hclk);
+    end procedure;
+
+    procedure ahb_read(
+      constant addr     : in std_logic_vector(31 downto 0);
+      constant size     : in std_logic_vector(2 downto 0);
+      constant exp_data : in std_logic_vector(31 downto 0);
+      constant exp_resp : in std_logic
+    ) is
+    begin
+      wait until falling_edge(hclk);
+      hsel   <= '1';
+      htrans <= HTRANS_NONSEQ;
+      hwrite <= '0';
+      haddr  <= addr;
+      hsize  <= size;
+      wait until rising_edge(hclk);
+      -- Data phase
+      wait until falling_edge(hclk);
+      hsel   <= '0';
+      htrans <= HTRANS_IDLE;
+      wait until rising_edge(hclk);
+      while hreadyout_dut /= '1' loop
+        assert hreadyout_dut = hreadyout_ref report "AHB4 hreadyout mismatch" severity failure;
+        wait until rising_edge(hclk);
+      end loop;
+      assert hresp_dut = exp_resp and hresp_ref = exp_resp report "AHB4 read resp mismatch" severity failure;
+      if exp_resp = HRESP_OKAY then
+        assert hrdata_dut = exp_data and hrdata_ref = exp_data
+          report "AHB4 read data mismatch" severity failure;
+      end if;
+      wait until falling_edge(hclk);
+    end procedure;
   begin
-    data_a_in_int <= (others => '0');
-    data_b_in_int <= (others => '0');
-
-    -- cross bins for all possible combinations (very slow on large vector widths):
-    -- sv_coverage.AddCross(GenBin(0, 2**DATA_SIZE-1), GenBin(0, 2**DATA_SIZE-1));
-
-    -- cross bins for maximum of C_MAX_BINS slices with same width:
-    sv_coverage.AddCross(GenBin(0, 2**DATA_SIZE-1, C_MAX_BINS), GenBin(0, 2**DATA_SIZE-1, C_MAX_BINS));
-
-    -- cross bins for corner cases (min against max):
-    sv_coverage.AddCross(GenBin(0), GenBin(2**DATA_SIZE-1));
-    sv_coverage.AddCross(GenBin(2**DATA_SIZE-1), GenBin(0));
-
-    -- loop until reaching coverage goal
-    while not sv_coverage.IsCovered loop
-      wait until rising_edge(clk_int);
-      -- generate random values depending on coverage hole
-      v_adder_in := sv_coverage.RandCovPoint;
-
-      data_a_in_int <= to_unsigned(v_adder_in(0), DATA_SIZE);
-      data_b_in_int <= to_unsigned(v_adder_in(1), DATA_SIZE);
-
-      -- save generated random values in coverage object
-      sv_coverage.ICover(v_adder_in);
-    end loop;
-
-    wait for 2*PERIOD;
-    -- print coverage report
-    report("CovBin Coverage details");
-    sv_coverage.WriteBin;
-    stop;
-  end process StimCoverageProcess;
-
-  -- check if outputs of both adders are equal
-  CheckerProcess : process is
-  begin
-    wait until rising_edge(clk_int);
-    assert data_out_model_int = data_out_design_int
-      report "FAILURE: data_out_model_int (0x" & to_hstring(data_out_model_int) & ") & data_out_design_int (0x" & to_hstring(data_out_design_int) & ") are not equal!"
-      severity failure;
-  end process CheckerProcess;
-
-end architecture peripheral_osvvm_testbench_architecture;
+    reset_bus;
+    ahb_write(x"00000004", HSIZE_WORD, x"12345678", HRESP_OKAY);
+    mark_bus_bin(cov, COV_BIN_FULL_WRITE);
+    ahb_write(x"00000005", HSIZE_BYTE, x"0000EF00", HRESP_OKAY);
+    mark_bus_bin(cov, COV_BIN_PART_WRITE);
+    ahb_read (x"00000004", HSIZE_WORD, x"1234EF78", HRESP_OKAY);
+    mark_bus_bin(cov, COV_BIN_READBACK);
+    ahb_read (x"00000400", HSIZE_WORD, x"00000000", HRESP_ERROR);
+    mark_bus_bin(cov, COV_BIN_CORNER);
+    assert all_bus_bins_covered(cov)
+      report "OSVVM AHB4 coverage incomplete" severity failure;
+    report "Peripheral osvvm AHB4 template PASS" severity note;
+    finish;
+    wait;
+  end process;
+end architecture test;

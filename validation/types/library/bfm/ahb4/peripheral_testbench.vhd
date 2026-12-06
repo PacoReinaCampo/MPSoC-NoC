@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Types BFM Testbench                                           --
+--              AMBA4 AHB-Lite Bus Interface                                  --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,45 +41,139 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
+use work.peripheral_ahb4_pkg.all;
+use work.peripheral_types_design_pkg.all;
 use work.peripheral_types_model_pkg.all;
 
 entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
-  signal clk, reset_n : std_logic := '0';
-  signal left, right : unsigned(3 downto 0) := (others => '0');
-  signal result, reference : unsigned(4 downto 0);
+  signal hclk      : std_logic := '0';
+  signal hresetn   : std_logic := '0';
+  signal hsel      : std_logic := '0';
+  signal haddr     : std_logic_vector(31 downto 0) := (others => '0');
+  signal hwdata    : std_logic_vector(31 downto 0) := (others => '0');
+  signal hwrite    : std_logic := '0';
+  signal hsize     : std_logic_vector(2 downto 0)  := HSIZE_WORD;
+  signal hburst    : std_logic_vector(2 downto 0)  := HBURST_SINGLE;
+  signal hprot     : std_logic_vector(3 downto 0)  := HPROT_DATA;
+  signal htrans    : std_logic_vector(1 downto 0)  := HTRANS_IDLE;
+  signal hmastlock : std_logic := '0';
+  signal hready    : std_logic := '1';
+
+  signal hrdata_dut, hrdata_ref       : std_logic_vector(31 downto 0);
+  signal hreadyout_dut, hreadyout_ref : std_logic;
+  signal hresp_dut, hresp_ref         : std_logic;
 begin
-  clk <= not clk after 5 ns;
+  hclk   <= not hclk after 5 ns;
+  hready <= hreadyout_dut;
 
   dut : entity work.peripheral_types_design
-    port map (clk, reset_n, left, right, result);
+    port map (
+      hclk => hclk, hresetn => hresetn, hsel => hsel, haddr => haddr,
+      hwdata => hwdata, hwrite => hwrite, hsize => hsize, hburst => hburst,
+      hprot => hprot, htrans => htrans, hmastlock => hmastlock, hready => hready,
+      hrdata => hrdata_dut, hreadyout => hreadyout_dut, hresp => hresp_dut
+    );
 
   model : entity work.peripheral_types_model
-    port map (clk, reset_n, left, right, reference);
+    port map (
+      hclk => hclk, hresetn => hresetn, hsel => hsel, haddr => haddr,
+      hwdata => hwdata, hwrite => hwrite, hsize => hsize, hburst => hburst,
+      hprot => hprot, htrans => htrans, hmastlock => hmastlock, hready => hready,
+      hrdata => hrdata_ref, hreadyout => hreadyout_ref, hresp => hresp_ref
+    );
 
   stimulus : process
-    variable observation : add_case_t;
+    procedure reset_bus is
+    begin
+      hresetn <= '0';
+      hsel    <= '0';
+      htrans  <= HTRANS_IDLE;
+      hwrite  <= '0';
+      haddr   <= (others => '0');
+      hwdata  <= (others => '0');
+      hsize   <= HSIZE_WORD;
+      wait until falling_edge(hclk);
+      wait until falling_edge(hclk);
+      hresetn <= '1';
+      wait until falling_edge(hclk);
+    end procedure;
+
+    procedure ahb_write(
+      constant addr     : in std_logic_vector(31 downto 0);
+      constant size     : in std_logic_vector(2 downto 0);
+      constant data     : in std_logic_vector(31 downto 0);
+      constant exp_resp : in std_logic
+    ) is
+    begin
+      wait until falling_edge(hclk);
+      hsel   <= '1';
+      htrans <= HTRANS_NONSEQ;
+      hwrite <= '1';
+      haddr  <= addr;
+      hsize  <= size;
+      wait until rising_edge(hclk);
+      -- Data phase
+      wait until falling_edge(hclk);
+      hsel   <= '0';
+      htrans <= HTRANS_IDLE;
+      hwrite <= '0';
+      hwdata <= data;
+      wait until rising_edge(hclk);
+      while hreadyout_dut /= '1' loop
+        assert hreadyout_dut = hreadyout_ref report "AHB4 hreadyout mismatch" severity failure;
+        wait until rising_edge(hclk);
+      end loop;
+      assert hresp_dut = exp_resp and hresp_ref = exp_resp report "AHB4 write resp mismatch" severity failure;
+      wait until falling_edge(hclk);
+    end procedure;
+
+    procedure ahb_read(
+      constant addr     : in std_logic_vector(31 downto 0);
+      constant size     : in std_logic_vector(2 downto 0);
+      constant exp_data : in std_logic_vector(31 downto 0);
+      constant exp_resp : in std_logic
+    ) is
+    begin
+      wait until falling_edge(hclk);
+      hsel   <= '1';
+      htrans <= HTRANS_NONSEQ;
+      hwrite <= '0';
+      haddr  <= addr;
+      hsize  <= size;
+      wait until rising_edge(hclk);
+      -- Data phase
+      wait until falling_edge(hclk);
+      hsel   <= '0';
+      htrans <= HTRANS_IDLE;
+      wait until rising_edge(hclk);
+      while hreadyout_dut /= '1' loop
+        assert hreadyout_dut = hreadyout_ref report "AHB4 hreadyout mismatch" severity failure;
+        wait until rising_edge(hclk);
+      end loop;
+      assert hresp_dut = exp_resp and hresp_ref = exp_resp report "AHB4 read resp mismatch" severity failure;
+      if exp_resp = HRESP_OKAY then
+        assert hrdata_dut = exp_data and hrdata_ref = exp_data
+          report "AHB4 read data mismatch" severity failure;
+      end if;
+      wait until falling_edge(hclk);
+    end procedure;
   begin
-    wait until rising_edge(clk);
-    assert result = 0 and reference = 0 report "Incorrect fixture reset" severity failure;
-    reset_n <= '1';
-    for index in cases'range loop
-      wait until falling_edge(clk);
-      left <= to_unsigned(cases(index).left, left'length);
-      right <= to_unsigned(cases(index).right, right'length);
-      wait until rising_edge(clk);
-      wait for 1 ns;
-      assert not is_x(std_logic_vector(result))
-        report "Unknown value in the typed fixture" severity failure;
-      observation := (to_integer(left), to_integer(right), to_integer(result));
-      assert observation = cases(index) and reference = result
-        report "Incorrect typed transaction in the adder fixture" severity failure;
+    reset_bus;
+    for i in BUS_TEST_VECTOR'range loop
+      if BUS_TEST_VECTOR(i).is_write then
+        ahb_write(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).size,
+                  BUS_TEST_VECTOR(i).wdata, BUS_TEST_VECTOR(i).exp_resp);
+      else
+        ahb_read(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).size,
+                 BUS_TEST_VECTOR(i).exp_data, BUS_TEST_VECTOR(i).exp_resp);
+      end if;
     end loop;
-    report "Peripheral types template PASS" severity note;
+    ahb_read(x"00000400", HSIZE_WORD, x"00000000", HRESP_ERROR);
+    report "Peripheral types AHB4 template PASS" severity note;
     finish;
     wait;
   end process;

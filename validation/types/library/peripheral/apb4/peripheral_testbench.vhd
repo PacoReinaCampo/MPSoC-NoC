@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Types PERIPHERAL Testbench                                    --
+--              AMBA4 APB4 Bus Interface                                      --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,45 +41,129 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
+use work.peripheral_apb4_pkg.all;
+use work.peripheral_types_design_pkg.all;
 use work.peripheral_types_model_pkg.all;
 
 entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
-  signal clk, reset_n : std_logic := '0';
-  signal left, right : unsigned(3 downto 0) := (others => '0');
-  signal result, reference : unsigned(4 downto 0);
+  signal pclk    : std_logic := '0';
+  signal presetn : std_logic := '0';
+  signal paddr   : std_logic_vector(PADDR_SIZE - 1 downto 0) := (others => '0');
+  signal pprot   : std_logic_vector(2 downto 0)              := PPROT_NORMAL;
+  signal psel    : std_logic := '0';
+  signal penable : std_logic := '0';
+  signal pwrite  : std_logic := '0';
+  signal pwdata  : std_logic_vector(PDATA_SIZE - 1 downto 0) := (others => '0');
+  signal pstrb   : std_logic_vector(PSTRB_SIZE - 1 downto 0) := (others => '0');
+
+  signal pready_dut, pready_ref   : std_logic;
+  signal prdata_dut, prdata_ref   : std_logic_vector(PDATA_SIZE - 1 downto 0);
+  signal pslverr_dut, pslverr_ref : std_logic;
 begin
-  clk <= not clk after 5 ns;
+  pclk <= not pclk after 5 ns;
 
   dut : entity work.peripheral_types_design
-    port map (clk, reset_n, left, right, result);
+    port map (
+      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
+      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
+      pstrb => pstrb, pready => pready_dut, prdata => prdata_dut, pslverr => pslverr_dut
+    );
 
   model : entity work.peripheral_types_model
-    port map (clk, reset_n, left, right, reference);
+    port map (
+      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
+      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
+      pstrb => pstrb, pready => pready_ref, prdata => prdata_ref, pslverr => pslverr_ref
+    );
 
   stimulus : process
-    variable observation : add_case_t;
+    procedure reset_bus is
+    begin
+      presetn <= '0';
+      psel    <= '0';
+      penable <= '0';
+      pwrite  <= '0';
+      paddr   <= (others => '0');
+      pwdata  <= (others => '0');
+      pstrb   <= (others => '0');
+      wait until falling_edge(pclk);
+      wait until falling_edge(pclk);
+      presetn <= '1';
+      wait until falling_edge(pclk);
+    end procedure;
+
+    procedure apb_write(
+      constant addr    : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant data    : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant strb    : in std_logic_vector(PSTRB_SIZE - 1 downto 0);
+      constant exp_err : in std_logic
+    ) is
+    begin
+      wait until falling_edge(pclk);
+      paddr   <= addr;
+      pwdata  <= data;
+      pstrb   <= strb;
+      pwrite  <= '1';
+      psel    <= '1';
+      penable <= '0';
+      wait until falling_edge(pclk);
+      penable <= '1';
+      wait until rising_edge(pclk);
+      while pready_dut /= '1' loop
+        wait until rising_edge(pclk);
+      end loop;
+      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
+      assert pslverr_dut = exp_err and pslverr_ref = exp_err report "APB4 write err mismatch" severity failure;
+      wait until falling_edge(pclk);
+      psel    <= '0';
+      penable <= '0';
+    end procedure;
+
+    procedure apb_read(
+      constant addr     : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant exp_data : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant exp_err  : in std_logic
+    ) is
+    begin
+      wait until falling_edge(pclk);
+      paddr   <= addr;
+      pwdata  <= (others => '0');
+      pstrb   <= (others => '0');
+      pwrite  <= '0';
+      psel    <= '1';
+      penable <= '0';
+      wait until falling_edge(pclk);
+      penable <= '1';
+      wait until rising_edge(pclk);
+      while pready_dut /= '1' loop
+        wait until rising_edge(pclk);
+      end loop;
+      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
+      assert pslverr_dut = exp_err and pslverr_ref = exp_err report "APB4 read err mismatch" severity failure;
+      if exp_err = PSLVERR_OKAY then
+        assert prdata_dut = exp_data and prdata_ref = exp_data
+          report "APB4 read data mismatch" severity failure;
+      end if;
+      wait until falling_edge(pclk);
+      psel    <= '0';
+      penable <= '0';
+    end procedure;
   begin
-    wait until rising_edge(clk);
-    assert result = 0 and reference = 0 report "Incorrect fixture reset" severity failure;
-    reset_n <= '1';
-    for index in cases'range loop
-      wait until falling_edge(clk);
-      left <= to_unsigned(cases(index).left, left'length);
-      right <= to_unsigned(cases(index).right, right'length);
-      wait until rising_edge(clk);
-      wait for 1 ns;
-      assert not is_x(std_logic_vector(result))
-        report "Unknown value in the typed fixture" severity failure;
-      observation := (to_integer(left), to_integer(right), to_integer(result));
-      assert observation = cases(index) and reference = result
-        report "Incorrect typed transaction in the adder fixture" severity failure;
+    reset_bus;
+    for i in BUS_TEST_VECTOR'range loop
+      if BUS_TEST_VECTOR(i).is_write then
+        apb_write(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).wdata,
+                  BUS_TEST_VECTOR(i).strb, BUS_TEST_VECTOR(i).exp_err);
+      else
+        apb_read(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).exp_data,
+                 BUS_TEST_VECTOR(i).exp_err);
+      end if;
     end loop;
-    report "Peripheral types template PASS" severity note;
+    report "Peripheral types APB4 template PASS" severity note;
     finish;
     wait;
   end process;

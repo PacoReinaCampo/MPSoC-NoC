@@ -42,6 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
+../../../../../../../rtl/vhdl/code/pkg/peripheral/wb/peripheral_wb_pkg.vhd
 ../../../../../../../verification/osvvm/application/bfm/wb/peripheral_design.vhd
 
 ../../../../../../../verification/osvvm/library/bfm/wb/peripheral_model.vhd

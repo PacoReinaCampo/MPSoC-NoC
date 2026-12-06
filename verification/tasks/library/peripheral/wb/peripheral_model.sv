@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks PERIPHERAL Model Interface                              //
+//              WishBone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -37,105 +38,95 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+import peripheral_wb_pkg::*;
+
 interface peripheral_design_if (
-  input logic aclk
+  input logic wb_clk_i
 );
+  logic                     wb_rst_i;
+  logic [WB_ADDR_WIDTH-1:0] wb_adr_i;
+  logic [WB_DATA_WIDTH-1:0] wb_dat_i;
+  logic [ WB_SEL_WIDTH-1:0] wb_sel_i;
+  logic                     wb_we_i;
+  logic                     wb_cyc_i;
+  logic                     wb_stb_i;
+  logic [              2:0] wb_cti_i;
+  logic [              1:0] wb_bte_i;
+  logic [WB_DATA_WIDTH-1:0] wb_dat_o;
+  logic                     wb_ack_o;
+  logic                     wb_err_o;
+  logic                     wb_rty_o;
 
-  // Global Signals
-  logic        aresetn; // Active LOW
-
-  // Write Address Channel
-  logic [ 3:0] awid;     // Address Write ID
-  logic [31:0] awadr;    // Write Address
-  logic [ 3:0] awlen;    // Burst Length
-  logic [ 2:0] awsize;   // Burst Size
-  logic [ 1:0] awburst;  // Burst Type
-  logic [ 1:0] awlock;   // Lock Type
-  logic [ 3:0] awcache;  // Cache Type
-  logic [ 2:0] awprot;   // Protection Type
-  logic        awvalid;  // Write Address Valid
-  logic        awready;  // Write Address Ready
-
-  // Write Data Channel
-  logic [ 3:0] wid;     // Write ID
-  logic [31:0] wrdata;  // Write Data
-  logic [ 3:0] wstrb;   // Write Strobes
-  logic        wlast;   // Write Last
-  logic        wvalid;  // Write Valid
-  logic        wready;  // Write Ready
-
-  // Write Response CHannel
-  logic [3:0] bid;     // Response ID
-  logic [1:0] bresp;   // Write Response
-  logic       bvalid;  // Write Response Valid
-  logic       bready;  // Response Ready
-
-  // Read Address Channel
-  logic [ 3:0] arid;     // Read Address ID
-  logic [31:0] araddr;   // Read Address
-  logic [ 3:0] arlen;    // Burst Length
-  logic [ 2:0] arsize;   // Burst Size
-  logic [ 1:0] arlock;   // Lock Type
-  logic [ 3:0] arcache;  // Cache Type
-  logic [ 2:0] arprot;   // Protection Type
-  logic        arvalid;  // Read Address Valid
-  logic        arready;  // Read Address Ready
-
-  // Read Data Channel
-  logic [ 3:0] rid;     // Read ID
-  logic [31:0] rdata;   // Read Data
-  logic [ 1:0] rresp;   // Read Response
-  logic        rlast;   // Read Last
-  logic        rvalid;  // Read Valid
-  logic        rready;  // Read Ready
-
-
-  task automatic write_word(input logic [31:0] address, input logic [31:0] value);
-    @(negedge aclk);
-    awadr = address;
-    awvalid = 1;
-    wrdata = value;
-    wstrb = '1;
-    wvalid = 1;
-    wlast = 1;
-    bready = 1;
-
-    @(negedge aclk);
-    if ({awready, wready, bvalid, bresp} !== 5'b11100)
-      $fatal(1, "AXI4 fixture did not acknowledge write at %h", address);
-    awvalid = 0;
-    wvalid = 0;
-    wlast = 0;
-    bready = 0;
+  task automatic reset_bus;
+    wb_rst_i = 1'b1;
+    wb_adr_i = '0;
+    wb_dat_i = '0;
+    wb_sel_i = '0;
+    wb_we_i  = READ;
+    wb_cyc_i = 1'b0;
+    wb_stb_i = 1'b0;
+    wb_cti_i = CTI_CLASSIC;
+    wb_bte_i = BTE_LINEAR;
+    repeat (2) @(negedge wb_clk_i);
+    wb_rst_i = 1'b0;
+    @(negedge wb_clk_i);
   endtask
 
-  task automatic read_word(input logic [31:0] address, input logic [31:0] expected);
-    @(negedge aclk);
-    araddr = address;
-    arvalid = 1;
-    @(negedge aclk);
-    if (arready !== 1'b1)
-      $fatal(1, "AXI4 fixture did not accept read address %h", address);
-    arvalid = 0;
-    rready = 1;
-    @(negedge aclk);
-    if (rvalid !== 1'b1 || rresp !== 2'b00 || rdata !== expected)
-      $fatal(1, "AXI4 read at %h returned %h, expected %h", address, rdata, expected);
-    rready = 0;
+  task automatic wb_access(
+    input logic [WB_ADDR_WIDTH-1:0] addr,
+    input logic [WB_DATA_WIDTH-1:0] value,
+    input logic [ WB_SEL_WIDTH-1:0] sel,
+    input logic                     we,
+    input bit                       expect_err
+  );
+    int cycles;
+    bit done;
+
+    @(negedge wb_clk_i);
+    wb_adr_i = addr;
+    wb_dat_i = value;
+    wb_sel_i = sel;
+    wb_we_i  = we;
+    wb_cyc_i = 1'b1;
+    wb_stb_i = 1'b1;
+    wb_cti_i = CTI_CLASSIC;
+    wb_bte_i = BTE_LINEAR;
+
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge wb_clk_i);
+      #1;
+      if (wb_ack_o === 1'b1 || wb_err_o === 1'b1) begin
+        done = 1'b1;
+        if (expect_err) begin
+          if (wb_err_o !== 1'b1 || wb_ack_o !== 1'b0)
+            $fatal(1, "WB expected err at %h, got ack=%b err=%b", addr, wb_ack_o, wb_err_o);
+        end else begin
+          if (wb_ack_o !== 1'b1 || wb_err_o !== 1'b0)
+            $fatal(1, "WB expected ack at %h, got ack=%b err=%b", addr, wb_ack_o, wb_err_o);
+          if (we == READ && wb_dat_o !== value)
+            $fatal(1, "WB read at %h returned %h, expected %h", addr, wb_dat_o, value);
+        end
+      end
+    end
+    if (!done) $fatal(1, "WB timeout at %h", addr);
+
+    @(negedge wb_clk_i);
+    wb_cyc_i = 1'b0;
+    wb_stb_i = 1'b0;
+    @(posedge wb_clk_i);
   endtask
 
   task automatic run;
-    aresetn = 0;
-    {awid, awadr, awlen, awsize, awburst, awlock, awcache, awprot, awvalid} = '0;
-    {wid, wrdata, wstrb, wlast, wvalid, bready} = '0;
-    {arid, araddr, arlen, arsize, arlock, arcache, arprot, arvalid, rready} = '0;
-    awsize = 3'd2;
-    arsize = 3'd2;
-    repeat (2) @(negedge aclk);
-    aresetn = 1;
-    write_word(4, 32'h12345678);
-    write_word(8, 32'h96a55a69);
-    read_word(4, 32'h12345678);
-    read_word(8, 32'h96a55a69);
+    reset_bus();
+    wb_access(32'h0000_0004, 32'h1234_5678, 4'b1111, WRITE, 1'b0);
+    wb_access(32'h0000_0008, 32'h96a5_5a69, 4'b1111, WRITE, 1'b0);
+    wb_access(32'h0000_0004, 32'h1234_5678, 4'b1111, READ,  1'b0);
+    wb_access(32'h0000_0008, 32'h96a5_5a69, 4'b1111, READ,  1'b0);
+    // Partial byte-select write
+    wb_access(32'h0000_0004, 32'h00de_ad00, 4'b0110, WRITE, 1'b0);
+    wb_access(32'h0000_0004, 32'h12de_ad78, 4'b1111, READ,  1'b0);
+    // Out-of-range error check
+    wb_access(32'h0000_0400, 32'h0000_0000, 4'b1111, READ,  1'b1);
   endtask
 endinterface

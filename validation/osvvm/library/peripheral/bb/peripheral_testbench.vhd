@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Osvvm PERIPHERAL Testbench                                    --
+--              openMSP430 BackBone Bus Interface                             --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,138 +41,106 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
-
 library osvvm;
-use osvvm.RandomPkg.all;
 use osvvm.CoveragePkg.all;
+use work.peripheral_bb_pkg.all;
+use work.peripheral_osvvm_design_pkg.all;
+use work.peripheral_osvvm_model_pkg.all;
 
 entity peripheral_osvvm_testbench is
 end entity peripheral_osvvm_testbench;
 
-use work.peripheral_osvvm_model_pkg.all;
-use work.peripheral_osvvm_design_pkg.all;
+architecture test of peripheral_osvvm_testbench is
+  signal mclk     : std_logic := '0';
+  signal puc_rst  : std_logic := '1';
+  signal per_addr : std_logic_vector(BB_ADDR_WIDTH - 1 downto 0) := (others => '0');
+  signal per_din  : std_logic_vector(BB_DATA_WIDTH - 1 downto 0) := (others => '0');
+  signal per_en   : std_logic := '0';
+  signal per_we   : std_logic_vector(BB_WE_WIDTH - 1 downto 0)   := "00";
 
-architecture peripheral_osvvm_testbench_architecture of peripheral_osvvm_testbench is
-
-  ------------------------------------------------------------------------------
-  -- Constants
-  ------------------------------------------------------------------------------
-
-  -- width of adder inputs
-  constant DATA_SIZE : positive := 8;
-
-  -- clock period
-  constant PERIOD : time := 20 ns;
-
-  -- how many bins should be generated
-  constant C_MAX_BINS : natural := 16;
-
-  ------------------------------------------------------------------------------
-  -- Signals
-  ------------------------------------------------------------------------------
-
-  -- GLOBAL
-  signal clk_int : std_logic := '0';
-  signal rst_int : std_logic := '0';
-
-  -- CONTROL
-  -- coverage object of (protected) type CovPType
-  shared variable sv_coverage : CovPType;
-
-  -- SCALAR ADDER
-  signal data_a_in_int : unsigned(DATA_SIZE-1 downto 0);
-  signal data_b_in_int : unsigned(DATA_SIZE-1 downto 0);
-
-  signal data_out_model_int  : unsigned(DATA_SIZE downto 0) := (others => '0');
-  signal data_out_design_int : unsigned(DATA_SIZE downto 0) := (others => '0');
-
+  signal per_dout_dut, per_dout_ref : std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
 begin
+  mclk <= not mclk after 5 ns;
 
-  ------------------------------------------------------------------------------
-  -- Body
-  ------------------------------------------------------------------------------
-
-  -- clk generation
-  clk_int <= not clk_int after PERIOD/2;
-
-  -- rst generation
-  rst_int <= '1' after 100 ns;
-
-  -- MODEL
-  model_adder : peripheral_osvvm_model
-    generic map (
-      DATA_SIZE => DATA_SIZE
-      )
+  dut : entity work.peripheral_osvvm_design
+    generic map (BASE_ADDR => BB_BASE_ADDR)
     port map (
-      CLK => clk_int,
-      RST => rst_int,
+      mclk => mclk, puc_rst => puc_rst, per_addr => per_addr,
+      per_din => per_din, per_en => per_en, per_we => per_we, per_dout => per_dout_dut
+    );
 
-      DATA_A_IN => data_a_in_int,
-      DATA_B_IN => data_b_in_int,
-      DATA_OUT  => data_out_model_int
-      );
-
-  -- DUT
-  design_adder : peripheral_osvvm_design
-    generic map (
-      DATA_SIZE => DATA_SIZE
-      )
+  model : entity work.peripheral_osvvm_model
+    generic map (BASE_ADDR => BB_BASE_ADDR)
     port map (
-      CLK => clk_int,
-      RST => rst_int,
+      mclk => mclk, puc_rst => puc_rst, per_addr => per_addr,
+      per_din => per_din, per_en => per_en, per_we => per_we, per_dout => per_dout_ref
+    );
 
-      DATA_A_IN => data_a_in_int,
-      DATA_B_IN => data_b_in_int,
-      DATA_OUT  => data_out_design_int
-      );
+  stimulus : process
+    variable cov : bus_cov_bins_t := init_bus_cov;
+    procedure reset_bus is
+    begin
+      puc_rst  <= '1';
+      per_addr <= (others => '0');
+      per_din  <= (others => '0');
+      per_en   <= '0';
+      per_we   <= "00";
+      wait until falling_edge(mclk);
+      wait until falling_edge(mclk);
+      puc_rst  <= '0';
+      wait until falling_edge(mclk);
+    end procedure;
 
-  -- stimulus & coverage of adder inputs
-  StimCoverageProcess : process is
-    -- holds the two random values from sv_coverage object
-    variable v_adder_in : integer_vector(0 to 1);
+    procedure bb_write(
+      constant addr : in std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
+      constant val  : in std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
+      constant we   : in std_logic_vector(BB_WE_WIDTH - 1 downto 0)
+    ) is
+    begin
+      wait until falling_edge(mclk);
+      per_addr <= addr;
+      per_din  <= val;
+      per_en   <= '1';
+      per_we   <= we;
+      wait for 1 ns;
+      assert per_dout_dut = x"0000" and per_dout_ref = x"0000" report "BB per_dout non-zero during write" severity failure;
+      wait until rising_edge(mclk);
+      wait until falling_edge(mclk);
+      per_en <= '0';
+      per_we <= "00";
+    end procedure;
+
+    procedure bb_read(
+      constant addr    : in std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
+      constant exp_val : in std_logic_vector(BB_DATA_WIDTH - 1 downto 0)
+    ) is
+    begin
+      wait until falling_edge(mclk);
+      per_addr <= addr;
+      per_din  <= (others => '0');
+      per_en   <= '1';
+      per_we   <= "00";
+      wait for 1 ns;
+      assert per_dout_dut = exp_val and per_dout_ref = exp_val report "BB per_dout read mismatch" severity failure;
+      wait until rising_edge(mclk);
+      wait until falling_edge(mclk);
+      per_en <= '0';
+    end procedure;
   begin
-    data_a_in_int <= (others => '0');
-    data_b_in_int <= (others => '0');
-
-    -- cross bins for all possible combinations (very slow on large vector widths):
-    -- sv_coverage.AddCross(GenBin(0, 2**DATA_SIZE-1), GenBin(0, 2**DATA_SIZE-1));
-
-    -- cross bins for maximum of C_MAX_BINS slices with same width:
-    sv_coverage.AddCross(GenBin(0, 2**DATA_SIZE-1, C_MAX_BINS), GenBin(0, 2**DATA_SIZE-1, C_MAX_BINS));
-
-    -- cross bins for corner cases (min against max):
-    sv_coverage.AddCross(GenBin(0), GenBin(2**DATA_SIZE-1));
-    sv_coverage.AddCross(GenBin(2**DATA_SIZE-1), GenBin(0));
-
-    -- loop until reaching coverage goal
-    while not sv_coverage.IsCovered loop
-      wait until rising_edge(clk_int);
-      -- generate random values depending on coverage hole
-      v_adder_in := sv_coverage.RandCovPoint;
-
-      data_a_in_int <= to_unsigned(v_adder_in(0), DATA_SIZE);
-      data_b_in_int <= to_unsigned(v_adder_in(1), DATA_SIZE);
-
-      -- save generated random values in coverage object
-      sv_coverage.ICover(v_adder_in);
-    end loop;
-
-    wait for 2*PERIOD;
-    -- print coverage report
-    report("CovBin Coverage details");
-    sv_coverage.WriteBin;
-    stop;
-  end process StimCoverageProcess;
-
-  -- check if outputs of both adders are equal
-  CheckerProcess : process is
-  begin
-    wait until rising_edge(clk_int);
-    assert data_out_model_int = data_out_design_int
-      report "FAILURE: data_out_model_int (0x" & to_hstring(data_out_model_int) & ") & data_out_design_int (0x" & to_hstring(data_out_design_int) & ") are not equal!"
-      severity failure;
-  end process CheckerProcess;
-
-end architecture peripheral_osvvm_testbench_architecture;
+    reset_bus;
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"1234", "11");
+    mark_bus_bin(cov, COV_BIN_FULL_WRITE);
+    bb_write(std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"00EF", "01");
+    mark_bus_bin(cov, COV_BIN_PART_WRITE);
+    bb_read (std_logic_vector(unsigned(BB_BASE_WORD) + 0), x"12EF");
+    mark_bus_bin(cov, COV_BIN_READBACK);
+    bb_read ("00000000010000", x"0000");
+    mark_bus_bin(cov, COV_BIN_CORNER);
+    assert all_bus_bins_covered(cov)
+      report "OSVVM BB coverage incomplete" severity failure;
+    report "Peripheral osvvm BB template PASS" severity note;
+    finish;
+    wait;
+  end process;
+end architecture test;

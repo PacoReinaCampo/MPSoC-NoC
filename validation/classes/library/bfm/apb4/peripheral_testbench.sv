@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Classes BFM Testbench                                         //
+//              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -44,38 +45,29 @@ import peripheral_apb4_pkg::*;
 module peripheral_testbench;
   bit pclk;
 
-  // Clock declaration
-  always #1 pclk = ~pclk;
+  always #5 pclk = ~pclk;
 
-  initial begin
-    pclk = 0;
-  end
-
-  // Interface instantiation
   peripheral_design_if vif (pclk);
 
-  // DUT instantiation
   peripheral_design dut (
     .pclk   (vif.pclk),
     .presetn(vif.presetn),
-
     .paddr  (vif.paddr),
-    .pstrb  (vif.pstrb),
-    .pwrite (vif.pwrite),
-    .pready (vif.pready),
+    .pprot  (vif.pprot),
     .psel   (vif.psel),
-    .pwdata (vif.pwdata),
-    .prdata (vif.prdata),
     .penable(vif.penable),
+    .pwrite (vif.pwrite),
+    .pwdata (vif.pwdata),
+    .pstrb  (vif.pstrb),
+    .pready (vif.pready),
+    .prdata (vif.prdata),
     .pslverr(vif.pslverr)
   );
 
-  // Calling TestCase
   peripheral_test t1 (vif);
 
   initial begin
-    // Enable wave dump
     $dumpfile("dump.vcd");
-    $dumpvars(0);
+    $dumpvars(0, peripheral_testbench);
   end
 endmodule

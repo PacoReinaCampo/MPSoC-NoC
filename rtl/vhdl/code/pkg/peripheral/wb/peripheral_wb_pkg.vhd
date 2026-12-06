@@ -11,7 +11,7 @@
 --                                                                            --
 --              MPSoC-RISCV CPU                                               --
 --              RISC-V Package                                                --
---              AMBA4 AHB-Lite Bus Interface                                  --
+--              WishBone Bus Interface                                        --
 --                                                                            --
 --------------------------------------------------------------------------------
 
@@ -45,6 +45,10 @@ use ieee.numeric_std.all;
 use ieee.math_real.all;
 
 package peripheral_wb_pkg is
+
+  constant WB_ADDR_WIDTH : integer := 32;
+  constant WB_DATA_WIDTH : integer := 32;
+  constant WB_SEL_WIDTH  : integer := WB_DATA_WIDTH / 8;
 
   constant CLASSIC_CYCLE : std_logic := '0';
   constant BURST_CYCLE   : std_logic := '1';

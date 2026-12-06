@@ -42,6 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
+../../../../../../../rtl/vhdl/code/pkg/peripheral/ahb4/peripheral_ahb4_pkg.vhd
 ../../../../../../../validation/osvvm/application/peripheral/ahb4/peripheral_design.vhd
 
 ../../../../../../../validation/osvvm/library/peripheral/ahb4/peripheral_model.vhd

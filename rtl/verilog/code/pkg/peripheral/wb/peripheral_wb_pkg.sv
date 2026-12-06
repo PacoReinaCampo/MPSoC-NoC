@@ -44,6 +44,10 @@ package peripheral_wb_pkg;
   // Constants
   //////////////////////////////////////////////////////////////////////////////
 
+  localparam WB_ADDR_WIDTH = 32;
+  localparam WB_DATA_WIDTH = 32;
+  localparam WB_SEL_WIDTH  = WB_DATA_WIDTH / 8;
+
   localparam CLASSIC_CYCLE = 1'b0;
   localparam BURST_CYCLE = 1'b1;
 
@@ -87,7 +91,7 @@ package peripheral_wb_pkg;
   function [31:0] wb_next_adr;
     input [31:0] adr_i;
     input [2:0] cti_i;
-    input [2:0] bte_i;
+    input [1:0] bte_i;
 
     input integer dw;
 

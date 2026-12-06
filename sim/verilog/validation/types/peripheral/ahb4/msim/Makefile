@@ -52,4 +52,4 @@ simulate:
 	vsim -c -do run.do work.peripheral_types_testbench
 
 clean:
-	rm -rf work transcript *.vcd
+	rm -rf work transcript

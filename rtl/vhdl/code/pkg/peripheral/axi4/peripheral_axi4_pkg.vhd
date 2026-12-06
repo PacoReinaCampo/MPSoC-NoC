@@ -90,7 +90,7 @@ package peripheral_axi4_pkg is
   constant AXI_LOCK_NORMAL    : std_logic_vector(1 downto 0) := "00";
   constant AXI_LOCK_EXCLUSIVE : std_logic_vector(1 downto 0) := "01";
   constant AXI_LOCK_LOCKED    : std_logic_vector(1 downto 0) := "10";
-  constant AXI_LOCK__RESERVED : std_logic_vector(1 downto 0) := "11";
+  constant AXI_LOCK_RESERVED  : std_logic_vector(1 downto 0) := "11";
 
   -- Protection Type
   constant AXI_PROTECTION_NORMAL      : std_logic_vector(2 downto 0) := "000";
@@ -104,9 +104,9 @@ package peripheral_axi4_pkg is
   constant AXI_RESPONSE_OKAY         : std_logic_vector(1 downto 0) := "00";
   constant AXI_RESPONSE_EXOKAY       : std_logic_vector(1 downto 0) := "01";
   constant AXI_RESPONSE_SLAVE_ERROR  : std_logic_vector(1 downto 0) := "10";
-  constant AXI_RESPONSE_DECODE_ERROR : std_logic_vector(1 downto 0) := "10";
+  constant AXI_RESPONSE_DECODE_ERROR : std_logic_vector(1 downto 0) := "11";
 
   -- Address Test
-  constant AXI_ADDRESS_TEST : std_logic_vector(31 downto 0) := = X"000F";
+  constant AXI_ADDRESS_TEST : std_logic_vector(31 downto 0) := X"0000000F";
 
 end peripheral_axi4_pkg;

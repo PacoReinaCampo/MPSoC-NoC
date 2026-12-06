@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks PERIPHERAL Testbench                                    //
+//              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -39,79 +40,38 @@
 
 `include "peripheral_model.sv"
 
-import peripheral_axi4_pkg::*;
+import peripheral_ahb4_pkg::*;
 
 module peripheral_testbench;
-  bit aclk;
+  bit hclk;
 
-  // Clock declaration
-  always #1 aclk = ~aclk;
+  always #5 hclk = ~hclk;
 
-  initial begin
-    aclk = 0;
-  end
+  peripheral_design_if vif (hclk);
 
-  // Interface instantiation
-  peripheral_design_if vif (aclk);
-
-  // DUT instantiation
   peripheral_design dut (
-    // Global Signals
-    .aclk   (vif.aclk),
-    .aresetn(vif.aresetn),
-
-    // Write Address Channel
-    .awid   (vif.awid),
-    .awadr  (vif.awadr),
-    .awlen  (vif.awlen),
-    .awsize (vif.awsize),
-    .awburst(vif.awburst),
-    .awlock (vif.awlock),
-    .awcache(vif.awcache),
-    .awprot (vif.awprot),
-    .awvalid(vif.awvalid),
-    .awready(vif.awready),
-
-    // Write Data Channel
-    .wid   (vif.wid),
-    .wrdata(vif.wrdata),
-    .wstrb (vif.wstrb),
-    .wlast (vif.wlast),
-    .wvalid(vif.wvalid),
-    .wready(vif.wready),
-
-    // Write Response Channel
-    .bid   (vif.bid),
-    .bresp (vif.bresp),
-    .bvalid(vif.bvalid),
-    .bready(vif.bready),
-
-    // Read Address Channel
-    .arid   (vif.arid),
-    .araddr (vif.araddr),
-    .arlen  (vif.arlen),
-    .arsize (vif.arsize),
-    .arlock (vif.arlock),
-    .arcache(vif.arcache),
-    .arprot (vif.arprot),
-    .arvalid(vif.arvalid),
-    .arready(vif.arready),
-
-    // Read Data Channel
-    .rid   (vif.rid),
-    .rdata (vif.rdata),
-    .rresp (vif.rresp),
-    .rlast (vif.rlast),
-    .rvalid(vif.rvalid),
-    .rready(vif.rready)
+    .hclk     (vif.hclk),
+    .hresetn  (vif.hresetn),
+    .hsel     (vif.hsel),
+    .haddr    (vif.haddr),
+    .htrans   (vif.htrans),
+    .hwrite   (vif.hwrite),
+    .hsize    (vif.hsize),
+    .hburst   (vif.hburst),
+    .hprot    (vif.hprot),
+    .hmastlock(vif.hmastlock),
+    .hwdata   (vif.hwdata),
+    .hready   (vif.hready),
+    .hreadyout(vif.hreadyout),
+    .hresp    (vif.hresp),
+    .hrdata   (vif.hrdata)
   );
 
   initial begin
-    // Enable wave dump
     $dumpfile("dump.vcd");
-    $dumpvars(0);
+    $dumpvars(0, peripheral_testbench);
     vif.run();
-    $display("Peripheral tasks template PASS");
+    $display("Peripheral tasks AHB4 template PASS");
     $finish;
   end
 endmodule

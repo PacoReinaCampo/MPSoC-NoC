@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Osvvm BFM Testbench                                           --
+--              AMBA4 APB4 Bus Interface                                      --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,138 +41,134 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
-
 library osvvm;
-use osvvm.RandomPkg.all;
 use osvvm.CoveragePkg.all;
+use work.peripheral_apb4_pkg.all;
+use work.peripheral_osvvm_design_pkg.all;
+use work.peripheral_osvvm_model_pkg.all;
 
 entity peripheral_osvvm_testbench is
 end entity peripheral_osvvm_testbench;
 
-use work.peripheral_osvvm_model_pkg.all;
-use work.peripheral_osvvm_design_pkg.all;
+architecture test of peripheral_osvvm_testbench is
+  signal pclk    : std_logic := '0';
+  signal presetn : std_logic := '0';
+  signal paddr   : std_logic_vector(PADDR_SIZE - 1 downto 0) := (others => '0');
+  signal pprot   : std_logic_vector(2 downto 0)              := PPROT_NORMAL;
+  signal psel    : std_logic := '0';
+  signal penable : std_logic := '0';
+  signal pwrite  : std_logic := '0';
+  signal pwdata  : std_logic_vector(PDATA_SIZE - 1 downto 0) := (others => '0');
+  signal pstrb   : std_logic_vector(PSTRB_SIZE - 1 downto 0) := (others => '0');
 
-architecture peripheral_osvvm_testbench_architecture of peripheral_osvvm_testbench is
-
-  ------------------------------------------------------------------------------
-  -- Constants
-  ------------------------------------------------------------------------------
-
-  -- width of adder inputs
-  constant DATA_SIZE : positive := 8;
-
-  -- clock period
-  constant PERIOD : time := 20 ns;
-
-  -- how many bins should be generated
-  constant C_MAX_BINS : natural := 16;
-
-  ------------------------------------------------------------------------------
-  -- Signals
-  ------------------------------------------------------------------------------
-
-  -- GLOBAL
-  signal clk_int : std_logic := '0';
-  signal rst_int : std_logic := '0';
-
-  -- CONTROL
-  -- coverage object of (protected) type CovPType
-  shared variable sv_coverage : CovPType;
-
-  -- SCALAR ADDER
-  signal data_a_in_int : unsigned(DATA_SIZE-1 downto 0);
-  signal data_b_in_int : unsigned(DATA_SIZE-1 downto 0);
-
-  signal data_out_model_int  : unsigned(DATA_SIZE downto 0) := (others => '0');
-  signal data_out_design_int : unsigned(DATA_SIZE downto 0) := (others => '0');
-
+  signal pready_dut, pready_ref   : std_logic;
+  signal prdata_dut, prdata_ref   : std_logic_vector(PDATA_SIZE - 1 downto 0);
+  signal pslverr_dut, pslverr_ref : std_logic;
 begin
+  pclk <= not pclk after 5 ns;
 
-  ------------------------------------------------------------------------------
-  -- Body
-  ------------------------------------------------------------------------------
-
-  -- clk generation
-  clk_int <= not clk_int after PERIOD/2;
-
-  -- rst generation
-  rst_int <= '1' after 100 ns;
-
-  -- MODEL
-  model_adder : peripheral_osvvm_model
-    generic map (
-      DATA_SIZE => DATA_SIZE
-      )
+  dut : entity work.peripheral_osvvm_design
     port map (
-      CLK => clk_int,
-      RST => rst_int,
+      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
+      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
+      pstrb => pstrb, pready => pready_dut, prdata => prdata_dut, pslverr => pslverr_dut
+    );
 
-      DATA_A_IN => data_a_in_int,
-      DATA_B_IN => data_b_in_int,
-      DATA_OUT  => data_out_model_int
-      );
-
-  -- DUT
-  design_adder : peripheral_osvvm_design
-    generic map (
-      DATA_SIZE => DATA_SIZE
-      )
+  model : entity work.peripheral_osvvm_model
     port map (
-      CLK => clk_int,
-      RST => rst_int,
+      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
+      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
+      pstrb => pstrb, pready => pready_ref, prdata => prdata_ref, pslverr => pslverr_ref
+    );
 
-      DATA_A_IN => data_a_in_int,
-      DATA_B_IN => data_b_in_int,
-      DATA_OUT  => data_out_design_int
-      );
+  stimulus : process
+    variable cov : bus_cov_bins_t := init_bus_cov;
+    procedure reset_bus is
+    begin
+      presetn <= '0';
+      psel    <= '0';
+      penable <= '0';
+      pwrite  <= '0';
+      paddr   <= (others => '0');
+      pwdata  <= (others => '0');
+      pstrb   <= (others => '0');
+      wait until falling_edge(pclk);
+      wait until falling_edge(pclk);
+      presetn <= '1';
+      wait until falling_edge(pclk);
+    end procedure;
 
-  -- stimulus & coverage of adder inputs
-  StimCoverageProcess : process is
-    -- holds the two random values from sv_coverage object
-    variable v_adder_in : integer_vector(0 to 1);
+    procedure apb_write(
+      constant addr    : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant data    : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant strb    : in std_logic_vector(PSTRB_SIZE - 1 downto 0);
+      constant exp_err : in std_logic
+    ) is
+    begin
+      wait until falling_edge(pclk);
+      paddr   <= addr;
+      pwdata  <= data;
+      pstrb   <= strb;
+      pwrite  <= '1';
+      psel    <= '1';
+      penable <= '0';
+      wait until falling_edge(pclk);
+      penable <= '1';
+      wait until rising_edge(pclk);
+      while pready_dut /= '1' loop
+        wait until rising_edge(pclk);
+      end loop;
+      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
+      assert pslverr_dut = exp_err and pslverr_ref = exp_err report "APB4 write err mismatch" severity failure;
+      wait until falling_edge(pclk);
+      psel    <= '0';
+      penable <= '0';
+    end procedure;
+
+    procedure apb_read(
+      constant addr     : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant exp_data : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant exp_err  : in std_logic
+    ) is
+    begin
+      wait until falling_edge(pclk);
+      paddr   <= addr;
+      pwdata  <= (others => '0');
+      pstrb   <= (others => '0');
+      pwrite  <= '0';
+      psel    <= '1';
+      penable <= '0';
+      wait until falling_edge(pclk);
+      penable <= '1';
+      wait until rising_edge(pclk);
+      while pready_dut /= '1' loop
+        wait until rising_edge(pclk);
+      end loop;
+      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
+      assert pslverr_dut = exp_err and pslverr_ref = exp_err report "APB4 read err mismatch" severity failure;
+      if exp_err = PSLVERR_OKAY then
+        assert prdata_dut = exp_data and prdata_ref = exp_data
+          report "APB4 read data mismatch" severity failure;
+      end if;
+      wait until falling_edge(pclk);
+      psel    <= '0';
+      penable <= '0';
+    end procedure;
   begin
-    data_a_in_int <= (others => '0');
-    data_b_in_int <= (others => '0');
-
-    -- cross bins for all possible combinations (very slow on large vector widths):
-    -- sv_coverage.AddCross(GenBin(0, 2**DATA_SIZE-1), GenBin(0, 2**DATA_SIZE-1));
-
-    -- cross bins for maximum of C_MAX_BINS slices with same width:
-    sv_coverage.AddCross(GenBin(0, 2**DATA_SIZE-1, C_MAX_BINS), GenBin(0, 2**DATA_SIZE-1, C_MAX_BINS));
-
-    -- cross bins for corner cases (min against max):
-    sv_coverage.AddCross(GenBin(0), GenBin(2**DATA_SIZE-1));
-    sv_coverage.AddCross(GenBin(2**DATA_SIZE-1), GenBin(0));
-
-    -- loop until reaching coverage goal
-    while not sv_coverage.IsCovered loop
-      wait until rising_edge(clk_int);
-      -- generate random values depending on coverage hole
-      v_adder_in := sv_coverage.RandCovPoint;
-
-      data_a_in_int <= to_unsigned(v_adder_in(0), DATA_SIZE);
-      data_b_in_int <= to_unsigned(v_adder_in(1), DATA_SIZE);
-
-      -- save generated random values in coverage object
-      sv_coverage.ICover(v_adder_in);
-    end loop;
-
-    wait for 2*PERIOD;
-    -- print coverage report
-    report("CovBin Coverage details");
-    sv_coverage.WriteBin;
-    stop;
-  end process StimCoverageProcess;
-
-  -- check if outputs of both adders are equal
-  CheckerProcess : process is
-  begin
-    wait until rising_edge(clk_int);
-    assert data_out_model_int = data_out_design_int
-      report "FAILURE: data_out_model_int (0x" & to_hstring(data_out_model_int) & ") & data_out_design_int (0x" & to_hstring(data_out_design_int) & ") are not equal!"
-      severity failure;
-  end process CheckerProcess;
-
-end architecture peripheral_osvvm_testbench_architecture;
+    reset_bus;
+    apb_write(x"00000004", x"12345678", "1111", PSLVERR_OKAY);
+    mark_bus_bin(cov, COV_BIN_FULL_WRITE);
+    apb_write(x"00000004", x"00AA00BB", "0101", PSLVERR_OKAY);
+    mark_bus_bin(cov, COV_BIN_PART_WRITE);
+    apb_read (x"00000004", x"12AA56BB", PSLVERR_OKAY);
+    mark_bus_bin(cov, COV_BIN_READBACK);
+    apb_read (x"00000400", x"00000000", PSLVERR_ERROR);
+    mark_bus_bin(cov, COV_BIN_CORNER);
+    assert all_bus_bins_covered(cov)
+      report "OSVVM APB4 coverage incomplete" severity failure;
+    report "Peripheral osvvm APB4 template PASS" severity note;
+    finish;
+    wait;
+  end process;
+end architecture test;

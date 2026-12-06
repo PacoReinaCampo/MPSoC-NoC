@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              UVM PERIPHERAL Testbench                                      //
+//              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -42,85 +43,61 @@ import uvm_pkg::*;
 
 `include "peripheral_model.sv"
 
-import peripheral_axi4_pkg::*;
-
 module peripheral_uvm_testbench;
-  // Clock and Reset declaration
   bit aclk;
 
-  // Clock Generation
-  always #1 aclk = ~aclk;
+  always #5 aclk = ~aclk;
 
-  initial begin
-    aclk = 0;
-  end
-
-  // Virtual interface
   peripheral_design_if vif (aclk);
 
-  // DUT instantiation
   peripheral_design dut (
-    // Global Signals
-    .aclk   (vif.aclk),
-    .aresetn(vif.aresetn),
-
-    // Write Address Channel
-    .awid   (vif.awid),
-    .awadr  (vif.awadr),
-    .awlen  (vif.awlen),
-    .awsize (vif.awsize),
-    .awburst(vif.awburst),
-    .awlock (vif.awlock),
-    .awcache(vif.awcache),
-    .awprot (vif.awprot),
-    .awvalid(vif.awvalid),
-    .awready(vif.awready),
-
-    // Write Data Channel
-    .wid   (vif.wid),
-    .wrdata(vif.wrdata),
-    .wstrb (vif.wstrb),
-    .wlast (vif.wlast),
-    .wvalid(vif.wvalid),
-    .wready(vif.wready),
-
-    // Write Response Channel
-    .bid   (vif.bid),
-    .bresp (vif.bresp),
-    .bvalid(vif.bvalid),
-    .bready(vif.bready),
-
-    // Read Address Channel
-    .arid   (vif.arid),
-    .araddr (vif.araddr),
-    .arlen  (vif.arlen),
-    .arsize (vif.arsize),
-    .arlock (vif.arlock),
-    .arcache(vif.arcache),
-    .arprot (vif.arprot),
-    .arvalid(vif.arvalid),
-    .arready(vif.arready),
-
-    // Read Data Channel
-    .rid   (vif.rid),
-    .rdata (vif.rdata),
-    .rresp (vif.rresp),
-    .rlast (vif.rlast),
-    .rvalid(vif.rvalid),
-    .rready(vif.rready)
+    .aclk    (vif.aclk),
+    .aresetn (vif.aresetn),
+    .awid    (vif.awid),
+    .awaddr  (vif.awaddr),
+    .awlen   (vif.awlen),
+    .awsize  (vif.awsize),
+    .awburst (vif.awburst),
+    .awlock  (vif.awlock),
+    .awcache (vif.awcache),
+    .awprot  (vif.awprot),
+    .awqos   (vif.awqos),
+    .awregion(vif.awregion),
+    .awvalid (vif.awvalid),
+    .awready (vif.awready),
+    .wdata   (vif.wdata),
+    .wstrb   (vif.wstrb),
+    .wlast   (vif.wlast),
+    .wvalid  (vif.wvalid),
+    .wready  (vif.wready),
+    .bid     (vif.bid),
+    .bresp   (vif.bresp),
+    .bvalid  (vif.bvalid),
+    .bready  (vif.bready),
+    .arid    (vif.arid),
+    .araddr  (vif.araddr),
+    .arlen   (vif.arlen),
+    .arsize  (vif.arsize),
+    .arburst (vif.arburst),
+    .arlock  (vif.arlock),
+    .arcache (vif.arcache),
+    .arprot  (vif.arprot),
+    .arqos   (vif.arqos),
+    .arregion(vif.arregion),
+    .arvalid (vif.arvalid),
+    .arready (vif.arready),
+    .rid     (vif.rid),
+    .rdata   (vif.rdata),
+    .rresp   (vif.rresp),
+    .rlast   (vif.rlast),
+    .rvalid  (vif.rvalid),
+    .rready  (vif.rready)
   );
 
   initial begin
-    // Passing the interface handle to lower heirarchy using set method
     uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
-
-    // Enable wave dump
     $dumpfile("dump.vcd");
-    $dumpvars(0);
-  end
-
-  // Calling TestCase
-  initial begin
-    run_test("base_test");
+    $dumpvars(0, peripheral_uvm_testbench);
+    run_test("peripheral_uvm_test");
   end
 endmodule

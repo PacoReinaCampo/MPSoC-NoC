@@ -9,12 +9,12 @@
 --                  |_|                                                       --
 --                                                                            --
 --                                                                            --
---              Peripheral-NTM for MPSoC                                      --
---              Neural Turing Machine for MPSoC                               --
+--              MPSoC-NoC Verification Template                               --
+--              Procedures BFM Testbench                                      --
+--              AMBA4 APB4 Bus Interface                                      --
 --                                                                            --
 --------------------------------------------------------------------------------
-
--- Copyright (c) 2020-2021 by the author(s)
+-- Copyright (c) 2022-2025 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -41,46 +41,123 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
-
 use std.env.all;
+use work.peripheral_apb4_pkg.all;
+use work.peripheral_types_design_pkg.all;
 use work.peripheral_types_model_pkg.all;
 
 entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
-  signal clk, reset_n : std_logic := '0';
-  signal left, right : unsigned(3 downto 0) := (others => '0');
-  signal result, reference : unsigned(4 downto 0);
+  signal pclk    : std_logic := '0';
+  signal presetn : std_logic := '0';
+  signal paddr   : std_logic_vector(PADDR_SIZE - 1 downto 0) := (others => '0');
+  signal pprot   : std_logic_vector(2 downto 0)              := PPROT_NORMAL;
+  signal psel    : std_logic := '0';
+  signal penable : std_logic := '0';
+  signal pwrite  : std_logic := '0';
+  signal pwdata  : std_logic_vector(PDATA_SIZE - 1 downto 0) := (others => '0');
+  signal pstrb   : std_logic_vector(PSTRB_SIZE - 1 downto 0) := (others => '0');
+
+  signal pready_dut, pready_ref   : std_logic;
+  signal prdata_dut, prdata_ref   : std_logic_vector(PDATA_SIZE - 1 downto 0);
+  signal pslverr_dut, pslverr_ref : std_logic;
 begin
-  clk <= not clk after 5 ns;
+  pclk <= not pclk after 5 ns;
 
   dut : entity work.peripheral_types_design
-    port map (clk, reset_n, left, right, result);
+    port map (
+      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
+      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
+      pstrb => pstrb, pready => pready_dut, prdata => prdata_dut, pslverr => pslverr_dut
+    );
 
   model : entity work.peripheral_types_model
-    port map (clk, reset_n, left, right, reference);
+    port map (
+      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
+      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
+      pstrb => pstrb, pready => pready_ref, prdata => prdata_ref, pslverr => pslverr_ref
+    );
 
   stimulus : process
-    procedure drive_and_check(a, b : natural) is
+    procedure reset_bus is
     begin
-      wait until falling_edge(clk);
-      left <= to_unsigned(a, left'length);
-      right <= to_unsigned(b, right'length);
-      wait until rising_edge(clk);
-      wait for 1 ns;
-      check_sum(result, reference, a+b);
+      presetn <= '0';
+      psel    <= '0';
+      penable <= '0';
+      pwrite  <= '0';
+      paddr   <= (others => '0');
+      pwdata  <= (others => '0');
+      pstrb   <= (others => '0');
+      wait until falling_edge(pclk);
+      wait until falling_edge(pclk);
+      presetn <= '1';
+      wait until falling_edge(pclk);
+    end procedure;
+
+    procedure apb_write(
+      constant addr    : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant data    : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant strb    : in std_logic_vector(PSTRB_SIZE - 1 downto 0);
+      constant exp_err : in std_logic
+    ) is
+    begin
+      wait until falling_edge(pclk);
+      paddr   <= addr;
+      pwdata  <= data;
+      pstrb   <= strb;
+      pwrite  <= '1';
+      psel    <= '1';
+      penable <= '0';
+      wait until falling_edge(pclk);
+      penable <= '1';
+      wait until rising_edge(pclk);
+      while pready_dut /= '1' loop
+        wait until rising_edge(pclk);
+      end loop;
+      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
+      check_apb4_word("write", prdata_dut, prdata_ref, prdata_dut, pslverr_dut, pslverr_ref, exp_err);
+      wait until falling_edge(pclk);
+      psel    <= '0';
+      penable <= '0';
+    end procedure;
+
+    procedure apb_read(
+      constant addr     : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant exp_data : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant exp_err  : in std_logic
+    ) is
+    begin
+      wait until falling_edge(pclk);
+      paddr   <= addr;
+      pwdata  <= (others => '0');
+      pstrb   <= (others => '0');
+      pwrite  <= '0';
+      psel    <= '1';
+      penable <= '0';
+      wait until falling_edge(pclk);
+      penable <= '1';
+      wait until rising_edge(pclk);
+      while pready_dut /= '1' loop
+        wait until rising_edge(pclk);
+      end loop;
+      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
+      check_apb4_word("read", prdata_dut, prdata_ref, exp_data, pslverr_dut, pslverr_ref, exp_err);
+      wait until falling_edge(pclk);
+      psel    <= '0';
+      penable <= '0';
     end procedure;
   begin
-    wait until rising_edge(clk);
-    assert result = 0 and reference = 0 report "Incorrect fixture reset" severity failure;
-    reset_n <= '1';
-    for a in 0 to 15 loop
-      for b in 0 to 15 loop
-        drive_and_check(a, b);
-      end loop;
-    end loop;
-    report "Peripheral procedures template PASS" severity note;
+    reset_bus;
+    apb_write(x"00000004", x"12345678", "1111", PSLVERR_OKAY);
+    apb_write(x"00000008", x"96A55A69", "1111", PSLVERR_OKAY);
+    apb_read (x"00000004", x"12345678", PSLVERR_OKAY);
+    apb_read (x"00000008", x"96A55A69", PSLVERR_OKAY);
+    apb_write(x"00000004", x"00AA00BB", "0101", PSLVERR_OKAY);
+    apb_read (x"00000004", x"12AA56BB", PSLVERR_OKAY);
+    apb_read (x"00000400", x"00000000", PSLVERR_ERROR);
+    report "Peripheral procedures APB4 template PASS" severity note;
     finish;
     wait;
   end process;

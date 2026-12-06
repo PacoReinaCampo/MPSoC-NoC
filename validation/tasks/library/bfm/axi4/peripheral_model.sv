@@ -9,8 +9,9 @@
 //                  |_|                                                       //
 //                                                                            //
 //                                                                            //
-//              Peripheral-NTM for MPSoC                                      //
-//              Neural Turing Machine for MPSoC                               //
+//              MPSoC-NoC Verification Template                               //
+//              Tasks BFM Model Interface                                     //
+//              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
 // Copyright (c) 2022-2025 by the author(s)
@@ -37,105 +38,252 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+import peripheral_axi4_pkg::*;
+
 interface peripheral_design_if (
   input logic aclk
 );
+  logic        aresetn;
+  logic [ 3:0] awid;
+  logic [31:0] awaddr;
+  logic [ 7:0] awlen;
+  logic [ 2:0] awsize;
+  logic [ 1:0] awburst;
+  logic        awlock;
+  logic [ 3:0] awcache;
+  logic [ 2:0] awprot;
+  logic [ 3:0] awqos;
+  logic [ 3:0] awregion;
+  logic        awvalid;
+  logic        awready;
 
-  // Global Signals
-  logic        aresetn; // Active LOW
+  logic [31:0] wdata;
+  logic [ 3:0] wstrb;
+  logic        wlast;
+  logic        wvalid;
+  logic        wready;
 
-  // Write Address Channel
-  logic [ 3:0] awid;     // Address Write ID
-  logic [31:0] awadr;    // Write Address
-  logic [ 3:0] awlen;    // Burst Length
-  logic [ 2:0] awsize;   // Burst Size
-  logic [ 1:0] awburst;  // Burst Type
-  logic [ 1:0] awlock;   // Lock Type
-  logic [ 3:0] awcache;  // Cache Type
-  logic [ 2:0] awprot;   // Protection Type
-  logic        awvalid;  // Write Address Valid
-  logic        awready;  // Write Address Ready
+  logic [ 3:0] bid;
+  logic [ 1:0] bresp;
+  logic        bvalid;
+  logic        bready;
 
-  // Write Data Channel
-  logic [ 3:0] wid;     // Write ID
-  logic [31:0] wrdata;  // Write Data
-  logic [ 3:0] wstrb;   // Write Strobes
-  logic        wlast;   // Write Last
-  logic        wvalid;  // Write Valid
-  logic        wready;  // Write Ready
+  logic [ 3:0] arid;
+  logic [31:0] araddr;
+  logic [ 7:0] arlen;
+  logic [ 2:0] arsize;
+  logic [ 1:0] arburst;
+  logic        arlock;
+  logic [ 3:0] arcache;
+  logic [ 2:0] arprot;
+  logic [ 3:0] arqos;
+  logic [ 3:0] arregion;
+  logic        arvalid;
+  logic        arready;
 
-  // Write Response CHannel
-  logic [3:0] bid;     // Response ID
-  logic [1:0] bresp;   // Write Response
-  logic       bvalid;  // Write Response Valid
-  logic       bready;  // Response Ready
+  logic [ 3:0] rid;
+  logic [31:0] rdata;
+  logic [ 1:0] rresp;
+  logic        rlast;
+  logic        rvalid;
+  logic        rready;
 
-  // Read Address Channel
-  logic [ 3:0] arid;     // Read Address ID
-  logic [31:0] araddr;   // Read Address
-  logic [ 3:0] arlen;    // Burst Length
-  logic [ 2:0] arsize;   // Burst Size
-  logic [ 1:0] arlock;   // Lock Type
-  logic [ 3:0] arcache;  // Cache Type
-  logic [ 2:0] arprot;   // Protection Type
-  logic        arvalid;  // Read Address Valid
-  logic        arready;  // Read Address Ready
-
-  // Read Data Channel
-  logic [ 3:0] rid;     // Read ID
-  logic [31:0] rdata;   // Read Data
-  logic [ 1:0] rresp;   // Read Response
-  logic        rlast;   // Read Last
-  logic        rvalid;  // Read Valid
-  logic        rready;  // Read Ready
-
-
-  task automatic write_word(input logic [31:0] address, input logic [31:0] value);
+  task automatic reset_bus;
+    aresetn  = 1'b0;
+    awid     = 4'd0;
+    awaddr   = 32'h0;
+    awlen    = 8'd0;
+    awsize   = AXI_BURST_SIZE_WORD;
+    awburst  = AXI_BURST_TYPE_INCR;
+    awlock   = 1'b0;
+    awcache  = 4'd0;
+    awprot   = AXI_PROTECTION_NORMAL;
+    awqos    = 4'd0;
+    awregion = 4'd0;
+    awvalid  = 1'b0;
+    wdata    = 32'h0;
+    wstrb    = 4'h0;
+    wlast    = 1'b0;
+    wvalid   = 1'b0;
+    bready   = 1'b0;
+    arid     = 4'd0;
+    araddr   = 32'h0;
+    arlen    = 8'd0;
+    arsize   = AXI_BURST_SIZE_WORD;
+    arburst  = AXI_BURST_TYPE_INCR;
+    arlock   = 1'b0;
+    arcache  = 4'd0;
+    arprot   = AXI_PROTECTION_NORMAL;
+    arqos    = 4'd0;
+    arregion = 4'd0;
+    arvalid  = 1'b0;
+    rready   = 1'b0;
+    repeat (2) @(negedge aclk);
+    aresetn = 1'b1;
     @(negedge aclk);
-    awadr = address;
-    awvalid = 1;
-    wrdata = value;
-    wstrb = '1;
-    wvalid = 1;
-    wlast = 1;
-    bready = 1;
-
-    @(negedge aclk);
-    if ({awready, wready, bvalid, bresp} !== 5'b11100)
-      $fatal(1, "AXI4 fixture did not acknowledge write at %h", address);
-    awvalid = 0;
-    wvalid = 0;
-    wlast = 0;
-    bready = 0;
   endtask
 
-  task automatic read_word(input logic [31:0] address, input logic [31:0] expected);
+  task automatic write_word(
+    input logic [ 3:0] id,
+    input logic [31:0] address,
+    input logic [31:0] value,
+    input logic [ 3:0] strobe,
+    input logic [ 1:0] expected_resp
+  );
+    int cycles;
+    bit done;
+
+    // AW channel
     @(negedge aclk);
-    araddr = address;
-    arvalid = 1;
+    awid    = id;
+    awaddr  = address;
+    awlen   = 8'd0;
+    awsize  = AXI_BURST_SIZE_WORD;
+    awburst = AXI_BURST_TYPE_INCR;
+    awvalid = 1'b1;
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge aclk);
+      if (awready === 1'b1) done = 1'b1;
+    end
+    if (!done) $fatal(1, "AXI4 AW handshake timeout at %h", address);
+
+    // W channel
     @(negedge aclk);
-    if (arready !== 1'b1)
-      $fatal(1, "AXI4 fixture did not accept read address %h", address);
-    arvalid = 0;
-    rready = 1;
+    awvalid = 1'b0;
+    wdata   = value;
+    wstrb   = strobe;
+    wlast   = 1'b1;
+    wvalid  = 1'b1;
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge aclk);
+      if (wready === 1'b1) done = 1'b1;
+    end
+    if (!done) $fatal(1, "AXI4 W handshake timeout at %h", address);
+
+    // B channel
     @(negedge aclk);
-    if (rvalid !== 1'b1 || rresp !== 2'b00 || rdata !== expected)
-      $fatal(1, "AXI4 read at %h returned %h, expected %h", address, rdata, expected);
-    rready = 0;
+    wvalid = 1'b0;
+    wlast  = 1'b0;
+    bready = 1'b1;
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge aclk);
+      if (bvalid === 1'b1) begin
+        done = 1'b1;
+        if (bid !== id || bresp !== expected_resp)
+          $fatal(1, "AXI4 B mismatch at %h: bid=%h bresp=%b", address, bid, bresp);
+      end
+    end
+    if (!done) $fatal(1, "AXI4 B handshake timeout at %h", address);
+    @(negedge aclk);
+    bready = 1'b0;
+  endtask
+
+  task automatic read_word(
+    input logic [ 3:0] id,
+    input logic [31:0] address,
+    input logic [31:0] expected,
+    input logic [ 1:0] expected_resp
+  );
+    int cycles;
+    bit done;
+
+    // AR channel
+    @(negedge aclk);
+    arid    = id;
+    araddr  = address;
+    arlen   = 8'd0;
+    arsize  = AXI_BURST_SIZE_WORD;
+    arburst = AXI_BURST_TYPE_INCR;
+    arvalid = 1'b1;
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge aclk);
+      if (arready === 1'b1) done = 1'b1;
+    end
+    if (!done) $fatal(1, "AXI4 AR handshake timeout at %h", address);
+
+    // R channel
+    @(negedge aclk);
+    arvalid = 1'b0;
+    rready  = 1'b1;
+    done = 1'b0;
+    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+      @(posedge aclk);
+      if (rvalid === 1'b1) begin
+        done = 1'b1;
+        if (rid !== id || rlast !== 1'b1 || rresp !== expected_resp ||
+            (expected_resp == AXI_RESPONSE_OKAY && rdata !== expected))
+          $fatal(1, "AXI4 R mismatch at %h: rid=%h rdata=%h rresp=%b rlast=%b expected=%h",
+                 address, rid, rdata, rresp, rlast, expected);
+      end
+    end
+    if (!done) $fatal(1, "AXI4 R handshake timeout at %h", address);
+    @(negedge aclk);
+    rready = 1'b0;
+  endtask
+
+  task automatic test_burst_2beats;
+    int beat, cycles;
+    bit done;
+
+    // 2-beat INCR write at 0x10 and 0x14
+    @(negedge aclk);
+    awid = 4'd3; awaddr = 32'h0000_0010; awlen = 8'd1; awburst = AXI_BURST_TYPE_INCR; awvalid = 1'b1;
+    @(posedge aclk);
+    @(negedge aclk); awvalid = 1'b0;
+
+    for (beat = 0; beat < 2; beat = beat + 1) begin
+      wdata  = (beat == 0) ? 32'hdead_0001 : 32'hcafe_0002;
+      wstrb  = 4'b1111;
+      wlast  = (beat == 1);
+      wvalid = 1'b1;
+      @(posedge aclk);
+      @(negedge aclk);
+    end
+    wvalid = 1'b0; wlast = 1'b0; bready = 1'b1;
+    @(posedge aclk);
+    if (bvalid !== 1'b1 || bid !== 4'd3 || bresp !== AXI_RESPONSE_OKAY)
+      $fatal(1, "AXI4 burst B response failed");
+    @(negedge aclk); bready = 1'b0;
+
+    // 2-beat INCR read back
+    arid = 4'd5; araddr = 32'h0000_0010; arlen = 8'd1; arburst = AXI_BURST_TYPE_INCR; arvalid = 1'b1;
+    @(posedge aclk);
+    @(negedge aclk); arvalid = 1'b0; rready = 1'b1;
+    for (beat = 0; beat < 2; beat = beat + 1) begin
+      done = 1'b0;
+      for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
+        @(posedge aclk);
+        if (rvalid === 1'b1) begin
+          done = 1'b1;
+          if (rid !== 4'd5 || rlast !== (beat == 1) ||
+              rdata !== ((beat == 0) ? 32'hdead_0001 : 32'hcafe_0002))
+            $fatal(1, "AXI4 burst read beat %0d failed: rdata=%h rlast=%b", beat, rdata, rlast);
+        end
+      end
+      if (!done) $fatal(1, "AXI4 burst read timeout");
+    end
+    @(negedge aclk); rready = 1'b0;
   endtask
 
   task automatic run;
-    aresetn = 0;
-    {awid, awadr, awlen, awsize, awburst, awlock, awcache, awprot, awvalid} = '0;
-    {wid, wrdata, wstrb, wlast, wvalid, bready} = '0;
-    {arid, araddr, arlen, arsize, arlock, arcache, arprot, arvalid, rready} = '0;
-    awsize = 3'd2;
-    arsize = 3'd2;
-    repeat (2) @(negedge aclk);
-    aresetn = 1;
-    write_word(4, 32'h12345678);
-    write_word(8, 32'h96a55a69);
-    read_word(4, 32'h12345678);
-    read_word(8, 32'h96a55a69);
+    reset_bus();
+    write_word(4'd1, 32'h0000_0004, 32'h1234_5678, 4'b1111, AXI_RESPONSE_OKAY);
+    write_word(4'd2, 32'h0000_0008, 32'h96a5_5a69, 4'b1111, AXI_RESPONSE_OKAY);
+    read_word (4'd1, 32'h0000_0004, 32'h1234_5678, AXI_RESPONSE_OKAY);
+    read_word (4'd2, 32'h0000_0008, 32'h96a5_5a69, AXI_RESPONSE_OKAY);
+    // Partial strobe writes (verifies lower/upper halfword lanes)
+    write_word(4'd4, 32'h0000_0004, 32'h0000_abcd, 4'b0011, AXI_RESPONSE_OKAY);
+    read_word (4'd4, 32'h0000_0004, 32'h1234_abcd, AXI_RESPONSE_OKAY);
+    write_word(4'd4, 32'h0000_0008, 32'hbeef_0000, 4'b1100, AXI_RESPONSE_OKAY);
+    read_word (4'd4, 32'h0000_0008, 32'hbeef_5a69, AXI_RESPONSE_OKAY);
+    // Multi-beat INCR burst
+    test_burst_2beats();
+    // Out-of-range DECERR check
+    write_word(4'd7, 32'h0000_0400, 32'h5555_5555, 4'b1111, AXI_RESPONSE_DECODE_ERROR);
+    read_word (4'd7, 32'h0000_0400, 32'h0000_0000, AXI_RESPONSE_DECODE_ERROR);
   endtask
 endinterface
