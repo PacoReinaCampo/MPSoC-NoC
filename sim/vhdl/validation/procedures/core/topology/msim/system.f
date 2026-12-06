@@ -56,10 +56,10 @@
 ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
 ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
 ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
-../../../../../../../validation/types/application/core/topology/peripheral_noc_design.vhd
-../../../../../../../validation/procedures/application/core/topology/peripheral_types_design_pkg.vhd
-../../../../../../../validation/procedures/application/core/topology/peripheral_types_design.vhd
-../../../../../../../validation/types/library/core/topology/peripheral_types_model_pkg.vhd
-../../../../../../../validation/procedures/library/core/topology/peripheral_types_model_pkg.vhd
-../../../../../../../validation/procedures/library/core/topology/peripheral_types_model.vhd
-../../../../../../../validation/procedures/library/core/topology/peripheral_types_testbench.vhd
+../../../../../../../validation/procedures/application/core/topology/peripheral_noc_topology_dut.vhd
+../../../../../../../validation/procedures/application/core/topology/peripheral_noc_topology_design_pkg.vhd
+../../../../../../../validation/procedures/application/core/topology/peripheral_noc_topology_design.vhd
+../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_traffic_pkg.vhd
+../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_model_pkg.vhd
+../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_model.vhd
+../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_testbench.vhd

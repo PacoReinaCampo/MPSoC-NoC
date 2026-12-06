@@ -55,4 +55,4 @@
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv
-../../../../../../../verification/types/application/core/topology/peripheral_noc_design.sv
+../../../../../../../verification/procedures/application/core/topology/peripheral_noc_topology_dut.sv

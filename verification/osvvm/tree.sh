@@ -42,5 +42,5 @@
 ##                                                                               ##
 ###################################################################################
 
-tree -P '*.vhd' library > TREE-OSVVM-LIBRARY.txt
-tree -P '*.vhd' application > TREE-OSVVM-APPLICATION.txt
+tree -P '*.sv|*.vhd|*.txt' library > TREE-OSVVM-LIBRARY.txt
+tree -P '*.sv|*.vhd|*.txt' application > TREE-OSVVM-APPLICATION.txt

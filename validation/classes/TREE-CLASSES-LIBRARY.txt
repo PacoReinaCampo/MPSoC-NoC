@@ -1,155 +1,71 @@
 library
 ├── bfm
 │   ├── ahb4
-│   │   ├── peripheral_agent.sv
-│   │   ├── peripheral_driver.sv
-│   │   ├── peripheral_environment.sv
-│   │   ├── peripheral_generator.sv
-│   │   ├── peripheral_interface.sv
-│   │   ├── peripheral_monitor.sv
-│   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_test.sv
-│   │   ├── peripheral_testbench.sv
-│   │   └── peripheral_transaction.sv
+│   │   ├── peripheral_model.sv
+│   │   └── peripheral_testbench.sv
 │   ├── apb4
-│   │   ├── peripheral_agent.sv
-│   │   ├── peripheral_driver.sv
-│   │   ├── peripheral_environment.sv
-│   │   ├── peripheral_generator.sv
-│   │   ├── peripheral_interface.sv
-│   │   ├── peripheral_monitor.sv
-│   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_test.sv
-│   │   ├── peripheral_testbench.sv
-│   │   └── peripheral_transaction.sv
+│   │   ├── peripheral_model.sv
+│   │   └── peripheral_testbench.sv
 │   ├── axi4
-│   │   ├── peripheral_agent.sv
-│   │   ├── peripheral_driver.sv
-│   │   ├── peripheral_environment.sv
-│   │   ├── peripheral_generator.sv
-│   │   ├── peripheral_interface.sv
-│   │   ├── peripheral_monitor.sv
-│   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_test.sv
-│   │   ├── peripheral_testbench.sv
-│   │   └── peripheral_transaction.sv
+│   │   ├── peripheral_model.sv
+│   │   └── peripheral_testbench.sv
 │   ├── bb
-│   │   ├── peripheral_agent.sv
-│   │   ├── peripheral_driver.sv
-│   │   ├── peripheral_environment.sv
-│   │   ├── peripheral_generator.sv
-│   │   ├── peripheral_interface.sv
-│   │   ├── peripheral_monitor.sv
-│   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_test.sv
-│   │   ├── peripheral_testbench.sv
-│   │   └── peripheral_transaction.sv
+│   │   ├── peripheral_model.sv
+│   │   └── peripheral_testbench.sv
 │   ├── tl
-│   │   ├── peripheral_agent.sv
-│   │   ├── peripheral_driver.sv
-│   │   ├── peripheral_environment.sv
-│   │   ├── peripheral_generator.sv
-│   │   ├── peripheral_interface.sv
-│   │   ├── peripheral_monitor.sv
-│   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_test.sv
-│   │   ├── peripheral_testbench.sv
-│   │   └── peripheral_transaction.sv
+│   │   ├── peripheral_model.sv
+│   │   └── peripheral_testbench.sv
 │   └── wb
-│       ├── peripheral_agent.sv
-│       ├── peripheral_driver.sv
-│       ├── peripheral_environment.sv
-│       ├── peripheral_generator.sv
-│       ├── peripheral_interface.sv
-│       ├── peripheral_monitor.sv
-│       ├── peripheral_scoreboard.sv
-│       ├── peripheral_test.sv
-│       ├── peripheral_testbench.sv
-│       └── peripheral_transaction.sv
+│       ├── peripheral_model.sv
+│       └── peripheral_testbench.sv
 ├── core
 │   ├── main
-│   │   ├── peripheral_vector_test.sv
-│   │   └── peripheral_vector_testbench.sv
+│   │   ├── peripheral_noc_main_test.sv
+│   │   ├── peripheral_noc_main_testbench.sv
+│   │   ├── peripheral_noc_main_vectors.txt
+│   │   └── peripheral_noc_vector_interface.sv
 │   ├── router
-│   │   ├── peripheral_vector_test.sv
-│   │   └── peripheral_vector_testbench.sv
+│   │   ├── peripheral_noc_router_test.sv
+│   │   ├── peripheral_noc_router_test_pkg.sv
+│   │   ├── peripheral_noc_router_testbench.sv
+│   │   ├── peripheral_noc_router_vectors.txt
+│   │   └── peripheral_noc_vector_interface.sv
 │   └── topology
-│       ├── peripheral_agent.sv
-│       ├── peripheral_driver.sv
-│       ├── peripheral_environment.sv
-│       ├── peripheral_generator.sv
-│       ├── peripheral_interface.sv
-│       ├── peripheral_monitor.sv
-│       ├── peripheral_scoreboard.sv
-│       ├── peripheral_test.sv
-│       ├── peripheral_testbench.sv
-│       └── peripheral_transaction.sv
+│       ├── peripheral_noc_topology_bench.sv
+│       ├── peripheral_noc_topology_classes_agent.sv
+│       ├── peripheral_noc_topology_classes_driver.sv
+│       ├── peripheral_noc_topology_classes_environment.sv
+│       ├── peripheral_noc_topology_classes_generator.sv
+│       ├── peripheral_noc_topology_classes_interface.sv
+│       ├── peripheral_noc_topology_classes_monitor.sv
+│       ├── peripheral_noc_topology_classes_scoreboard.sv
+│       ├── peripheral_noc_topology_classes_test.sv
+│       ├── peripheral_noc_topology_classes_transaction.sv
+│       ├── peripheral_noc_topology_transport_agent.sv
+│       ├── peripheral_noc_topology_transport_driver.sv
+│       ├── peripheral_noc_topology_transport_generator.sv
+│       ├── peripheral_noc_topology_transport_interface.sv
+│       ├── peripheral_noc_topology_transport_monitor.sv
+│       ├── peripheral_noc_topology_transport_scoreboard.sv
+│       └── peripheral_noc_topology_transport_transaction.sv
 └── peripheral
     ├── ahb4
-    │   ├── peripheral_agent.sv
-    │   ├── peripheral_driver.sv
-    │   ├── peripheral_environment.sv
-    │   ├── peripheral_generator.sv
-    │   ├── peripheral_interface.sv
-    │   ├── peripheral_monitor.sv
-    │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_test.sv
-    │   ├── peripheral_testbench.sv
-    │   └── peripheral_transaction.sv
+    │   ├── peripheral_model.sv
+    │   └── peripheral_testbench.sv
     ├── apb4
-    │   ├── peripheral_agent.sv
-    │   ├── peripheral_driver.sv
-    │   ├── peripheral_environment.sv
-    │   ├── peripheral_generator.sv
-    │   ├── peripheral_interface.sv
-    │   ├── peripheral_monitor.sv
-    │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_test.sv
-    │   ├── peripheral_testbench.sv
-    │   └── peripheral_transaction.sv
+    │   ├── peripheral_model.sv
+    │   └── peripheral_testbench.sv
     ├── axi4
-    │   ├── peripheral_agent.sv
-    │   ├── peripheral_driver.sv
-    │   ├── peripheral_environment.sv
-    │   ├── peripheral_generator.sv
-    │   ├── peripheral_interface.sv
-    │   ├── peripheral_monitor.sv
-    │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_test.sv
-    │   ├── peripheral_testbench.sv
-    │   └── peripheral_transaction.sv
+    │   ├── peripheral_model.sv
+    │   └── peripheral_testbench.sv
     ├── bb
-    │   ├── peripheral_agent.sv
-    │   ├── peripheral_driver.sv
-    │   ├── peripheral_environment.sv
-    │   ├── peripheral_generator.sv
-    │   ├── peripheral_interface.sv
-    │   ├── peripheral_monitor.sv
-    │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_test.sv
-    │   ├── peripheral_testbench.sv
-    │   └── peripheral_transaction.sv
+    │   ├── peripheral_model.sv
+    │   └── peripheral_testbench.sv
     ├── tl
-    │   ├── peripheral_agent.sv
-    │   ├── peripheral_driver.sv
-    │   ├── peripheral_environment.sv
-    │   ├── peripheral_generator.sv
-    │   ├── peripheral_interface.sv
-    │   ├── peripheral_monitor.sv
-    │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_test.sv
-    │   ├── peripheral_testbench.sv
-    │   └── peripheral_transaction.sv
+    │   ├── peripheral_model.sv
+    │   └── peripheral_testbench.sv
     └── wb
-        ├── peripheral_agent.sv
-        ├── peripheral_driver.sv
-        ├── peripheral_environment.sv
-        ├── peripheral_generator.sv
-        ├── peripheral_interface.sv
-        ├── peripheral_monitor.sv
-        ├── peripheral_scoreboard.sv
-        ├── peripheral_test.sv
-        ├── peripheral_testbench.sv
-        └── peripheral_transaction.sv
+        ├── peripheral_model.sv
+        └── peripheral_testbench.sv
 
-18 directories, 134 files
+18 directories, 50 files

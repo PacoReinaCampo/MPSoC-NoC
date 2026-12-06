@@ -42,5 +42,5 @@
 ##                                                                               ##
 ###################################################################################
 
-tree -P '*.sv' application > TREE-UVM-APPLICATION.txt
-tree -P '*.sv' library > TREE-UVM-LIBRARY.txt
+tree -P '*.sv|*.vhd|*.txt' application > TREE-UVM-APPLICATION.txt
+tree -P '*.sv|*.vhd|*.txt' library > TREE-UVM-LIBRARY.txt

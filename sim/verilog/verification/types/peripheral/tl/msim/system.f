@@ -42,10 +42,8 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../verification/types/application/peripheral/tl/peripheral_types_design_pkg.vhd
-../../../../../../../verification/types/application/peripheral/tl/peripheral_types_design.vhd
+../../../../../../../verification/types/application/peripheral/tl/peripheral_design.vhd
 
-../../../../../../../verification/types/library/peripheral/tl/peripheral_types_model_pkg.vhd
-../../../../../../../verification/types/library/peripheral/tl/peripheral_types_model.vhd
+../../../../../../../verification/types/library/peripheral/tl/peripheral_model.vhd
 
-../../../../../../../verification/types/library/peripheral/tl/peripheral_types_testbench.vhd
+../../../../../../../verification/types/library/peripheral/tl/peripheral_testbench.vhd

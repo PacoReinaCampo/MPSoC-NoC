@@ -14,12 +14,6 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/NamePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/SortListPkg_int.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/RandomBasePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/RandomPkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/MessagePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/CoveragePkg.vhd
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
@@ -30,9 +24,8 @@ sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_
 sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv
 sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv
 sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv
-sv work ../../../../../../../validation/tasks/application/core/router/peripheral_noc_vector_design.sv
-vhdl2008 work ../../../../../../../validation/osvvm/application/core/router/peripheral_vector_design.vhd
-vhdl2008 work ../../../../../../../validation/types/library/core/main/peripheral_noc_vector_pkg.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/main/peripheral_noc_vector_runner.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/library/core/main/peripheral_noc_coverage_pkg.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/library/core/router/peripheral_vector_testbench.vhd
+sv work ../../../../../../../validation/osvvm/application/core/router/peripheral_noc_router_dut.sv
+vhdl2008 work ../../../../../../../validation/osvvm/application/core/router/peripheral_noc_router_design.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/router/peripheral_noc_vector_pkg.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/router/peripheral_noc_coverage_pkg.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/router/peripheral_noc_router_testbench.vhd

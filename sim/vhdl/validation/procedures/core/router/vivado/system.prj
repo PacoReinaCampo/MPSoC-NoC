@@ -25,8 +25,8 @@ vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_rout
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd
-vhdl2008 work ../../../../../../../validation/procedures/application/core/router/peripheral_noc_vector_design.vhd
-vhdl2008 work ../../../../../../../validation/procedures/application/core/router/peripheral_vector_design.vhd
-vhdl2008 work ../../../../../../../validation/types/library/core/main/peripheral_noc_vector_pkg.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/main/peripheral_noc_vector_runner.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/router/peripheral_vector_testbench.vhd
+vhdl2008 work ../../../../../../../validation/procedures/application/core/router/peripheral_noc_router_dut.vhd
+vhdl2008 work ../../../../../../../validation/procedures/application/core/router/peripheral_noc_router_design.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/router/peripheral_noc_vector_pkg.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/router/peripheral_noc_vector_runner.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/router/peripheral_noc_router_testbench.vhd

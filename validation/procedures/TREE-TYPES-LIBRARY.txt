@@ -1,63 +1,57 @@
 library
 ├── bfm
 │   ├── ahb4
-│   │   ├── peripheral_types_model.vhd
-│   │   ├── peripheral_types_model_pkg.vhd
-│   │   └── peripheral_types_testbench.vhd
+│   │   ├── peripheral_model.vhd
+│   │   └── peripheral_testbench.vhd
 │   ├── apb4
-│   │   ├── peripheral_types_model.vhd
-│   │   ├── peripheral_types_model_pkg.vhd
-│   │   └── peripheral_types_testbench.vhd
+│   │   ├── peripheral_model.vhd
+│   │   └── peripheral_testbench.vhd
 │   ├── axi4
-│   │   ├── peripheral_types_model.vhd
-│   │   ├── peripheral_types_model_pkg.vhd
-│   │   └── peripheral_types_testbench.vhd
+│   │   ├── peripheral_model.vhd
+│   │   └── peripheral_testbench.vhd
 │   ├── bb
-│   │   ├── peripheral_types_model.vhd
-│   │   ├── peripheral_types_model_pkg.vhd
-│   │   └── peripheral_types_testbench.vhd
+│   │   ├── peripheral_model.vhd
+│   │   └── peripheral_testbench.vhd
 │   ├── tl
-│   │   ├── peripheral_types_model.vhd
-│   │   ├── peripheral_types_model_pkg.vhd
-│   │   └── peripheral_types_testbench.vhd
+│   │   ├── peripheral_model.vhd
+│   │   └── peripheral_testbench.vhd
 │   └── wb
-│       ├── peripheral_types_model.vhd
-│       ├── peripheral_types_model_pkg.vhd
-│       └── peripheral_types_testbench.vhd
+│       ├── peripheral_model.vhd
+│       └── peripheral_testbench.vhd
 ├── core
 │   ├── main
-│   │   ├── peripheral_noc_vector_runner.vhd
-│   │   └── peripheral_vector_testbench.vhd
+│   │   ├── peripheral_noc_main_testbench.vhd
+│   │   ├── peripheral_noc_main_vectors.txt
+│   │   ├── peripheral_noc_vector_pkg.vhd
+│   │   └── peripheral_noc_vector_runner.vhd
 │   ├── router
-│   │   └── peripheral_vector_testbench.vhd
+│   │   ├── peripheral_noc_router_testbench.vhd
+│   │   ├── peripheral_noc_router_vectors.txt
+│   │   ├── peripheral_noc_vector_pkg.vhd
+│   │   └── peripheral_noc_vector_runner.vhd
 │   └── topology
-│       ├── peripheral_types_model.vhd
-│       ├── peripheral_types_model_pkg.vhd
-│       └── peripheral_types_testbench.vhd
+│       ├── peripheral_noc_topology_model.vhd
+│       ├── peripheral_noc_topology_model_pkg.vhd
+│       ├── peripheral_noc_topology_testbench.vhd
+│       └── peripheral_noc_topology_traffic_pkg.vhd
 └── peripheral
     ├── ahb4
-    │   ├── peripheral_types_model.vhd
-    │   ├── peripheral_types_model_pkg.vhd
-    │   └── peripheral_types_testbench.vhd
+    │   ├── peripheral_model.vhd
+    │   └── peripheral_testbench.vhd
     ├── apb4
-    │   ├── peripheral_types_model.vhd
-    │   ├── peripheral_types_model_pkg.vhd
-    │   └── peripheral_types_testbench.vhd
+    │   ├── peripheral_model.vhd
+    │   └── peripheral_testbench.vhd
     ├── axi4
-    │   ├── peripheral_types_model.vhd
-    │   ├── peripheral_types_model_pkg.vhd
-    │   └── peripheral_types_testbench.vhd
+    │   ├── peripheral_model.vhd
+    │   └── peripheral_testbench.vhd
     ├── bb
-    │   ├── peripheral_types_model.vhd
-    │   ├── peripheral_types_model_pkg.vhd
-    │   └── peripheral_types_testbench.vhd
+    │   ├── peripheral_model.vhd
+    │   └── peripheral_testbench.vhd
     ├── tl
-    │   ├── peripheral_types_model.vhd
-    │   ├── peripheral_types_model_pkg.vhd
-    │   └── peripheral_types_testbench.vhd
+    │   ├── peripheral_model.vhd
+    │   └── peripheral_testbench.vhd
     └── wb
-        ├── peripheral_types_model.vhd
-        ├── peripheral_types_model_pkg.vhd
-        └── peripheral_types_testbench.vhd
+        ├── peripheral_model.vhd
+        └── peripheral_testbench.vhd
 
-18 directories, 42 files
+18 directories, 36 files

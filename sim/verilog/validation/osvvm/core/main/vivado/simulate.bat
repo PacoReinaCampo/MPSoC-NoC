@@ -43,15 +43,30 @@
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 @echo off
+setlocal
 call ../../../../../../../settings64_vivado.bat
-call ../../../../../../../settings64_msim.bat
+if errorlevel 1 exit /b %errorlevel%
 
-powershell -NoProfile -Command "$bin = Split-Path (Get-Command vsim.exe).Source; $src = (Join-Path (Split-Path $bin) 'vhdl_src/vhdl_osvvm_packages').Replace([char]92,[char]47); (Get-Content system.prj) -replace '^vhdl2008 osvvm \S+/', ('vhdl2008 osvvm ' + $src + '/') | Set-Content -Encoding ASCII system.win.prj"
-if errorlevel 1 exit /b 1
-xelab peripheral_noc_traffic_testbench -prj system.win.prj -timescale 1ns/1ps
-set "elaboration_status=%errorlevel%"
-del system.win.prj
-if not "%elaboration_status%"=="0" exit /b %elaboration_status%
+powershell -NoProfile -Command ^
+  "$ErrorActionPreference = 'Stop'; $sourceDir = $env:OSVVM_SRC; $temporaryDir = $null;" ^
+  "try { if (-not $sourceDir) {" ^
+  "  $temporaryDir = Join-Path ([IO.Path]::GetTempPath()) ('noc-osvvm-' + [guid]::NewGuid());" ^
+  "  New-Item -ItemType Directory -Path $temporaryDir | Out-Null;" ^
+  "  $revision = '0042ec469302291a2324625874adaa7539ef0f97';" ^
+  "  $zip = Join-Path $temporaryDir 'source.zip';" ^
+  "  Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 ('https://codeload.github.com/OSVVM/OSVVM/zip/' + $revision) -OutFile $zip;" ^
+  "  Expand-Archive -LiteralPath $zip -DestinationPath $temporaryDir;" ^
+  "  $sourceDir = Join-Path $temporaryDir ('OSVVM-' + $revision);" ^
+  "}; $sources = @('NamePkg','SortListPkg_int','RandomBasePkg','RandomPkg','MessagePkg','CoveragePkg') | ForEach-Object { Join-Path $sourceDir ($_ + '.vhd') };" ^
+  "& xvhdl --2008 --work osvvm @sources; exit $LASTEXITCODE" ^
+  "} finally { if ($temporaryDir) { Remove-Item -LiteralPath $temporaryDir -Recurse -Force } }"
+if errorlevel 1 exit /b %errorlevel%
+
+xelab peripheral_noc_traffic_testbench -prj system.prj -L osvvm -timescale 1ns/1ps
+if errorlevel 1 exit /b %errorlevel%
 xsim -R peripheral_noc_traffic_testbench
-findstr /C:"NoC suite PASS" xsim.log >nul || exit /b 1
+if errorlevel 1 exit /b %errorlevel%
+set "pass_message=NoC suite PASS"
+for %%I in ("..") do for %%D in ("%%~fI") do if /i "%%~nxD"=="topology" set "pass_message=NoC core PASS"
+findstr /C:"%pass_message%" xsim.log >nul || exit /b 1
 pause

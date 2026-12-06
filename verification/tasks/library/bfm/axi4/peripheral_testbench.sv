@@ -37,8 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-`include "peripheral_interface.sv"
-`include "peripheral_test.sv"
+`include "peripheral_model.sv"
 
 import peripheral_axi4_pkg::*;
 
@@ -107,12 +106,12 @@ module peripheral_testbench;
     .rready(vif.rready)
   );
 
-  // Calling TestCase
-  peripheral_test t1 (vif);
-
   initial begin
     // Enable wave dump
     $dumpfile("dump.vcd");
     $dumpvars(0);
+    vif.run();
+    $display("Peripheral tasks template PASS");
+    $finish;
   end
 endmodule

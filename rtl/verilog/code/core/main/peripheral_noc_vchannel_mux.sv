@@ -63,6 +63,7 @@ module peripheral_noc_vchannel_mux #(
   reg     [CHANNELS-1:0] select;
   logic   [CHANNELS-1:0] nxt_select;
 
+  wire                   stalled = |(out_valid & ~out_ready);
   integer                c;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -87,7 +88,7 @@ module peripheral_noc_vchannel_mux #(
     .N(CHANNELS)
   ) arbiter_rr (
     .req    (in_valid & out_ready),
-    .en     (1'b1),
+    .en     (!stalled),
     .gnt    (select),
     .nxt_gnt(nxt_select)
   );

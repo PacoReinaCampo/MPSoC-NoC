@@ -42,5 +42,5 @@
 ##                                                                               ##
 ###################################################################################
 
-tree -P '*.vhd' library > TREE-TYPES-LIBRARY.txt
-tree -P '*.vhd' application > TREE-TYPES-APPLICATION.txt
+tree -P '*.sv|*.vhd|*.txt' library > TREE-TYPES-LIBRARY.txt
+tree -P '*.sv|*.vhd|*.txt' application > TREE-TYPES-APPLICATION.txt

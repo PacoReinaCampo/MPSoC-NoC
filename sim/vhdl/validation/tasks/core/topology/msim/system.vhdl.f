@@ -56,4 +56,4 @@
 ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
 ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
 ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
-../../../../../../../validation/types/application/core/topology/peripheral_noc_design.vhd
+../../../../../../../validation/tasks/application/core/topology/peripheral_noc_topology_dut.vhd

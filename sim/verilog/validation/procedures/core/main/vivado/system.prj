@@ -19,8 +19,8 @@ sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv
-sv work ../../../../../../../validation/tasks/application/core/main/peripheral_noc_vector_design.sv
-vhdl2008 work ../../../../../../../validation/procedures/application/core/main/peripheral_vector_design.vhd
-vhdl2008 work ../../../../../../../validation/types/library/core/main/peripheral_noc_vector_pkg.vhd
+sv work ../../../../../../../validation/procedures/application/core/main/peripheral_noc_main_dut.sv
+vhdl2008 work ../../../../../../../validation/procedures/application/core/main/peripheral_noc_main_design.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/main/peripheral_noc_vector_pkg.vhd
 vhdl2008 work ../../../../../../../validation/procedures/library/core/main/peripheral_noc_vector_runner.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/main/peripheral_vector_testbench.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/main/peripheral_noc_main_testbench.vhd

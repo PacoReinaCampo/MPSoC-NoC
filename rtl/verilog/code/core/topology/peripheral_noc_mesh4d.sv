@@ -186,34 +186,16 @@ module peripheral_noc_mesh4d #(
         for (yd = 0; yd < Y; yd = yd + 1) begin : inner_loop_y
           for (xd = 0; xd < X; xd = xd + 1) begin : inner_loop_x
             nd = nodenum(xd, yd, zd, td);
-            d  = 9'b000000000;
-            if ((xd == x) && (yd == y) && (zd == z) && (td == t)) begin
+            if (xd != x)
+              d = xd < x ? DIR_WEST : DIR_EAST;
+            else if (yd != y)
+              d = yd < y ? DIR_SOUTH : DIR_NORTH;
+            else if (zd != z)
+              d = zd < z ? DIR_DOWN : DIR_UP;
+            else if (td != t)
+              d = td < t ? DIR_BWARD : DIR_FWARD;
+            else
               d = DIR_LOCAL;
-            end else if ((xd == x) && (yd == z) && (zd == z)) begin
-              if (td < t) begin
-                d = DIR_BWARD;
-              end else begin
-                d = DIR_FWARD;
-              end
-            end else if ((td == t) && (xd == x) && (yd == z)) begin
-              if (zd < z) begin
-                d = DIR_DOWN;
-              end else begin
-                d = DIR_UP;
-              end
-            end else if ((td == t) && (xd == x) && (zd == z)) begin
-              if (yd < y) begin
-                d = DIR_SOUTH;
-              end else begin
-                d = DIR_NORTH;
-              end
-            end else if (((td == t) && yd == y) && (zd == z)) begin
-              if (xd < x) begin
-                d = DIR_WEST;
-              end else begin
-                d = DIR_EAST;
-              end
-            end
             genroutes[nd] = d;
           end
         end
@@ -383,10 +365,10 @@ module peripheral_noc_mesh4d #(
             end
 
             if (z > 0) begin
-              assign node_in_flit[nodenum(x, y, z, t)][DOWN]   = node_out_flit[southof(x, y, z, t)][UP];
-              assign node_in_last[nodenum(x, y, z, t)][DOWN]   = node_out_last[southof(x, y, z, t)][UP];
-              assign node_in_valid[nodenum(x, y, z, t)][DOWN]  = node_out_valid[southof(x, y, z, t)][UP];
-              assign node_out_ready[nodenum(x, y, z, t)][DOWN] = node_in_ready[southof(x, y, z, t)][UP];
+              assign node_in_flit[nodenum(x, y, z, t)][DOWN]   = node_out_flit[downof(x, y, z, t)][UP];
+              assign node_in_last[nodenum(x, y, z, t)][DOWN]   = node_out_last[downof(x, y, z, t)][UP];
+              assign node_in_valid[nodenum(x, y, z, t)][DOWN]  = node_out_valid[downof(x, y, z, t)][UP];
+              assign node_out_ready[nodenum(x, y, z, t)][DOWN] = node_in_ready[downof(x, y, z, t)][UP];
             end else begin
               assign node_in_flit[nodenum(x, y, z, t)][DOWN]   = 'x;
               assign node_in_last[nodenum(x, y, z, t)][DOWN]   = 'x;
@@ -395,10 +377,10 @@ module peripheral_noc_mesh4d #(
             end
 
             if (z < Z - 1) begin
-              assign node_in_flit[nodenum(x, y, z, t)][UP]   = node_out_flit[northof(x, y, z, t)][DOWN];
-              assign node_in_last[nodenum(x, y, z, t)][UP]   = node_out_last[northof(x, y, z, t)][DOWN];
-              assign node_in_valid[nodenum(x, y, z, t)][UP]  = node_out_valid[northof(x, y, z, t)][DOWN];
-              assign node_out_ready[nodenum(x, y, z, t)][UP] = node_in_ready[northof(x, y, z, t)][DOWN];
+              assign node_in_flit[nodenum(x, y, z, t)][UP]   = node_out_flit[upof(x, y, z, t)][DOWN];
+              assign node_in_last[nodenum(x, y, z, t)][UP]   = node_out_last[upof(x, y, z, t)][DOWN];
+              assign node_in_valid[nodenum(x, y, z, t)][UP]  = node_out_valid[upof(x, y, z, t)][DOWN];
+              assign node_out_ready[nodenum(x, y, z, t)][UP] = node_in_ready[upof(x, y, z, t)][DOWN];
             end else begin
               assign node_in_flit[nodenum(x, y, z, t)][UP]   = 'x;
               assign node_in_last[nodenum(x, y, z, t)][UP]   = 'x;

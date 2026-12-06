@@ -25,7 +25,7 @@ vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_rout
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd
-vhdl2008 work ../../../../../../../validation/procedures/application/core/router/peripheral_noc_vector_design.vhd
-sv work ../../../../../../../validation/tasks/application/core/router/peripheral_vector_design.sv
-sv work ../../../../../../../validation/tasks/library/core/main/peripheral_noc_vector_interface.sv
-sv work ../../../../../../../validation/tasks/library/core/router/peripheral_vector_testbench.sv
+vhdl2008 work ../../../../../../../validation/tasks/application/core/router/peripheral_noc_router_dut.vhd
+sv work ../../../../../../../validation/tasks/application/core/router/peripheral_noc_router_design.sv
+sv work ../../../../../../../validation/tasks/library/core/router/peripheral_noc_vector_interface.sv
+sv work ../../../../../../../validation/tasks/library/core/router/peripheral_noc_router_testbench.sv

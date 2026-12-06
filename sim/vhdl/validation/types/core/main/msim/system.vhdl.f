@@ -20,8 +20,7 @@
 ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_demux.vhd
 ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd
 ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd
-../../../../../../../validation/procedures/application/core/main/peripheral_noc_vector_design.vhd
-../../../../../../../validation/types/application/core/main/peripheral_vector_design.vhd
+../../../../../../../validation/types/application/core/main/peripheral_noc_main_dut.vhd
+../../../../../../../validation/types/application/core/main/peripheral_noc_main_design.vhd
 ../../../../../../../validation/types/library/core/main/peripheral_noc_vector_pkg.vhd
-../../../../../../../validation/procedures/library/core/main/peripheral_noc_vector_runner.vhd
-../../../../../../../validation/types/library/core/main/peripheral_vector_testbench.vhd
+../../../../../../../validation/types/library/core/main/peripheral_noc_main_testbench.vhd

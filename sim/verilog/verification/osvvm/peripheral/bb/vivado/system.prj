@@ -59,10 +59,8 @@ vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomPkg.v
 vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomProcedurePkg.vhd
 vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/CoveragePkg.vhd
 
-vhdl2008 work ../../../../../../../verification/osvvm/application/peripheral/bb/peripheral_osvvm_design_pkg.vhd
-vhdl2008 work ../../../../../../../verification/osvvm/application/peripheral/bb/peripheral_osvvm_design.vhd
+vhdl2008 work ../../../../../../../verification/osvvm/application/peripheral/bb/peripheral_design.vhd
 
-vhdl2008 work ../../../../../../../verification/osvvm/library/peripheral/bb/peripheral_osvvm_model_pkg.vhd
-vhdl2008 work ../../../../../../../verification/osvvm/library/peripheral/bb/peripheral_osvvm_model.vhd
+vhdl2008 work ../../../../../../../verification/osvvm/library/peripheral/bb/peripheral_model.vhd
 
-vhdl2008 work ../../../../../../../verification/osvvm/library/peripheral/bb/peripheral_osvvm_testbench.vhd
+vhdl2008 work ../../../../../../../verification/osvvm/library/peripheral/bb/peripheral_testbench.vhd

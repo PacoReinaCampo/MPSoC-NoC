@@ -43,15 +43,5 @@
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 @echo off
-call ../../../../../../../settings64_vivado.bat
-call ../../../../../../../settings64_msim.bat
-
-powershell -NoProfile -Command "$bin = Split-Path (Get-Command vsim.exe).Source; $src = (Join-Path (Split-Path $bin) 'vhdl_src/vhdl_osvvm_packages').Replace([char]92,[char]47); (Get-Content system.prj) -replace '^vhdl2008 osvvm \S+/', ('vhdl2008 osvvm ' + $src + '/') | Set-Content -Encoding ASCII system.win.prj"
-if errorlevel 1 exit /b 1
-xelab peripheral_noc_traffic_testbench -prj system.win.prj -timescale 1ns/1ps
-set "elaboration_status=%errorlevel%"
-del system.win.prj
-if not "%elaboration_status%"=="0" exit /b %elaboration_status%
-xsim -R peripheral_noc_traffic_testbench
-findstr /C:"NoC core PASS" xsim.log >nul || exit /b 1
-pause
+call "..\..\main\vivado\simulate.bat"
+exit /b %errorlevel%

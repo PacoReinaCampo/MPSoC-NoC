@@ -8,7 +8,7 @@
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv
-../../../../../../../verification/tasks/application/core/router/peripheral_noc_vector_design.sv
-../../../../../../../verification/tasks/application/core/router/peripheral_vector_design.sv
-../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
-../../../../../../../verification/tasks/library/core/router/peripheral_vector_testbench.sv
+../../../../../../../verification/tasks/application/core/router/peripheral_noc_router_dut.sv
+../../../../../../../verification/tasks/application/core/router/peripheral_noc_router_design.sv
+../../../../../../../verification/tasks/library/core/router/peripheral_noc_vector_interface.sv
+../../../../../../../verification/tasks/library/core/router/peripheral_noc_router_testbench.sv

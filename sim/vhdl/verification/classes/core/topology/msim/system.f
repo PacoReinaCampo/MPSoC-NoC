@@ -42,13 +42,12 @@
 ##                                                                               ##
 ###################################################################################
 
-+incdir+../../../../../../../verification/tasks/library/core/topology
 +incdir+../../../../../../../verification/classes/library/core/topology
-../../../../../../../verification/tasks/library/core/topology/peripheral_transaction.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_generator.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_interface.sv
-../../../../../../../verification/classes/application/core/topology/peripheral_design.sv
-../../../../../../../verification/classes/library/core/topology/peripheral_interface.sv
-../../../../../../../verification/classes/library/core/topology/peripheral_test.sv
-../../../../../../../verification/classes/library/core/topology/peripheral_testbench.sv
-../../../../../../../verification/classes/application/core/topology/peripheral_testbench.sv
+../../../../../../../verification/classes/library/core/topology/peripheral_noc_topology_transport_transaction.sv
+../../../../../../../verification/classes/library/core/topology/peripheral_noc_topology_transport_generator.sv
+../../../../../../../verification/classes/library/core/topology/peripheral_noc_topology_transport_interface.sv
+../../../../../../../verification/classes/application/core/topology/peripheral_noc_topology_design.sv
+../../../../../../../verification/classes/library/core/topology/peripheral_noc_topology_classes_interface.sv
+../../../../../../../verification/classes/library/core/topology/peripheral_noc_topology_classes_test.sv
+../../../../../../../verification/classes/library/core/topology/peripheral_noc_topology_bench.sv
+../../../../../../../verification/classes/application/core/topology/peripheral_noc_topology_testbench.sv

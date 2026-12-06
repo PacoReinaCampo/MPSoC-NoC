@@ -25,4 +25,4 @@
 ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
 ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd
 ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd
-../../../../../../../verification/procedures/application/core/router/peripheral_noc_vector_design.vhd
+../../../../../../../verification/tasks/application/core/router/peripheral_noc_router_dut.vhd

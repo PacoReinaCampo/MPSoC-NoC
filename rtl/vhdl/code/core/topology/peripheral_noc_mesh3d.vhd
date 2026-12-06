@@ -255,27 +255,26 @@ architecture rtl of peripheral_noc_mesh3d is
       for yd in 0 to Y - 1 loop
         for xd in 0 to X - 1 loop
           nd := nodenum(xd, yd, zd);
-          d  := (others => '0');
-          if ((xd = source_x) and (yd = source_y) and (zd = source_z)) then
-            d := DIR_LOCAL;
-          elsif ((xd = source_x) and (yd = source_z)) then
-            if (zd < source_z) then
-              d := DIR_DOWN;
-            else
-              d := DIR_UP;
-            end if;
-          elsif ((xd = source_x) and (zd = source_z)) then
-            if (yd < source_y) then
-              d := DIR_SOUTH;
-            else
-              d := DIR_NORTH;
-            end if;
-          elsif ((yd = source_y) and (zd = source_z)) then
-            if (xd < source_x) then
+          if xd /= source_x then
+            if xd < source_x then
               d := DIR_WEST;
             else
               d := DIR_EAST;
             end if;
+          elsif yd /= source_y then
+            if yd < source_y then
+              d := DIR_SOUTH;
+            else
+              d := DIR_NORTH;
+            end if;
+          elsif zd /= source_z then
+            if zd < source_z then
+              d := DIR_DOWN;
+            else
+              d := DIR_UP;
+            end if;
+          else
+            d := DIR_LOCAL;
           end if;
           genroutes_return(OUTPUTS*(nd+1)-1 downto OUTPUTS*nd) := d;
         end loop;
@@ -475,10 +474,10 @@ begin
         -- in the four directions. If the router is on an outer
         -- border, tie off.
         generating_13 : if (zd > 0) generate
-          node_in_flit (nodenum(xd, yd, zd))(DOWN)   <= node_out_flit (southof(xd, yd, zd))(UP);
-          node_in_last (nodenum(xd, yd, zd))(DOWN)   <= node_out_last (southof(xd, yd, zd))(UP);
-          node_in_valid (nodenum(xd, yd, zd))(DOWN)  <= node_out_valid (southof(xd, yd, zd))(UP);
-          node_out_ready (nodenum(xd, yd, zd))(DOWN) <= node_in_ready (southof(xd, yd, zd))(UP);
+          node_in_flit (nodenum(xd, yd, zd))(DOWN)   <= node_out_flit (downof(xd, yd, zd))(UP);
+          node_in_last (nodenum(xd, yd, zd))(DOWN)   <= node_out_last (downof(xd, yd, zd))(UP);
+          node_in_valid (nodenum(xd, yd, zd))(DOWN)  <= node_out_valid (downof(xd, yd, zd))(UP);
+          node_out_ready (nodenum(xd, yd, zd))(DOWN) <= node_in_ready (downof(xd, yd, zd))(UP);
         elsif (zd <= 0) generate
           node_in_flit (nodenum(xd, yd, zd))(DOWN)   <= (others => (others => 'X'));
           node_in_last (nodenum(xd, yd, zd))(DOWN)   <= (others => 'X');
@@ -486,10 +485,10 @@ begin
           node_out_ready (nodenum(xd, yd, zd))(DOWN) <= (others => '0');
         end generate;
         generating_14 : if (zd < Z-1) generate
-          node_in_flit (nodenum(xd, yd, zd))(UP)   <= node_out_flit (northof(xd, yd, zd))(DOWN);
-          node_in_last (nodenum(xd, yd, zd))(UP)   <= node_out_last (northof(xd, yd, zd))(DOWN);
-          node_in_valid (nodenum(xd, yd, zd))(UP)  <= node_out_valid (northof(xd, yd, zd))(DOWN);
-          node_out_ready (nodenum(xd, yd, zd))(UP) <= node_in_ready (northof(xd, yd, zd))(DOWN);
+          node_in_flit (nodenum(xd, yd, zd))(UP)   <= node_out_flit (upof(xd, yd, zd))(DOWN);
+          node_in_last (nodenum(xd, yd, zd))(UP)   <= node_out_last (upof(xd, yd, zd))(DOWN);
+          node_in_valid (nodenum(xd, yd, zd))(UP)  <= node_out_valid (upof(xd, yd, zd))(DOWN);
+          node_out_ready (nodenum(xd, yd, zd))(UP) <= node_in_ready (upof(xd, yd, zd))(DOWN);
         elsif (zd >= Z-1) generate
           node_in_flit (nodenum(xd, yd, zd))(UP)   <= (others => (others => 'X'));
           node_in_last (nodenum(xd, yd, zd))(UP)   <= (others => 'X');

@@ -15,8 +15,6 @@ ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/m
 ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomPkg.vhd
 ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomProcedurePkg.vhd
 ghdl -a --std=08 --work=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/CoveragePkg.vhd
-ghdl -a --std=08 ../../../../../../../verification/osvvm/application/bfm/axi4/peripheral_osvvm_design_pkg.vhd
-ghdl -a --std=08 ../../../../../../../verification/osvvm/application/bfm/axi4/peripheral_osvvm_design.vhd
-ghdl -a --std=08 ../../../../../../../verification/osvvm/library/bfm/axi4/peripheral_osvvm_model_pkg.vhd
-ghdl -a --std=08 ../../../../../../../verification/osvvm/library/bfm/axi4/peripheral_osvvm_model.vhd
-ghdl -a --std=08 ../../../../../../../verification/osvvm/library/bfm/axi4/peripheral_osvvm_testbench.vhd
+ghdl -a --std=08 ../../../../../../../verification/osvvm/application/bfm/axi4/peripheral_design.vhd
+ghdl -a --std=08 ../../../../../../../verification/osvvm/library/bfm/axi4/peripheral_model.vhd
+ghdl -a --std=08 ../../../../../../../verification/osvvm/library/bfm/axi4/peripheral_testbench.vhd

@@ -24,4 +24,4 @@
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv
-../../../../../../../validation/tasks/application/core/router/peripheral_noc_vector_design.sv
+../../../../../../../validation/types/application/core/router/peripheral_noc_router_dut.sv

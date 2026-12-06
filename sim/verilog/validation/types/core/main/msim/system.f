@@ -19,4 +19,4 @@
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv
-../../../../../../../validation/tasks/application/core/main/peripheral_noc_vector_design.sv
+../../../../../../../validation/types/application/core/main/peripheral_noc_main_dut.sv

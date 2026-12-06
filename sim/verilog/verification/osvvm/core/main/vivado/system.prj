@@ -14,20 +14,13 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/NamePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/SortListPkg_int.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/RandomBasePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/RandomPkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/MessagePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/CoveragePkg.vhd
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv
-sv work ../../../../../../../verification/tasks/application/core/main/peripheral_noc_vector_design.sv
-vhdl2008 work ../../../../../../../verification/osvvm/application/core/main/peripheral_vector_design.vhd
-vhdl2008 work ../../../../../../../verification/types/library/core/main/peripheral_noc_vector_pkg.vhd
-vhdl2008 work ../../../../../../../verification/procedures/library/core/main/peripheral_noc_vector_runner.vhd
+sv work ../../../../../../../verification/osvvm/application/core/main/peripheral_noc_main_dut.sv
+vhdl2008 work ../../../../../../../verification/osvvm/application/core/main/peripheral_noc_main_design.vhd
+vhdl2008 work ../../../../../../../verification/osvvm/library/core/main/peripheral_noc_vector_pkg.vhd
 vhdl2008 work ../../../../../../../verification/osvvm/library/core/main/peripheral_noc_coverage_pkg.vhd
-vhdl2008 work ../../../../../../../verification/osvvm/library/core/main/peripheral_vector_testbench.vhd
+vhdl2008 work ../../../../../../../verification/osvvm/library/core/main/peripheral_noc_main_testbench.vhd

@@ -42,11 +42,11 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../verification/osvvm/application/core/topology/peripheral_osvvm_design_pkg.vhd
-../../../../../../../verification/osvvm/application/core/topology/peripheral_osvvm_design.vhd
-../../../../../../../verification/types/library/core/topology/peripheral_types_model_pkg.vhd
-../../../../../../../verification/osvvm/library/core/topology/peripheral_osvvm_model_pkg.vhd
-../../../../../../../verification/procedures/library/core/topology/peripheral_types_model.vhd
-../../../../../../../verification/osvvm/library/core/main/peripheral_noc_coverage_pkg.vhd
-../../../../../../../verification/osvvm/library/core/topology/peripheral_osvvm_model.vhd
-../../../../../../../verification/osvvm/library/core/topology/peripheral_osvvm_testbench.vhd
+../../../../../../../verification/osvvm/application/core/topology/peripheral_noc_topology_design_pkg.vhd
+../../../../../../../verification/osvvm/application/core/topology/peripheral_noc_topology_design.vhd
+../../../../../../../verification/osvvm/library/core/topology/peripheral_noc_topology_traffic_pkg.vhd
+../../../../../../../verification/osvvm/library/core/topology/peripheral_noc_topology_model_pkg.vhd
+../../../../../../../verification/osvvm/library/core/topology/peripheral_noc_topology_traffic.vhd
+../../../../../../../verification/osvvm/library/core/topology/peripheral_noc_coverage_pkg.vhd
+../../../../../../../verification/osvvm/library/core/topology/peripheral_noc_topology_model.vhd
+../../../../../../../verification/osvvm/library/core/topology/peripheral_noc_topology_testbench.vhd

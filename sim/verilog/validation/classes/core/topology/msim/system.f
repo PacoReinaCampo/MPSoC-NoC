@@ -42,7 +42,6 @@
 ##                                                                               ##
 ###################################################################################
 
-+incdir+../../../../../../../validation/tasks/library/core/topology
 +incdir+../../../../../../../validation/classes/library/core/topology
 ../../../../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
@@ -57,12 +56,12 @@
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv
-../../../../../../../validation/types/application/core/topology/peripheral_noc_design.sv
-../../../../../../../validation/tasks/library/core/topology/peripheral_transaction.sv
-../../../../../../../validation/tasks/library/core/topology/peripheral_generator.sv
-../../../../../../../validation/tasks/library/core/topology/peripheral_interface.sv
-../../../../../../../validation/classes/application/core/topology/peripheral_design.sv
-../../../../../../../validation/classes/library/core/topology/peripheral_interface.sv
-../../../../../../../validation/classes/library/core/topology/peripheral_test.sv
-../../../../../../../validation/classes/library/core/topology/peripheral_testbench.sv
-../../../../../../../validation/classes/application/core/topology/peripheral_testbench.sv
+../../../../../../../validation/classes/application/core/topology/peripheral_noc_topology_dut.sv
+../../../../../../../validation/classes/library/core/topology/peripheral_noc_topology_transport_transaction.sv
+../../../../../../../validation/classes/library/core/topology/peripheral_noc_topology_transport_generator.sv
+../../../../../../../validation/classes/library/core/topology/peripheral_noc_topology_transport_interface.sv
+../../../../../../../validation/classes/application/core/topology/peripheral_noc_topology_design.sv
+../../../../../../../validation/classes/library/core/topology/peripheral_noc_topology_classes_interface.sv
+../../../../../../../validation/classes/library/core/topology/peripheral_noc_topology_classes_test.sv
+../../../../../../../validation/classes/library/core/topology/peripheral_noc_topology_bench.sv
+../../../../../../../validation/classes/application/core/topology/peripheral_noc_topology_testbench.sv

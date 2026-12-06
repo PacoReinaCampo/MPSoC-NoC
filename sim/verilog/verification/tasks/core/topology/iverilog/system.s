@@ -12,10 +12,10 @@
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv
-../../../../../../../verification/types/application/core/topology/peripheral_noc_design.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_transaction.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_generator.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_interface.sv
-../../../../../../../verification/tasks/application/core/topology/peripheral_design.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_testbench.sv
-../../../../../../../verification/tasks/application/core/topology/peripheral_testbench.sv
+../../../../../../../verification/tasks/application/core/topology/peripheral_noc_topology_dut.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_tasks_transaction.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_tasks_generator.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_tasks_interface.sv
+../../../../../../../verification/tasks/application/core/topology/peripheral_noc_topology_design.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_bench.sv
+../../../../../../../verification/tasks/application/core/topology/peripheral_noc_topology_testbench.sv

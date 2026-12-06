@@ -14,7 +14,8 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../verification/classes/application/core/router/peripheral_vector_design.sv
-../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
-../../../../../../../verification/classes/library/core/router/peripheral_vector_test.sv
-../../../../../../../verification/classes/library/core/router/peripheral_vector_testbench.sv
+../../../../../../../verification/classes/application/core/router/peripheral_noc_router_design.sv
+../../../../../../../verification/classes/library/core/router/peripheral_noc_vector_interface.sv
+../../../../../../../verification/classes/library/core/router/peripheral_noc_router_test_pkg.sv
+../../../../../../../verification/classes/library/core/router/peripheral_noc_router_test.sv
+../../../../../../../verification/classes/library/core/router/peripheral_noc_router_testbench.sv

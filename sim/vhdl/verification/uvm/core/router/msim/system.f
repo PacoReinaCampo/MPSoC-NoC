@@ -17,7 +17,8 @@
 +define+UVM_NO_DPI
 +incdir+../../../../../../../verification/uvm/src
 ../../../../../../../verification/uvm/src/uvm_pkg.sv
-../../../../../../../verification/uvm/application/core/router/peripheral_vector_design.sv
-../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
-../../../../../../../verification/uvm/library/core/router/peripheral_vector_test.sv
-../../../../../../../verification/uvm/library/core/router/peripheral_vector_testbench.sv
+../../../../../../../verification/uvm/application/core/router/peripheral_noc_router_design.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_vector_interface.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_test_pkg.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_test.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_testbench.sv

@@ -91,6 +91,7 @@ architecture rtl of peripheral_noc_vchannel_mux is
   signal nxt_selected : std_logic_vector(CHANNELS-1 downto 0);
 
   signal req_rr : std_logic_vector(CHANNELS-1 downto 0);
+  signal advance : std_logic;
 
 begin
   ------------------------------------------------------------------------------
@@ -117,12 +118,13 @@ begin
       )
     port map (
       req     => req_rr,
-      en      => '1',
+      en      => advance,
       gnt     => selected,
       nxt_gnt => nxt_selected
       );
 
   req_rr <= in_valid and out_ready;
+  advance <= '1' when (out_valid and not out_ready) = (out_valid'range => '0') else '0';
 
   processing_1 : process (clk)
   begin

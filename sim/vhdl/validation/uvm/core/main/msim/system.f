@@ -17,7 +17,7 @@
 +define+UVM_NO_DPI
 +incdir+../../../../../../../validation/uvm/src
 ../../../../../../../validation/uvm/src/uvm_pkg.sv
-../../../../../../../validation/uvm/application/core/main/peripheral_vector_design.sv
-../../../../../../../validation/tasks/library/core/main/peripheral_noc_vector_interface.sv
-../../../../../../../validation/uvm/library/core/main/peripheral_vector_test.sv
-../../../../../../../validation/uvm/library/core/main/peripheral_vector_testbench.sv
+../../../../../../../validation/uvm/application/core/main/peripheral_noc_main_design.sv
+../../../../../../../validation/uvm/library/core/main/peripheral_noc_vector_interface.sv
+../../../../../../../validation/uvm/library/core/main/peripheral_noc_main_test.sv
+../../../../../../../validation/uvm/library/core/main/peripheral_noc_main_testbench.sv

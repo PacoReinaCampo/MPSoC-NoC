@@ -20,7 +20,7 @@ vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_buffer
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_demux.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd
-vhdl2008 work ../../../../../../../validation/procedures/application/core/main/peripheral_noc_vector_design.vhd
-sv work ../../../../../../../validation/tasks/application/core/main/peripheral_vector_design.sv
+vhdl2008 work ../../../../../../../validation/tasks/application/core/main/peripheral_noc_main_dut.vhd
+sv work ../../../../../../../validation/tasks/application/core/main/peripheral_noc_main_design.sv
 sv work ../../../../../../../validation/tasks/library/core/main/peripheral_noc_vector_interface.sv
-sv work ../../../../../../../validation/tasks/library/core/main/peripheral_vector_testbench.sv
+sv work ../../../../../../../validation/tasks/library/core/main/peripheral_noc_main_testbench.sv

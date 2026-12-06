@@ -47,6 +47,6 @@
 
 ../../../../../../../rtl/verilog/code/pkg/peripheral/axi4/peripheral_axi4_pkg.sv
 
-../../../../../../../validation/uvm/library/bfm/wb/peripheral_uvm_testbench.sv
+../../../../../../../validation/uvm/library/bfm/wb/peripheral_testbench.sv
 
 ../../../../../../../validation/uvm/application/bfm/wb/peripheral_design.sv

@@ -42,14 +42,4 @@
 ##                                                                               ##
 ###################################################################################
 
-all: build simulate
-
-build:
-	xelab peripheral_noc_traffic_testbench -prj system.prj -timescale 1ns/1ps
-
-simulate: build
-	xsim -R peripheral_noc_traffic_testbench
-	grep -Fq "NoC suite PASS" xsim.log
-
-clean:
-	rm -rf *.dir *.jou *.log *.pb *.vcd *.wdb .Xil
+include ../../../../../../verilog/validation/osvvm/core/main/vivado/Makefile

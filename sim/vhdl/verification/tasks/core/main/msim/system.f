@@ -14,6 +14,6 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../verification/tasks/application/core/main/peripheral_vector_design.sv
+../../../../../../../verification/tasks/application/core/main/peripheral_noc_main_design.sv
 ../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
-../../../../../../../verification/tasks/library/core/main/peripheral_vector_testbench.sv
+../../../../../../../verification/tasks/library/core/main/peripheral_noc_main_testbench.sv

@@ -20,4 +20,4 @@
 ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_demux.vhd
 ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd
 ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd
-../../../../../../../verification/procedures/application/core/main/peripheral_noc_vector_design.vhd
+../../../../../../../verification/classes/application/core/main/peripheral_noc_main_dut.vhd

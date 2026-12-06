@@ -14,7 +14,7 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../validation/procedures/application/core/router/peripheral_vector_design.vhd
-../../../../../../../validation/types/library/core/main/peripheral_noc_vector_pkg.vhd
-../../../../../../../validation/procedures/library/core/main/peripheral_noc_vector_runner.vhd
-../../../../../../../validation/procedures/library/core/router/peripheral_vector_testbench.vhd
+../../../../../../../validation/procedures/application/core/router/peripheral_noc_router_design.vhd
+../../../../../../../validation/procedures/library/core/router/peripheral_noc_vector_pkg.vhd
+../../../../../../../validation/procedures/library/core/router/peripheral_noc_vector_runner.vhd
+../../../../../../../validation/procedures/library/core/router/peripheral_noc_router_testbench.vhd

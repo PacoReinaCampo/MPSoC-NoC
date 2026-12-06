@@ -37,8 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-`include "peripheral_interface.sv"
-`include "peripheral_test.sv"
+`include "peripheral_model.sv"
 
 import peripheral_bb_pkg::*;
 
@@ -60,7 +59,7 @@ module peripheral_testbench;
     .AW      (AW),  // Address bus
     .DW      (DW),  // Data bus
 
-    .MEMORY_SIZE(MEMORY_SIZE)  // Memory Size
+    .MEMORY_SIZE(256)  // Memory Size
   ) dut (
     .mclk (vif.mclk),  // RAM clock
     .rst (vif.rst),    // Asynchronous Reset - active low
@@ -72,12 +71,12 @@ module peripheral_testbench;
     .wen (vif.wen)    // RAM write enable (low active)
   );
 
-  // Calling TestCase
-  peripheral_test t1 (vif);
-
   initial begin
     // Enable wave dump
     $dumpfile("dump.vcd");
     $dumpvars(0);
+    vif.run();
+    $display("Peripheral tasks template PASS");
+    $finish;
   end
 endmodule

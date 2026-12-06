@@ -56,10 +56,10 @@ vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_rout
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
-vhdl2008 work ../../../../../../../validation/types/application/core/topology/peripheral_noc_design.vhd
-vhdl2008 work ../../../../../../../validation/procedures/application/core/topology/peripheral_types_design_pkg.vhd
-vhdl2008 work ../../../../../../../validation/procedures/application/core/topology/peripheral_types_design.vhd
-vhdl2008 work ../../../../../../../validation/types/library/core/topology/peripheral_types_model_pkg.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_types_model_pkg.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_types_model.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_types_testbench.vhd
+vhdl2008 work ../../../../../../../validation/procedures/application/core/topology/peripheral_noc_topology_dut.vhd
+vhdl2008 work ../../../../../../../validation/procedures/application/core/topology/peripheral_noc_topology_design_pkg.vhd
+vhdl2008 work ../../../../../../../validation/procedures/application/core/topology/peripheral_noc_topology_design.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_traffic_pkg.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_model_pkg.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_model.vhd
+vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_noc_topology_testbench.vhd

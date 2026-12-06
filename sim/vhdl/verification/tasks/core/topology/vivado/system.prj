@@ -56,10 +56,10 @@ vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_rout
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
-vhdl2008 work ../../../../../../../verification/types/application/core/topology/peripheral_noc_design.vhd
-sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_transaction.sv
-sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_generator.sv
-sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_interface.sv
-sv work ../../../../../../../verification/tasks/application/core/topology/peripheral_design.sv
-sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_testbench.sv
-sv work ../../../../../../../verification/tasks/application/core/topology/peripheral_testbench.sv
+vhdl2008 work ../../../../../../../verification/tasks/application/core/topology/peripheral_noc_topology_dut.vhd
+sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_tasks_transaction.sv
+sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_tasks_generator.sv
+sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_tasks_interface.sv
+sv work ../../../../../../../verification/tasks/application/core/topology/peripheral_noc_topology_design.sv
+sv work ../../../../../../../verification/tasks/library/core/topology/peripheral_noc_topology_bench.sv
+sv work ../../../../../../../verification/tasks/application/core/topology/peripheral_noc_topology_testbench.sv

@@ -42,14 +42,32 @@
 ##                                                                               ##
 ###################################################################################
 
-all: build simulate
+export OSVVM_SRC ?=
+OSVVM_REVISION := 0042ec469302291a2324625874adaa7539ef0f97
+OSVVM_PACKAGES := NamePkg SortListPkg_int RandomBasePkg RandomPkg MessagePkg CoveragePkg
+PASS_MESSAGE := $(if $(filter topology,$(notdir $(abspath ..))),NoC core PASS,NoC suite PASS)
+
+.PHONY: all build simulate clean
+
+all: simulate
 
 build:
-	xelab peripheral_noc_traffic_testbench -prj system.prj -timescale 1ns/1ps
+	@set -eu; \
+	source_dir="$$OSVVM_SRC"; \
+	if [ -z "$$source_dir" ]; then \
+		source_dir=$$(mktemp -d); \
+		trap 'rm -rf "$$source_dir"' EXIT; \
+		curl -fsSL --retry 2 --max-time 60 -o "$$source_dir/source.tar.gz" \
+			"https://codeload.github.com/OSVVM/OSVVM/tar.gz/$(OSVVM_REVISION)"; \
+		tar -xzf "$$source_dir/source.tar.gz" --strip-components=1 -C "$$source_dir"; \
+	fi; \
+	set -- $(foreach pkg,$(OSVVM_PACKAGES),"$$source_dir/$(pkg).vhd"); \
+	xvhdl --2008 --work osvvm "$$@"
+	xelab peripheral_noc_traffic_testbench -prj system.prj -L osvvm -timescale 1ns/1ps
 
 simulate: build
 	xsim -R peripheral_noc_traffic_testbench
-	grep -Fq "NoC suite PASS" xsim.log
+	grep -Fq "$(PASS_MESSAGE)" xsim.log
 
 clean:
 	rm -rf *.dir *.jou *.log *.pb *.vcd *.wdb .Xil

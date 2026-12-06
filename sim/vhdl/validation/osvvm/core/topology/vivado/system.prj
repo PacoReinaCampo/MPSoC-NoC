@@ -42,12 +42,6 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/NamePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/SortListPkg_int.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/RandomBasePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/RandomPkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/MessagePkg.vhd
-vhdl2008 osvvm ../../../../../../../../../../../../../../opt/intelFPGA_pro/20.4/modelsim_ase/vhdl_src/vhdl_osvvm_packages/CoveragePkg.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/core/vhdl_pkg.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_arbiter_rr.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_buffer.vhd
@@ -62,12 +56,12 @@ vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_rout
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
-vhdl2008 work ../../../../../../../validation/types/application/core/topology/peripheral_noc_design.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/application/core/topology/peripheral_osvvm_design_pkg.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/application/core/topology/peripheral_osvvm_design.vhd
-vhdl2008 work ../../../../../../../validation/types/library/core/topology/peripheral_types_model_pkg.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_osvvm_model_pkg.vhd
-vhdl2008 work ../../../../../../../validation/procedures/library/core/topology/peripheral_types_model.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/library/core/main/peripheral_noc_coverage_pkg.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_osvvm_model.vhd
-vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_osvvm_testbench.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/application/core/topology/peripheral_noc_topology_dut.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/application/core/topology/peripheral_noc_topology_design_pkg.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/application/core/topology/peripheral_noc_topology_design.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_noc_topology_traffic_pkg.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_noc_topology_model_pkg.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_noc_topology_traffic.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_noc_coverage_pkg.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_noc_topology_model.vhd
+vhdl2008 work ../../../../../../../validation/osvvm/library/core/topology/peripheral_noc_topology_testbench.vhd

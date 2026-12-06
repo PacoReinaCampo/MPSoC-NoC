@@ -28,7 +28,7 @@ module peripheral_design (
   reg [1:0] next_state;
 
   always @(posedge pclk) begin
-    if (presetn) begin
+    if (!presetn) begin
       present_state <= IDLE;
     end else begin
       present_state <= next_state;
@@ -36,7 +36,7 @@ module peripheral_design (
   end
 
   always @(*) begin
-    // next_state = present_state;
+    next_state = present_state;
     case (present_state)
       IDLE: begin
         if (psel & !penable) begin

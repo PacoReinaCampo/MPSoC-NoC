@@ -27,8 +27,9 @@
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv
-../../../../../../../verification/tasks/application/core/router/peripheral_noc_vector_design.sv
-../../../../../../../verification/uvm/application/core/router/peripheral_vector_design.sv
-../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
-../../../../../../../verification/uvm/library/core/router/peripheral_vector_test.sv
-../../../../../../../verification/uvm/library/core/router/peripheral_vector_testbench.sv
+../../../../../../../verification/uvm/application/core/router/peripheral_noc_router_dut.sv
+../../../../../../../verification/uvm/application/core/router/peripheral_noc_router_design.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_vector_interface.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_test_pkg.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_test.sv
+../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_testbench.sv

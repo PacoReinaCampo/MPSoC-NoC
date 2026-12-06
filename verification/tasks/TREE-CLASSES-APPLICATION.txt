@@ -1,51 +1,43 @@
 application
 ├── bfm
 │   ├── ahb4
-│   │   ├── peripheral_design.sv
-│   │   └── peripheral_testbench.sv
+│   │   └── peripheral_design.sv
 │   ├── apb4
-│   │   ├── peripheral_design.sv
-│   │   └── peripheral_testbench.sv
+│   │   └── peripheral_design.sv
 │   ├── axi4
-│   │   ├── peripheral_design.sv
-│   │   └── peripheral_testbench.sv
+│   │   └── peripheral_design.sv
 │   ├── bb
-│   │   ├── peripheral_design.sv
-│   │   └── peripheral_testbench.sv
+│   │   └── peripheral_design.sv
 │   ├── tl
-│   │   ├── peripheral_design.sv
-│   │   └── peripheral_testbench.sv
+│   │   └── peripheral_design.sv
 │   └── wb
-│       ├── peripheral_design.sv
-│       └── peripheral_testbench.sv
+│       └── peripheral_design.sv
 ├── core
 │   ├── main
-│   │   ├── peripheral_noc_vector_design.sv
-│   │   └── peripheral_vector_design.sv
+│   │   ├── peripheral_noc_main_design.sv
+│   │   ├── peripheral_noc_main_dut.sv
+│   │   └── peripheral_noc_main_dut.vhd
 │   ├── router
-│   │   ├── peripheral_noc_vector_design.sv
-│   │   └── peripheral_vector_design.sv
+│   │   ├── peripheral_noc_router_design.sv
+│   │   ├── peripheral_noc_router_dut.sv
+│   │   └── peripheral_noc_router_dut.vhd
 │   └── topology
-│       ├── peripheral_design.sv
-│       └── peripheral_testbench.sv
+│       ├── peripheral_noc_topology_design.sv
+│       ├── peripheral_noc_topology_dut.sv
+│       ├── peripheral_noc_topology_dut.vhd
+│       └── peripheral_noc_topology_testbench.sv
 └── peripheral
     ├── ahb4
-    │   ├── peripheral_design.sv
-    │   └── peripheral_testbench.sv
+    │   └── peripheral_design.sv
     ├── apb4
-    │   ├── peripheral_design.sv
-    │   └── peripheral_testbench.sv
+    │   └── peripheral_design.sv
     ├── axi4
-    │   ├── peripheral_design.sv
-    │   └── peripheral_testbench.sv
+    │   └── peripheral_design.sv
     ├── bb
-    │   ├── peripheral_design.sv
-    │   └── peripheral_testbench.sv
+    │   └── peripheral_design.sv
     ├── tl
-    │   ├── peripheral_design.sv
-    │   └── peripheral_testbench.sv
+    │   └── peripheral_design.sv
     └── wb
-        ├── peripheral_design.sv
-        └── peripheral_testbench.sv
+        └── peripheral_design.sv
 
-18 directories, 30 files
+18 directories, 22 files

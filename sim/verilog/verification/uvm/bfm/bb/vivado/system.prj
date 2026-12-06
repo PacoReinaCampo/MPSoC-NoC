@@ -46,4 +46,4 @@ sv work ../../../../../../../rtl/verilog/code/pkg/peripheral/bb/peripheral_bb_pk
 
 sv work ../../../../../../../verification/uvm/application/bfm/bb/peripheral_design.sv
 
-sv work ../../../../../../../verification/uvm/library/bfm/bb/peripheral_uvm_testbench.sv
+sv work ../../../../../../../verification/uvm/library/bfm/bb/peripheral_testbench.sv

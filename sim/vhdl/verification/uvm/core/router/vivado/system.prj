@@ -25,8 +25,9 @@ vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_rout
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd
-vhdl2008 work ../../../../../../../verification/procedures/application/core/router/peripheral_noc_vector_design.vhd
-sv work ../../../../../../../verification/uvm/application/core/router/peripheral_vector_design.sv
-sv work ../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
-sv work ../../../../../../../verification/uvm/library/core/router/peripheral_vector_test.sv
-sv work ../../../../../../../verification/uvm/library/core/router/peripheral_vector_testbench.sv
+vhdl2008 work ../../../../../../../verification/uvm/application/core/router/peripheral_noc_router_dut.vhd
+sv work ../../../../../../../verification/uvm/application/core/router/peripheral_noc_router_design.sv
+sv work ../../../../../../../verification/uvm/library/core/router/peripheral_noc_vector_interface.sv
+sv work ../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_test_pkg.sv
+sv work ../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_test.sv
+sv work ../../../../../../../verification/uvm/library/core/router/peripheral_noc_router_testbench.sv

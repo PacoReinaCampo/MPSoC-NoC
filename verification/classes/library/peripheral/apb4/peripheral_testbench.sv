@@ -37,8 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-`include "peripheral_interface.sv"
-`include "peripheral_test.sv"
+`include "peripheral_model.sv"
 
 import peripheral_axi4_pkg::*;
 

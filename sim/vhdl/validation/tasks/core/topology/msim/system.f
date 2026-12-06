@@ -43,9 +43,9 @@
 ###################################################################################
 
 +incdir+../../../../../../../validation/tasks/library/core/topology
-../../../../../../../validation/tasks/library/core/topology/peripheral_transaction.sv
-../../../../../../../validation/tasks/library/core/topology/peripheral_generator.sv
-../../../../../../../validation/tasks/library/core/topology/peripheral_interface.sv
-../../../../../../../validation/tasks/application/core/topology/peripheral_design.sv
-../../../../../../../validation/tasks/library/core/topology/peripheral_testbench.sv
-../../../../../../../validation/tasks/application/core/topology/peripheral_testbench.sv
+../../../../../../../validation/tasks/library/core/topology/peripheral_noc_topology_tasks_transaction.sv
+../../../../../../../validation/tasks/library/core/topology/peripheral_noc_topology_tasks_generator.sv
+../../../../../../../validation/tasks/library/core/topology/peripheral_noc_topology_tasks_interface.sv
+../../../../../../../validation/tasks/application/core/topology/peripheral_noc_topology_design.sv
+../../../../../../../validation/tasks/library/core/topology/peripheral_noc_topology_bench.sv
+../../../../../../../validation/tasks/application/core/topology/peripheral_noc_topology_testbench.sv

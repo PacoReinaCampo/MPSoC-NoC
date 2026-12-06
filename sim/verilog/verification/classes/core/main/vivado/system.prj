@@ -19,8 +19,8 @@ sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv
 sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv
-sv work ../../../../../../../verification/tasks/application/core/main/peripheral_noc_vector_design.sv
-sv work ../../../../../../../verification/classes/application/core/main/peripheral_vector_design.sv
-sv work ../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
-sv work ../../../../../../../verification/classes/library/core/main/peripheral_vector_test.sv
-sv work ../../../../../../../verification/classes/library/core/main/peripheral_vector_testbench.sv
+sv work ../../../../../../../verification/classes/application/core/main/peripheral_noc_main_dut.sv
+sv work ../../../../../../../verification/classes/application/core/main/peripheral_noc_main_design.sv
+sv work ../../../../../../../verification/classes/library/core/main/peripheral_noc_vector_interface.sv
+sv work ../../../../../../../verification/classes/library/core/main/peripheral_noc_main_test.sv
+sv work ../../../../../../../verification/classes/library/core/main/peripheral_noc_main_testbench.sv

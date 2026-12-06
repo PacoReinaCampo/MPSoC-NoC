@@ -7,6 +7,7 @@ use std.textio.all;
 use work.peripheral_noc_vector_pkg.all;
 
 entity peripheral_noc_vector_runner is
+  generic (unit_count : positive range 1 to 8);
   port (
     planned : out natural := 0;
     checked : out natural := 0;
@@ -30,9 +31,11 @@ begin
     variable row : line;
     variable count : positive;
     variable current : vector_t;
+    variable compared : std_logic_vector(unit_count-1 downto 0) := (others => '0');
 
     procedure apply_vector(value : vector_t; index : positive) is
     begin
+      validate_vector(value, index, unit_count);
       unit_id <= std_logic_vector(to_unsigned(value.unit_id, unit_id'length));
       rst <= '1' when value.reset = 1 else '0';
       stimulus <= value.stimulus;
@@ -57,11 +60,18 @@ begin
       readline(vector_file, row);
       read_vector(row, current);
       apply_vector(current, index);
+      if current.mask /= (current.mask'range => '0') then
+        compared(current.unit_id) := '1';
+      end if;
       checked <= index;
     end loop;
 
     assert endfile(vector_file) report "Extra vectors in suite" severity failure;
     file_close(vector_file);
+    for unit_index in compared'range loop
+      assert compared(unit_index) = '1'
+        report "No comparison for unit " & integer'image(unit_index) severity failure;
+    end loop;
     report "NoC vectors PASS (" & integer'image(count) & ")" severity note;
     done <= true;
     wait;

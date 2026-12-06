@@ -42,5 +42,5 @@
 ##                                                                               ##
 ###################################################################################
 
-tree -P '*.sv' application > TREE-CLASSES-APPLICATION.txt
-tree -P '*.sv' library > TREE-CLASSES-LIBRARY.txt
+tree -P '*.sv|*.vhd|*.txt' application > TREE-CLASSES-APPLICATION.txt
+tree -P '*.sv|*.vhd|*.txt' library > TREE-CLASSES-LIBRARY.txt

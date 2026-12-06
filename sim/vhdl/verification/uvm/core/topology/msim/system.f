@@ -42,16 +42,15 @@
 ##                                                                               ##
 ###################################################################################
 
-+incdir+../../../../../../../verification/tasks/library/core/topology
 +incdir+../../../../../../../verification/uvm/library/core/topology
 +define+UVM_NO_DPI
 +incdir+../../../../../../../verification/uvm/src
 ../../../../../../../verification/uvm/src/uvm_pkg.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_transaction.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_generator.sv
-../../../../../../../verification/tasks/library/core/topology/peripheral_interface.sv
-../../../../../../../verification/uvm/application/core/topology/peripheral_design.sv
-../../../../../../../verification/uvm/library/core/topology/peripheral_uvm_interface.sv
-../../../../../../../verification/uvm/library/core/topology/peripheral_uvm_test.sv
-../../../../../../../verification/uvm/library/core/topology/peripheral_uvm_testbench.sv
-../../../../../../../verification/uvm/application/core/topology/peripheral_testbench.sv
+../../../../../../../verification/uvm/library/core/topology/peripheral_noc_topology_transport_transaction.sv
+../../../../../../../verification/uvm/library/core/topology/peripheral_noc_topology_transport_generator.sv
+../../../../../../../verification/uvm/library/core/topology/peripheral_noc_topology_transport_interface.sv
+../../../../../../../verification/uvm/application/core/topology/peripheral_noc_topology_design.sv
+../../../../../../../verification/uvm/library/core/topology/peripheral_noc_topology_uvm_interface.sv
+../../../../../../../verification/uvm/library/core/topology/peripheral_noc_topology_uvm_test.sv
+../../../../../../../verification/uvm/library/core/topology/peripheral_noc_topology_bench.sv
+../../../../../../../verification/uvm/application/core/topology/peripheral_noc_topology_testbench.sv
