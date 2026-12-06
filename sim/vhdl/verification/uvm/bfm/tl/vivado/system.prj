@@ -42,7 +42,8 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-sv work ../../../../../../../rtl/verilog/code/pkg/peripheral/tl/peripheral_biu_pkg.sv
+sv work ../../../../../../../rtl/verilog/code/pkg/peripheral/axi4/peripheral_axi4_pkg.sv
+sv work ../../../../../../../rtl/verilog/code/pkg/peripheral/tl/peripheral_tl_pkg.sv
 
 sv work ../../../../../../../verification/uvm/application/bfm/tl/peripheral_design.sv
 

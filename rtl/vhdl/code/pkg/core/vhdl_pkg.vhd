@@ -133,9 +133,9 @@ package body vhdl_pkg is
     variable reduce_nor_out : std_logic := '0';
   begin
     for i in reduce_nor_in'range loop
-      reduce_nor_out := reduce_nor_out nor reduce_nor_in(i);
+      reduce_nor_out := reduce_nor_out or reduce_nor_in(i);
     end loop;
-    return reduce_nor_out;
+    return not reduce_nor_out;
   end reduce_nor;
 
   function reduce_or (

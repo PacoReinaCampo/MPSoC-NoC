@@ -43,19 +43,23 @@
 ///////////////////////////////////////////////////////////////////////////////////
 
 vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/core/vhdl_pkg.vhd
-
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_arbiter_rr.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_buffer.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_demux.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd
-
-vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup_slice.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd
-
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
-
-vhdl2008 work ../../../../../../../verification/procedures/library/core/topology/peripheral_noc_testbench.vhd
+vhdl2008 work ../../../../../../../verification/types/application/core/topology/peripheral_noc_design.vhd
+vhdl2008 work ../../../../../../../verification/procedures/application/core/topology/peripheral_types_design_pkg.vhd
+vhdl2008 work ../../../../../../../verification/procedures/application/core/topology/peripheral_types_design.vhd
+vhdl2008 work ../../../../../../../verification/types/library/core/topology/peripheral_types_model_pkg.vhd
+vhdl2008 work ../../../../../../../verification/procedures/library/core/topology/peripheral_types_model_pkg.vhd
+vhdl2008 work ../../../../../../../verification/procedures/library/core/topology/peripheral_types_model.vhd
+vhdl2008 work ../../../../../../../verification/procedures/library/core/topology/peripheral_types_testbench.vhd

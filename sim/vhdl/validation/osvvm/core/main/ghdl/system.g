@@ -1,0 +1,30 @@
+set -e
+mkdir -p osvvm
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg_default.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/TextUtilPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/ResolutionPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/NamePkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmGlobalPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/VendorCovApiPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/TranscriptPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/AlertLogPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/NameStorePkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/MessageListPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/SortListPkg_int.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomBasePkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomPkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomProcedurePkg.vhd
+ghdl -a --std=08 --work=osvvm --workdir=osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/CoveragePkg.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../rtl/vhdl/code/pkg/core/vhdl_pkg.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../rtl/vhdl/code/core/main/peripheral_arbiter_rr.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_buffer.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_demux.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../validation/procedures/application/core/main/peripheral_noc_vector_design.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../validation/osvvm/application/core/main/peripheral_vector_design.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../validation/types/library/core/main/peripheral_noc_vector_pkg.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../validation/procedures/library/core/main/peripheral_noc_vector_runner.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../validation/osvvm/library/core/main/peripheral_noc_coverage_pkg.vhd
+ghdl -a --std=08 -Posvvm ../../../../../../../validation/osvvm/library/core/main/peripheral_vector_testbench.vhd

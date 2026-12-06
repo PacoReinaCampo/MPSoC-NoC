@@ -42,20 +42,24 @@
 ##                                                                               ##
 ###################################################################################
 
++incdir+../../../../../../../verification/tasks/library/core/topology
 ../../../../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv
 ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv
-
-../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup_slice.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup.sv
+../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv
 ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv
-
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv
 ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv
-
-../../../../../../../verification/tasks/library/core/topology/peripheral_noc_testbench.sv
+../../../../../../../verification/types/application/core/topology/peripheral_noc_design.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_transaction.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_generator.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_interface.sv
+../../../../../../../verification/tasks/application/core/topology/peripheral_design.sv
+../../../../../../../verification/tasks/library/core/topology/peripheral_testbench.sv
+../../../../../../../verification/tasks/application/core/topology/peripheral_testbench.sv

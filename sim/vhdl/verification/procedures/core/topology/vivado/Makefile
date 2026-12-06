@@ -45,11 +45,11 @@
 all: build simulate
 
 build:
-	xvhdl -prj system.prj
+	xelab peripheral_noc_traffic_testbench -prj system.prj -timescale 1ns/1ps
 
-simulate:
-	xelab peripheral_noc_testbench
-	xsim -R peripheral_noc_testbench
+simulate: build
+	xsim -R peripheral_noc_traffic_testbench
+	grep -Fq "NoC core PASS" xsim.log
 
 clean:
-	rm -rf *.dir *.jou *.log *.pb *.vcd .Xil
+	rm -rf *.dir *.jou *.log *.pb *.vcd *.wdb .Xil

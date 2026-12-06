@@ -197,7 +197,7 @@ architecture rtl of peripheral_noc_mesh2d is
     yd : integer
     ) return integer is
   begin
-    return (xd+1)+yd;
+    return (xd+1)+yd*X;
   end function eastof;
 
   -- Get the node down of position
@@ -228,11 +228,9 @@ architecture rtl of peripheral_noc_mesh2d is
   end function westof;
 
   function genroutes (
-    x : integer;
-    y : integer
+    source_x : integer;
+    source_y : integer
     ) return std_logic_vector is
-    variable xd               : integer;
-    variable yd               : integer;
     variable nd               : integer;
     variable d                : std_logic_vector(OUTPUTS-1 downto 0);
     variable genroutes_return : std_logic_vector(NODES*5-1 downto 0);
@@ -244,16 +242,16 @@ architecture rtl of peripheral_noc_mesh2d is
       for xd in 0 to X - 1 loop
         nd := nodenum(xd, yd);
         d  := (others => '0');
-        if ((xd = x) and (yd = y)) then
+        if ((xd = source_x) and (yd = source_y)) then
           d := DIR_LOCAL;
-        elsif (xd = x) then
-          if (yd < y) then
+        elsif (xd = source_x) then
+          if (yd < source_y) then
             d := DIR_SOUTH;
           else
             d := DIR_NORTH;
           end if;
-        elsif (yd = y) then
-          if (xd < x) then
+        else
+          if (xd < source_x) then
             d := DIR_WEST;
           else
             d := DIR_EAST;
@@ -273,30 +271,22 @@ architecture rtl of peripheral_noc_mesh2d is
   -- Arrays of wires between the routers. Each router has a
   -- pair of NoC wires per direction and below those are hooked
   -- up.
-  signal node_in_flit  : std_logic_4array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-  signal node_in_last  : std_logic_3array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0);
-  signal node_in_valid : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
-  signal node_in_ready : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
+  signal node_in_flit  : std_logic_4array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(PCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
+  signal node_in_last  : std_logic_3array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(PCHANNELS-1 downto 0);
+  signal node_in_valid : std_logic_3array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(CHANNELS-1 downto 0);
+  signal node_in_ready : std_logic_3array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(CHANNELS-1 downto 0);
 
-  signal node_out_flit  : std_logic_4array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-  signal node_out_last  : std_logic_3array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0);
-  signal node_out_valid : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
-  signal node_out_ready : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
+  signal node_out_flit  : std_logic_4array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(PCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
+  signal node_out_last  : std_logic_3array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(PCHANNELS-1 downto 0);
+  signal node_out_valid : std_logic_3array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(CHANNELS-1 downto 0);
+  signal node_out_ready : std_logic_3array(NODES-1 downto 0)(OUTPUTS-1 downto 0)(CHANNELS-1 downto 0);
 
   -- First we just need to re-arrange the wires a bit
   -- because the array structure varies a bit here:
   -- The directions and channels and differently
   -- multiplexed here. Hence create some helper
   -- arrays.
-  signal phys_in_flit  : std_logic_4array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-  signal phys_in_last  : std_logic_3array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0);
-  signal phys_in_valid : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
-  signal phys_in_ready : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
 
-  signal phys_out_flit  : std_logic_4array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-  signal phys_out_last  : std_logic_3array(NODES-1 downto 0)(6 downto 0)(PCHANNELS-1 downto 0);
-  signal phys_out_valid : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
-  signal phys_out_ready : std_logic_3array(NODES-1 downto 0)(6 downto 0)(CHANNELS-1 downto 0);
 
 begin
   ------------------------------------------------------------------------------
@@ -311,6 +301,11 @@ begin
   generating_1 : for yd in 0 to Y - 1 generate
     generating_2 : for xd in 0 to X - 1 generate
       generating_3 : if (ENABLE_VCHANNELS = 1) generate
+        signal phys_in_flit  : std_logic_matrix(INPUTS-1 downto 0)(FLIT_WIDTH-1 downto 0);
+        signal phys_in_last  : std_logic_vector(INPUTS-1 downto 0);
+        signal phys_out_flit : std_logic_matrix(OUTPUTS-1 downto 0)(FLIT_WIDTH-1 downto 0);
+        signal phys_out_last : std_logic_vector(OUTPUTS-1 downto 0);
+      begin
         -- Mux inputs to virtual channels
         vchannel_mux : peripheral_noc_vchannel_mux
           generic map (
@@ -343,6 +338,13 @@ begin
 
         node_out_ready(nodenum(xd, yd))(LOCAL) <= out_ready(nodenum(xd, yd));
 
+        link : for p in 0 to OUTPUTS-1 generate
+          phys_in_flit(p) <= node_in_flit(nodenum(xd, yd))(p)(0);
+          phys_in_last(p) <= node_in_last(nodenum(xd, yd))(p)(0);
+          node_out_flit(nodenum(xd, yd))(p)(0) <= phys_out_flit(p);
+          node_out_last(nodenum(xd, yd))(p)(0) <= phys_out_last(p);
+        end generate;
+
         -- Instantiate the router. We call a function to
         -- generate the routing table
         router : peripheral_noc_router
@@ -361,30 +363,39 @@ begin
 
             ROUTES => genroutes(xd, yd),
 
-            in_flit  => (others => (others => '0')),
-            in_last  => (others => '0'),
+            in_flit  => phys_in_flit,
+            in_last  => phys_in_last,
             in_valid => node_in_valid (nodenum(xd, yd)),
             in_ready => node_in_ready (nodenum(xd, yd)),
 
-            out_flit  => open,
-            out_last  => open,
+            out_flit  => phys_out_flit,
+            out_last  => phys_out_last,
             out_valid => node_out_valid (nodenum(xd, yd)),
             out_ready => node_out_ready (nodenum(xd, yd))
             );
-      elsif (ENABLE_VCHANNELS = 0) generate
+      else generate
         out_flit (nodenum(xd, yd))  <= node_out_flit (nodenum(xd, yd))(LOCAL);
         out_last (nodenum(xd, yd))  <= node_out_last (nodenum(xd, yd))(LOCAL);
         out_valid (nodenum(xd, yd)) <= node_out_valid (nodenum(xd, yd))(LOCAL);
 
         node_out_ready(nodenum(xd, yd))(LOCAL) <= out_ready(nodenum(xd, yd));
 
-        node_out_flit (nodenum(xd, yd))(LOCAL) <= out_flit (nodenum(xd, yd));
-        node_out_last (nodenum(xd, yd))(LOCAL) <= out_last (nodenum(xd, yd));
+        node_in_flit (nodenum(xd, yd))(LOCAL) <= in_flit (nodenum(xd, yd));
+        node_in_last (nodenum(xd, yd))(LOCAL) <= in_last (nodenum(xd, yd));
         node_in_valid (nodenum(xd, yd))(LOCAL) <= in_valid (nodenum(xd, yd));
 
         in_ready(nodenum(xd, yd)) <= node_in_ready(nodenum(xd, yd))(LOCAL);
 
         generating_5 : for c in 0 to CHANNELS - 1 generate
+          signal phys_in_flit : std_logic_matrix(INPUTS-1 downto 0)(FLIT_WIDTH-1 downto 0);
+          signal phys_in_last : std_logic_vector(INPUTS-1 downto 0);
+          signal phys_in_valid : std_logic_matrix(INPUTS-1 downto 0)(0 downto 0);
+          signal phys_in_ready : std_logic_matrix(INPUTS-1 downto 0)(0 downto 0);
+          signal phys_out_flit : std_logic_matrix(OUTPUTS-1 downto 0)(FLIT_WIDTH-1 downto 0);
+          signal phys_out_last : std_logic_vector(OUTPUTS-1 downto 0);
+          signal phys_out_valid : std_logic_matrix(OUTPUTS-1 downto 0)(0 downto 0);
+          signal phys_out_ready : std_logic_matrix(OUTPUTS-1 downto 0)(0 downto 0);
+        begin
           -- First we just need to re-arrange the wires a bit
           -- because the array structure varies a bit here:
           -- The directions and channels and differently
@@ -392,19 +403,19 @@ begin
           -- arrays.
 
           -- Re-wire the ports
-          generating_6 : for p in 0 to 6 generate
-            phys_in_flit (nodenum(xd, yd))(p)(c)  <= node_in_flit (nodenum(xd, yd))(p)(c);
-            phys_in_last (nodenum(xd, yd))(p)(c)  <= node_in_last (nodenum(xd, yd))(p)(c);
-            phys_in_valid (nodenum(xd, yd))(p)(c) <= node_in_valid (nodenum(xd, yd))(p)(c);
+          generating_6 : for p in 0 to OUTPUTS-1 generate
+            phys_in_flit(p)  <= node_in_flit (nodenum(xd, yd))(p)(c);
+            phys_in_last(p)  <= node_in_last (nodenum(xd, yd))(p)(c);
+            phys_in_valid(p)(0) <= node_in_valid (nodenum(xd, yd))(p)(c);
 
-            node_in_ready (nodenum(xd, yd))(p)(c) <= phys_in_ready (nodenum(xd, yd))(p)(c);
+            node_in_ready (nodenum(xd, yd))(p)(c) <= phys_in_ready(p)(0);
 
 
-            node_out_flit (nodenum(xd, yd))(p)(c)  <= phys_out_flit (nodenum(xd, yd))(p)(c);
-            node_out_last (nodenum(xd, yd))(p)(c)  <= phys_out_last (nodenum(xd, yd))(p)(c);
-            node_out_valid (nodenum(xd, yd))(p)(c) <= phys_out_valid (nodenum(xd, yd))(p)(c);
+            node_out_flit (nodenum(xd, yd))(p)(c)  <= phys_out_flit(p);
+            node_out_last (nodenum(xd, yd))(p)(c)  <= phys_out_last(p);
+            node_out_valid (nodenum(xd, yd))(p)(c) <= phys_out_valid(p)(0);
 
-            phys_out_ready (nodenum(xd, yd))(p)(c) <= node_out_ready (nodenum(xd, yd))(p)(c);
+            phys_out_ready(p)(0) <= node_out_ready (nodenum(xd, yd))(p)(c);
           end generate;
 
           -- Instantiate the router. We call a function to
@@ -425,15 +436,15 @@ begin
 
               ROUTES => genroutes(xd, yd),
 
-              in_flit  => (others => (others => '0')),
-              in_last  => (others => '0'),
-              in_valid => phys_in_valid (nodenum(xd, yd)),
-              in_ready => phys_in_ready (nodenum(xd, yd)),
+              in_flit  => phys_in_flit,
+              in_last  => phys_in_last,
+              in_valid => phys_in_valid,
+              in_ready => phys_in_ready,
 
-              out_flit  => open,
-              out_last  => open,
-              out_valid => phys_out_valid (nodenum(xd, yd)),
-              out_ready => phys_out_ready (nodenum(xd, yd))
+              out_flit  => phys_out_flit,
+              out_last  => phys_out_last,
+              out_valid => phys_out_valid,
+              out_ready => phys_out_ready
               );
         end generate;
       end generate;
@@ -442,10 +453,10 @@ begin
       -- in the four directions. If the router is on an outer
       -- border, tie off.
       generating_15 : if (yd > 0) generate
-        node_in_flit (nodenum(xd, yd))(SOUTH)   <= node_out_flit (nodenum(xd, yd))(NORTH);
-        node_in_last (nodenum(xd, yd))(SOUTH)   <= node_out_last (nodenum(xd, yd))(NORTH);
-        node_in_valid (nodenum(xd, yd))(SOUTH)  <= node_out_valid (nodenum(xd, yd))(NORTH);
-        node_out_ready (nodenum(xd, yd))(SOUTH) <= node_in_ready (nodenum(xd, yd))(NORTH);
+        node_in_flit (nodenum(xd, yd))(SOUTH)   <= node_out_flit (southof(xd, yd))(NORTH);
+        node_in_last (nodenum(xd, yd))(SOUTH)   <= node_out_last (southof(xd, yd))(NORTH);
+        node_in_valid (nodenum(xd, yd))(SOUTH)  <= node_out_valid (southof(xd, yd))(NORTH);
+        node_out_ready (nodenum(xd, yd))(SOUTH) <= node_in_ready (southof(xd, yd))(NORTH);
       elsif (yd <= 0) generate
         node_in_flit (nodenum(xd, yd))(SOUTH)   <= (others => (others => 'X'));
         node_in_last (nodenum(xd, yd))(SOUTH)   <= (others => 'X');
@@ -453,10 +464,10 @@ begin
         node_out_ready (nodenum(xd, yd))(SOUTH) <= (others => '0');
       end generate;
       generating_16 : if (yd < Y-1) generate
-        node_in_flit (nodenum(xd, yd))(NORTH)   <= node_out_flit (nodenum(xd, yd))(SOUTH);
-        node_in_last (nodenum(xd, yd))(NORTH)   <= node_out_last (nodenum(xd, yd))(SOUTH);
-        node_in_valid (nodenum(xd, yd))(NORTH)  <= node_out_valid (nodenum(xd, yd))(SOUTH);
-        node_out_ready (nodenum(xd, yd))(NORTH) <= node_in_ready (nodenum(xd, yd))(SOUTH);
+        node_in_flit (nodenum(xd, yd))(NORTH)   <= node_out_flit (northof(xd, yd))(SOUTH);
+        node_in_last (nodenum(xd, yd))(NORTH)   <= node_out_last (northof(xd, yd))(SOUTH);
+        node_in_valid (nodenum(xd, yd))(NORTH)  <= node_out_valid (northof(xd, yd))(SOUTH);
+        node_out_ready (nodenum(xd, yd))(NORTH) <= node_in_ready (northof(xd, yd))(SOUTH);
       elsif (yd >= Y-1) generate
         node_in_flit (nodenum(xd, yd))(NORTH)   <= (others => (others => 'X'));
         node_in_last (nodenum(xd, yd))(NORTH)   <= (others => 'X');
@@ -464,10 +475,10 @@ begin
         node_out_ready (nodenum(xd, yd))(NORTH) <= (others => '0');
       end generate;
       generating_17 : if (xd > 0) generate
-        node_in_flit (nodenum(xd, yd))(WEST)   <= node_out_flit (nodenum(xd, yd))(EAST);
-        node_in_last (nodenum(xd, yd))(WEST)   <= node_out_last (nodenum(xd, yd))(EAST);
-        node_in_valid (nodenum(xd, yd))(WEST)  <= node_out_valid (nodenum(xd, yd))(EAST);
-        node_out_ready (nodenum(xd, yd))(WEST) <= node_in_ready (nodenum(xd, yd))(EAST);
+        node_in_flit (nodenum(xd, yd))(WEST)   <= node_out_flit (westof(xd, yd))(EAST);
+        node_in_last (nodenum(xd, yd))(WEST)   <= node_out_last (westof(xd, yd))(EAST);
+        node_in_valid (nodenum(xd, yd))(WEST)  <= node_out_valid (westof(xd, yd))(EAST);
+        node_out_ready (nodenum(xd, yd))(WEST) <= node_in_ready (westof(xd, yd))(EAST);
       elsif (xd <= 0) generate
         node_in_flit (nodenum(xd, yd))(WEST)   <= (others => (others => 'X'));
         node_in_last (nodenum(xd, yd))(WEST)   <= (others => 'X');
@@ -475,10 +486,10 @@ begin
         node_out_ready (nodenum(xd, yd))(WEST) <= (others => '0');
       end generate;
       generating_18 : if (xd < X-1) generate
-        node_in_flit (nodenum(xd, yd))(EAST)   <= node_out_flit (nodenum(xd, yd))(WEST);
-        node_in_last (nodenum(xd, yd))(EAST)   <= node_out_last (nodenum(xd, yd))(WEST);
-        node_in_valid (nodenum(xd, yd))(EAST)  <= node_out_valid (nodenum(xd, yd))(WEST);
-        node_out_ready (nodenum(xd, yd))(EAST) <= node_in_ready (nodenum(xd, yd))(WEST);
+        node_in_flit (nodenum(xd, yd))(EAST)   <= node_out_flit (eastof(xd, yd))(WEST);
+        node_in_last (nodenum(xd, yd))(EAST)   <= node_out_last (eastof(xd, yd))(WEST);
+        node_in_valid (nodenum(xd, yd))(EAST)  <= node_out_valid (eastof(xd, yd))(WEST);
+        node_out_ready (nodenum(xd, yd))(EAST) <= node_in_ready (eastof(xd, yd))(WEST);
       elsif (xd >= X-1) generate
         node_in_flit (nodenum(xd, yd))(EAST)   <= (others => (others => 'X'));
         node_in_last (nodenum(xd, yd))(EAST)   <= (others => 'X');

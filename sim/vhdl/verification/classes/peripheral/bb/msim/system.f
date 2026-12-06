@@ -42,6 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
++incdir+../../../../../../../verification/classes/library/peripheral/bb
 ../../../../../../../rtl/verilog/code/pkg/peripheral/axi4/peripheral_axi4_pkg.sv
 
 ../../../../../../../verification/classes/application/peripheral/bb/peripheral_design.sv

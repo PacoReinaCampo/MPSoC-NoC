@@ -47,13 +47,9 @@ all: build simulate
 build:
 	sh system.g
 
-simulate:
-	ghdl -e --std=08 peripheral_noc_testbench
-	ghdl -r --std=08 peripheral_noc_testbench --ieee-asserts=disable-at-0 --vcd=peripheral_noc_testbench.vcd --wave=system.ghw --stop-time=1ms
-
-test:
-	gtkwave system.ghw
+simulate: build
+	ghdl -e --std=08 peripheral_noc_traffic_testbench
+	ghdl -r --std=08 peripheral_noc_traffic_testbench --ieee-asserts=disable-at-0
 
 clean:
-	rm -f *.cf *.vcd *.ghw
-
+	rm -rf *.cf *.vcd *.ghw osvvm

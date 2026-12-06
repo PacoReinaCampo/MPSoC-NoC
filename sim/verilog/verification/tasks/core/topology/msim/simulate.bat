@@ -46,6 +46,6 @@
 call ../../../../../../../settings64_msim.bat
 
 vlib work
-vlog -sv -f system.f
-vsim -c -do run.do work.peripheral_noc_testbench
+vlog -sv -timescale 1ns/1ps -f system.f
+vsim -c -do run.do work.peripheral_noc_traffic_testbench
 pause

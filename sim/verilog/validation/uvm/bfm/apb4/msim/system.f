@@ -42,6 +42,7 @@
 ##                                                                               ##
 ###################################################################################
 
++incdir+../../../../../../../validation/uvm/library/bfm/apb4
 +incdir+../../../../../../../validation/uvm/src
 
 ../../../../../../../rtl/verilog/code/pkg/peripheral/apb4/peripheral_apb4_pkg.sv

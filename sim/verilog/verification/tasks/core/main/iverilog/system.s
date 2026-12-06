@@ -1,0 +1,9 @@
+../../../../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv
+../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
+../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
+../../../../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv
+../../../../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv
+../../../../../../../verification/tasks/application/core/main/peripheral_noc_vector_design.sv
+../../../../../../../verification/tasks/application/core/main/peripheral_vector_design.sv
+../../../../../../../verification/tasks/library/core/main/peripheral_noc_vector_interface.sv
+../../../../../../../verification/tasks/library/core/main/peripheral_vector_testbench.sv

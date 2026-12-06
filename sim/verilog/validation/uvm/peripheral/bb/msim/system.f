@@ -42,9 +42,10 @@
 ##                                                                               ##
 ###################################################################################
 
++incdir+../../../../../../../validation/uvm/library/peripheral/bb
 +incdir+../../../../../../../validation/uvm/src
 
-../../../../../../../rtl/verilog/code/pkg/peripheral/bb/peripheral_bb_pkg.sv
+../../../../../../../rtl/verilog/code/pkg/peripheral/axi4/peripheral_axi4_pkg.sv
 
 ../../../../../../../validation/uvm/library/peripheral/bb/peripheral_uvm_testbench.sv
 

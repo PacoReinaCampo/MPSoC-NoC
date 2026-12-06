@@ -151,20 +151,26 @@ begin
       out_ready => out_ready
       );
 
-  processing_0 : process (d, in_last, in_ready_sgn, in_valid, worm, wormhole)
+  processing_0 : process (all)
+    variable route : std_logic_vector(OUTPUTS-1 downto 0);
   begin
     nxt_worm <= worm;
     valid    <= (others => '0');
 
-    if (wormhole = '1') then
+    if (wormhole = '0') then
       -- We are waiting for a flit
       if (in_valid = '1') then
         -- This is a header. Lookup output
-        valid <= ROUTES(OUTPUTS*(d-1) downto OUTPUTS*d);
+        if (d < DESTS) then
+          route := ROUTES(OUTPUTS*(d+1)-1 downto OUTPUTS*d);
+        else
+          route := (others => 'X');
+        end if;
+        valid <= route;
         if (in_ready_sgn = '1' and in_last = '0') then
           -- If we can push it further and it is not the only
           -- flit, enter a worm and store the output
-          nxt_worm <= ROUTES(OUTPUTS*(d-1) downto OUTPUTS*d);
+          nxt_worm <= route;
         end if;
       end if;
     else                                -- if (!wormhole)

@@ -45,10 +45,10 @@
 all: build simulate
 
 build:
-	iverilog -g2012 -o system.vvp -c system.s -s peripheral_noc_testbench
+	iverilog -g2012 -s peripheral_noc_traffic_testbench -o system.vvp -f system.s
 
-simulate:
+simulate: build
 	vvp system.vvp
 
 clean:
-	rm -rf *.vcd *.vvp
+	rm -f system.vvp *.vcd

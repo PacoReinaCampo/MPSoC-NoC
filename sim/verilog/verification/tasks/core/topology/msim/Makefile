@@ -45,11 +45,11 @@
 all: build simulate
 
 build:
-	if [ ! -e work ]; then vlib work; fi
-	vlog -sv -f system.f
+	if [ ! -d work ]; then vlib work; fi
+	vlog -sv -timescale 1ns/1ps -f system.f
 
-simulate:
-	vsim -c -do run.do work.peripheral_noc_testbench
+simulate: build
+	vsim -c -do run.do work.peripheral_noc_traffic_testbench
 
 clean:
-	rm -rf work transcript *.vcd *.vcd
+	rm -rf work osvvm transcript *.vcd vsim.wlf

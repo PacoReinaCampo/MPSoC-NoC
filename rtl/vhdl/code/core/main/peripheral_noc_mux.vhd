@@ -122,7 +122,7 @@ begin
     in_ready        <= (others => '0');
 
     if (activeroute = '1') then
-      if (reduce_or(in_valid) = '1' and out_ready = '1') then
+      if (reduce_or(in_valid and active) = '1' and out_ready = '1') then
         in_ready  <= active;
         out_valid <= '1';
         if (out_last_sgn = '1') then

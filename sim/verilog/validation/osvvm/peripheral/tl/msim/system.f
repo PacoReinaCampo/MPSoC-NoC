@@ -42,10 +42,10 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../validation/osvvm/application/peripheral/tl/peripheral_osvvm_design.vhd
 ../../../../../../../validation/osvvm/application/peripheral/tl/peripheral_osvvm_design_pkg.vhd
+../../../../../../../validation/osvvm/application/peripheral/tl/peripheral_osvvm_design.vhd
 
-../../../../../../../validation/osvvm/library/peripheral/tl/peripheral_osvvm_model.vhd
 ../../../../../../../validation/osvvm/library/peripheral/tl/peripheral_osvvm_model_pkg.vhd
+../../../../../../../validation/osvvm/library/peripheral/tl/peripheral_osvvm_model.vhd
 
 ../../../../../../../validation/osvvm/library/peripheral/tl/peripheral_osvvm_testbench.vhd

@@ -42,10 +42,10 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../validation/types/application/bfm/ahb4/peripheral_types_design.vhd
 ../../../../../../../validation/types/application/bfm/ahb4/peripheral_types_design_pkg.vhd
+../../../../../../../validation/types/application/bfm/ahb4/peripheral_types_design.vhd
 
-../../../../../../../validation/types/library/bfm/ahb4/peripheral_types_model.vhd
 ../../../../../../../validation/types/library/bfm/ahb4/peripheral_types_model_pkg.vhd
+../../../../../../../validation/types/library/bfm/ahb4/peripheral_types_model.vhd
 
 ../../../../../../../validation/types/library/bfm/ahb4/peripheral_types_testbench.vhd

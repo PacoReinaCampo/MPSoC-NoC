@@ -63,38 +63,37 @@ architecture rtl of peripheral_arbiter_rr is
   ------------------------------------------------------------------------------
 
   -- Mask net
-  signal mask : std_logic_matrix(N-1 downto 0)(N-1 downto 0);
 
 begin
   ------------------------------------------------------------------------------
   -- Module Body
   ------------------------------------------------------------------------------
-  processing_0 : process (gnt)
+  processing_0 : process (all)
+    variable mask : std_logic_matrix(N-1 downto 0)(N-1 downto 0);
   begin
     for i in 0 to N - 1 loop
       -- Initialize mask as 0
-      mask(i) <= (others => '0');
+      mask(i) := (others => '0');
       if (i > 0) then
         -- For i=N:1 the next right is i-1
-        mask(i)(i-1) <= not gnt(i-1);
+        mask(i)(i-1) := not gnt(i-1);
       else
         -- For i=0 the next right is N-1
-        mask(i)(N-1) <= not gnt(N-1);
+        mask(i)(N-1) := not gnt(N-1);
       end if;
       for j in 2 to N - 1 loop
         if (i-j >= 0) then
-          mask(i)(i-j) <= mask(i)(i-j+1) and not gnt(i-j);
+          mask(i)(i-j) := mask(i)(i-j+1) and not gnt(i-j);
         elsif (i-j+1 >= 0) then
-          mask(i)(i-j+N) <= mask(i)(i-j+1) and not gnt(i-j+N);
+          mask(i)(i-j+N) := mask(i)(i-j+1) and not gnt(i-j+N);
         else
-          mask(i)(i-j+N) <= mask(i)(i-j+N+1) and not gnt(i-j+N);
+          mask(i)(i-j+N) := mask(i)(i-j+N+1) and not gnt(i-j+N);
         end if;
       end loop;
     end loop;
+    -- Calculate the nxt_gnt
+    for k in 0 to N - 1 loop
+      nxt_gnt(k) <= (reduce_nor(mask(k) and req) and req(k)) or (reduce_nor(req) and gnt(k)) when en = '1' else gnt(k);
+    end loop;
   end process;
-
-  -- Calculate the nxt_gnt
-  generating_0 : for k in 0 to N - 1 generate
-    nxt_gnt(k) <= (reduce_nor(mask(k) and req) and req(k)) or (reduce_nor(req) and gnt(k)) when en = '1' else gnt(k);
-  end generate;
 end rtl;

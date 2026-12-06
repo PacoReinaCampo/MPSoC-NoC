@@ -122,7 +122,7 @@ begin
         -- accepting input flits.
         out_flit  <= reg_flit;
         out_last  <= reg_last;
-        out_valid <= reg_valid;
+        out_valid_sgn := reg_valid;
         pressure  <= '0';
       end if;
     end if;

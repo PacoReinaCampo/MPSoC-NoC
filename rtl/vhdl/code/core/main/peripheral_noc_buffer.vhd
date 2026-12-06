@@ -89,23 +89,20 @@ architecture rtl of peripheral_noc_buffer is
   function find_first_one (
     data : std_logic_vector(DEPTH downto 0)
     ) return std_logic_vector is
-    variable find_first_one_return : std_logic_vector (AW downto 0);
   begin
     for i in DEPTH downto 0 loop
       if (data(i) = '1') then
-        find_first_one_return := std_logic_vector(to_unsigned(i, AW+1));
-      else
-        find_first_one_return := std_logic_vector(to_unsigned(DEPTH + 1, AW+1));
+        return std_logic_vector(to_unsigned(i, AW+1));
       end if;
     end loop;
-    return find_first_one_return;
+    return std_logic_vector(to_unsigned(DEPTH+1, AW+1));
   end find_first_one;  -- size_count
 
   ------------------------------------------------------------------------------
   -- Variables
   ------------------------------------------------------------------------------
-  signal wr_addr  : std_logic_vector(AW-1 downto 0);
-  signal rd_addr  : std_logic_vector(AW-1 downto 0);
+  signal wr_addr  : std_logic_vector(AW downto 0);
+  signal rd_addr  : std_logic_vector(AW downto 0);
   signal rd_count : std_logic_vector(AW downto 0);
 
   signal fifo_read     : std_logic;
@@ -127,6 +124,8 @@ architecture rtl of peripheral_noc_buffer is
   signal out_valid_sgn : std_logic;
 
 begin
+  assert 2**AW = DEPTH report "noc_buffer: the DEPTH must be a power of two." severity failure;
+
   ------------------------------------------------------------------------------
   -- Module Body
   ------------------------------------------------------------------------------
@@ -137,8 +136,8 @@ begin
   fifo_read     <= out_valid_sgn and out_ready;
   fifo_write    <= in_ready_sgn and in_valid;
   read_ram      <= fifo_read and to_stdlogic(rd_count > std_logic_vector(to_unsigned(1, AW+1)));
-  write_through <= to_stdlogic(rd_count > std_logic_vector(to_unsigned(0, AW+1))) or
-                   (to_stdlogic(rd_count > std_logic_vector(to_unsigned(1, AW+1))) and fifo_read);
+  write_through <= to_stdlogic(rd_count = std_logic_vector(to_unsigned(0, AW+1))) or
+                   (to_stdlogic(rd_count = std_logic_vector(to_unsigned(1, AW+1))) and fifo_read);
   write_ram <= fifo_write and not write_through;
 
   -- Address logic
@@ -154,11 +153,12 @@ begin
           rd_count <= std_logic_vector(unsigned(rd_count)+to_unsigned(1, AW+1));
         elsif (fifo_read = '1' and fifo_write = '0') then
           rd_count <= std_logic_vector(unsigned(rd_count)-to_unsigned(1, AW+1));
-          if (write_ram = '1') then
-            wr_addr <= std_logic_vector(unsigned(wr_addr)+to_unsigned(1, AW+1));
-          elsif (read_ram = '1') then
-            rd_addr <= std_logic_vector(unsigned(rd_addr)+to_unsigned(1, AW+1));
-          end if;
+        end if;
+        if (write_ram = '1') then
+          wr_addr <= std_logic_vector(to_unsigned((to_integer(unsigned(wr_addr))+1) mod DEPTH, wr_addr'length));
+        end if;
+        if (read_ram = '1') then
+          rd_addr <= std_logic_vector(to_unsigned((to_integer(unsigned(rd_addr))+1) mod DEPTH, rd_addr'length));
         end if;
       end if;
     end if;
@@ -190,27 +190,25 @@ begin
     end if;
   end process;
 
-  generating_0 : if (FULLPACKET = 1) generate
+  generating_0 : if (FULLPACKET /= 0) generate
     processing_4 : process (clk)
     begin
       if (rising_edge(clk)) then
         if (rst = '1') then
           data_last_buf <= (others => '0');
         elsif (fifo_write = '1') then
-          data_last_buf <= (data_last_buf(DEPTH downto 1) & in_last);
+          data_last_buf <= (data_last_buf(DEPTH-1 downto 0) & in_last);
         end if;
       end if;
     end process;
 
     -- Extra logic to get the packet size in a stable manner
-    data_last_shifted <= std_logic_vector(unsigned(data_last_buf) sll (DEPTH+1-to_integer(unsigned(rd_addr))));
+    data_last_shifted <= std_logic_vector(unsigned(data_last_buf) sll (DEPTH+1-to_integer(unsigned(rd_count))));
 
-    out_valid_sgn <= to_stdlogic(rd_count > std_logic_vector(to_unsigned(0, AW+1))) and reduce_or(data_last_shifted) when FULLPACKET = 1
-                     else to_stdlogic(rd_count > std_logic_vector(to_unsigned(0, AW+1)));
+    out_valid_sgn <= to_stdlogic(rd_count > std_logic_vector(to_unsigned(0, AW+1))) and reduce_or(data_last_shifted);
 
-    packet_size <= std_logic_vector(to_unsigned(DEPTH+1, AW+1)-unsigned(find_first_one(data_last_shifted))) when FULLPACKET = 1
-                   else (others => '0');
-  elsif (FULLPACKET > 1) generate
+    packet_size <= std_logic_vector(to_unsigned(DEPTH+1, AW+1)-unsigned(find_first_one(data_last_shifted)));
+  else generate
     out_valid_sgn <= to_stdlogic(rd_count > std_logic_vector(to_unsigned(0, AW+1)));
     packet_size   <= (others => '0');
   end generate;

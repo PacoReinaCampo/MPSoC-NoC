@@ -42,10 +42,25 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-vhdl2008 work ../../../../../../../verification/types/application/peripheral/axi4/peripheral_types_design.vhd
-vhdl2008 work ../../../../../../../verification/types/application/peripheral/axi4/peripheral_types_design_pkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmScriptSettingsPkg_default.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/TextUtilPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/ResolutionPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/NamePkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/OsvvmGlobalPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/VendorCovApiPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/TranscriptPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/AlertLogPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/NameStorePkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/MessageListPkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/SortListPkg_int.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomBasePkg.vhd
+vhdl2008 osvvm ../../../../../../../../../WorkPath/DV/OSVVM/src/main/RandomPkg.vhd
 
-vhdl2008 work ../../../../../../../verification/types/library/peripheral/axi4/peripheral_types_model.vhd
+vhdl2008 work ../../../../../../../verification/types/application/peripheral/axi4/peripheral_types_design_pkg.vhd
+vhdl2008 work ../../../../../../../verification/types/application/peripheral/axi4/peripheral_types_design.vhd
+
 vhdl2008 work ../../../../../../../verification/types/library/peripheral/axi4/peripheral_types_model_pkg.vhd
+vhdl2008 work ../../../../../../../verification/types/library/peripheral/axi4/peripheral_types_model.vhd
 
 vhdl2008 work ../../../../../../../verification/types/library/peripheral/axi4/peripheral_types_testbench.vhd

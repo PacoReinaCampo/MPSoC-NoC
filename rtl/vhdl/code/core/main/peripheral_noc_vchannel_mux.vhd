@@ -99,19 +99,16 @@ begin
   out_valid <= in_valid and selected;
   in_ready  <= out_ready and selected;
 
-  processing_0 : process (rst, selected, in_flit, in_last)
+  processing_0 : process (selected, in_flit, in_last)
   begin
-    if (rst = '1') then
-      out_flit <= (others => 'X');
-      out_last <= 'X';
-    else
-      for c in 0 to CHANNELS - 1 loop
-        if (selected(c) = '1') then
-          out_flit <= in_flit(c);
-          out_last <= in_last(c);
-        end if;
-      end loop;
-    end if;
+    out_flit <= (others => 'X');
+    out_last <= 'X';
+    for c in 0 to CHANNELS - 1 loop
+      if (selected(c) = '1') then
+        out_flit <= in_flit(c);
+        out_last <= in_last(c);
+      end if;
+    end loop;
   end process;
 
   arbiter_rr : peripheral_arbiter_rr
@@ -127,12 +124,14 @@ begin
 
   req_rr <= in_valid and out_ready;
 
-  processing_1 : process (clk, rst)
+  processing_1 : process (clk)
   begin
-    if (rst = '1') then
-      selected <= std_logic_vector(to_unsigned(1, CHANNELS));
-    elsif (rising_edge(clk)) then
-      selected <= nxt_selected;
+    if (rising_edge(clk)) then
+      if (rst = '1') then
+        selected <= std_logic_vector(to_unsigned(1, CHANNELS));
+      else
+        selected <= nxt_selected;
+      end if;
     end if;
   end process;
 end rtl;

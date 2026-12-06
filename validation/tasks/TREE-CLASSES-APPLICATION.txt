@@ -1,0 +1,51 @@
+application
+├── bfm
+│   ├── ahb4
+│   │   ├── peripheral_design.sv
+│   │   └── peripheral_testbench.sv
+│   ├── apb4
+│   │   ├── peripheral_design.sv
+│   │   └── peripheral_testbench.sv
+│   ├── axi4
+│   │   ├── peripheral_design.sv
+│   │   └── peripheral_testbench.sv
+│   ├── bb
+│   │   ├── peripheral_design.sv
+│   │   └── peripheral_testbench.sv
+│   ├── tl
+│   │   ├── peripheral_design.sv
+│   │   └── peripheral_testbench.sv
+│   └── wb
+│       ├── peripheral_design.sv
+│       └── peripheral_testbench.sv
+├── core
+│   ├── main
+│   │   ├── peripheral_noc_vector_design.sv
+│   │   └── peripheral_vector_design.sv
+│   ├── router
+│   │   ├── peripheral_noc_vector_design.sv
+│   │   └── peripheral_vector_design.sv
+│   └── topology
+│       ├── peripheral_design.sv
+│       └── peripheral_testbench.sv
+└── peripheral
+    ├── ahb4
+    │   ├── peripheral_design.sv
+    │   └── peripheral_testbench.sv
+    ├── apb4
+    │   ├── peripheral_design.sv
+    │   └── peripheral_testbench.sv
+    ├── axi4
+    │   ├── peripheral_design.sv
+    │   └── peripheral_testbench.sv
+    ├── bb
+    │   ├── peripheral_design.sv
+    │   └── peripheral_testbench.sv
+    ├── tl
+    │   ├── peripheral_design.sv
+    │   └── peripheral_testbench.sv
+    └── wb
+        ├── peripheral_design.sv
+        └── peripheral_testbench.sv
+
+18 directories, 30 files

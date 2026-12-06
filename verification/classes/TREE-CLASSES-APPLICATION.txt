@@ -18,6 +18,14 @@ application
 │   └── wb
 │       ├── peripheral_design.sv
 │       └── peripheral_testbench.sv
+├── core
+│   ├── main
+│   │   └── peripheral_vector_design.sv
+│   ├── router
+│   │   └── peripheral_vector_design.sv
+│   └── topology
+│       ├── peripheral_design.sv
+│       └── peripheral_testbench.sv
 └── peripheral
     ├── ahb4
     │   ├── peripheral_design.sv
@@ -38,4 +46,4 @@ application
         ├── peripheral_design.sv
         └── peripheral_testbench.sv
 
-14 directories, 24 files
+18 directories, 28 files

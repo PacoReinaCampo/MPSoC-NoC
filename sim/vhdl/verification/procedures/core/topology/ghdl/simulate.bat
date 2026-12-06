@@ -44,8 +44,8 @@
 
 @echo off
 call ../../../../../../../settings64_ghdl.bat
-sh system.g
 
-ghdl -e --std=08 peripheral_noc_testbench
-ghdl -r --std=08 peripheral_noc_testbench --ieee-asserts=disable-at-0 --vcd=peripheral_noc_testbench.vcd --wave=system.ghw --stop-time=1ms
+sh system.g
+ghdl -e --std=08 peripheral_noc_traffic_testbench
+ghdl -r --std=08 peripheral_noc_traffic_testbench --ieee-asserts=disable-at-0
 pause

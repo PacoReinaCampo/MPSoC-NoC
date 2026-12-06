@@ -42,7 +42,8 @@
 ##                                                                               ##
 ###################################################################################
 
-../../../../../../../rtl/verilog/code/pkg/peripheral/axi4/peripheral_axi4_pkg.sv
++incdir+../../../../../../../validation/classes/library/bfm/apb4
+../../../../../../../rtl/verilog/code/pkg/peripheral/apb4/peripheral_apb4_pkg.sv
 
 ../../../../../../../validation/classes/application/bfm/apb4/peripheral_design.sv
 

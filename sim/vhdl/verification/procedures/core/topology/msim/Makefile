@@ -45,11 +45,11 @@
 all: build simulate
 
 build:
-	if [ ! -e work ]; then vlib work; fi
+	if [ ! -d work ]; then vlib work; fi
 	vcom -2008 -f system.f
 
-simulate:
-	vsim -c -do run.do work.peripheral_noc_mesh4d
+simulate: build
+	vsim -c -do run.do work.peripheral_noc_traffic_testbench
 
 clean:
-	rm -rf work transcript *.vcd
+	rm -rf work osvvm transcript *.vcd vsim.wlf

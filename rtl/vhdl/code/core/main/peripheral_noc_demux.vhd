@@ -90,12 +90,14 @@ begin
   ------------------------------------------------------------------------------
   packet_class <= in_flit(CLASS_MSB downto CLASS_LSB);
 
-  processing_0 : process (selected, packet_class)
+  processing_0 : process (packet_class)
+    variable selection : std_logic_vector(CHANNELS-1 downto 0);
   begin
-    selected <= MAPPING(8*to_integer(unsigned(packet_class))+CHANNELS-1 downto 8*to_integer(unsigned(packet_class)));
-    if (selected = (selected'range => '0')) then
-      selected <= std_logic_vector(to_unsigned(1, CHANNELS));
+    selection := MAPPING(8*to_integer(unsigned(packet_class))+CHANNELS-1 downto 8*to_integer(unsigned(packet_class)));
+    if (selection = (selection'range => '0')) then
+      selection := std_logic_vector(to_unsigned(1, CHANNELS));
     end if;
+    selected <= selection;
   end process;
 
   generating_0 : for i in CHANNELS-1 downto 0 generate

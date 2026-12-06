@@ -8,8 +8,8 @@ library
 │   │   ├── peripheral_interface.sv
 │   │   ├── peripheral_monitor.sv
 │   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_testbench.sv
 │   │   ├── peripheral_test.sv
+│   │   ├── peripheral_testbench.sv
 │   │   └── peripheral_transaction.sv
 │   ├── apb4
 │   │   ├── peripheral_agent.sv
@@ -19,8 +19,8 @@ library
 │   │   ├── peripheral_interface.sv
 │   │   ├── peripheral_monitor.sv
 │   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_testbench.sv
 │   │   ├── peripheral_test.sv
+│   │   ├── peripheral_testbench.sv
 │   │   └── peripheral_transaction.sv
 │   ├── axi4
 │   │   ├── peripheral_agent.sv
@@ -30,8 +30,8 @@ library
 │   │   ├── peripheral_interface.sv
 │   │   ├── peripheral_monitor.sv
 │   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_testbench.sv
 │   │   ├── peripheral_test.sv
+│   │   ├── peripheral_testbench.sv
 │   │   └── peripheral_transaction.sv
 │   ├── bb
 │   │   ├── peripheral_agent.sv
@@ -41,8 +41,8 @@ library
 │   │   ├── peripheral_interface.sv
 │   │   ├── peripheral_monitor.sv
 │   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_testbench.sv
 │   │   ├── peripheral_test.sv
+│   │   ├── peripheral_testbench.sv
 │   │   └── peripheral_transaction.sv
 │   ├── tl
 │   │   ├── peripheral_agent.sv
@@ -52,8 +52,8 @@ library
 │   │   ├── peripheral_interface.sv
 │   │   ├── peripheral_monitor.sv
 │   │   ├── peripheral_scoreboard.sv
-│   │   ├── peripheral_testbench.sv
 │   │   ├── peripheral_test.sv
+│   │   ├── peripheral_testbench.sv
 │   │   └── peripheral_transaction.sv
 │   └── wb
 │       ├── peripheral_agent.sv
@@ -63,8 +63,26 @@ library
 │       ├── peripheral_interface.sv
 │       ├── peripheral_monitor.sv
 │       ├── peripheral_scoreboard.sv
-│       ├── peripheral_testbench.sv
 │       ├── peripheral_test.sv
+│       ├── peripheral_testbench.sv
+│       └── peripheral_transaction.sv
+├── core
+│   ├── main
+│   │   ├── peripheral_vector_test.sv
+│   │   └── peripheral_vector_testbench.sv
+│   ├── router
+│   │   ├── peripheral_vector_test.sv
+│   │   └── peripheral_vector_testbench.sv
+│   └── topology
+│       ├── peripheral_agent.sv
+│       ├── peripheral_driver.sv
+│       ├── peripheral_environment.sv
+│       ├── peripheral_generator.sv
+│       ├── peripheral_interface.sv
+│       ├── peripheral_monitor.sv
+│       ├── peripheral_scoreboard.sv
+│       ├── peripheral_test.sv
+│       ├── peripheral_testbench.sv
 │       └── peripheral_transaction.sv
 └── peripheral
     ├── ahb4
@@ -75,8 +93,8 @@ library
     │   ├── peripheral_interface.sv
     │   ├── peripheral_monitor.sv
     │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_testbench.sv
     │   ├── peripheral_test.sv
+    │   ├── peripheral_testbench.sv
     │   └── peripheral_transaction.sv
     ├── apb4
     │   ├── peripheral_agent.sv
@@ -86,8 +104,8 @@ library
     │   ├── peripheral_interface.sv
     │   ├── peripheral_monitor.sv
     │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_testbench.sv
     │   ├── peripheral_test.sv
+    │   ├── peripheral_testbench.sv
     │   └── peripheral_transaction.sv
     ├── axi4
     │   ├── peripheral_agent.sv
@@ -97,8 +115,8 @@ library
     │   ├── peripheral_interface.sv
     │   ├── peripheral_monitor.sv
     │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_testbench.sv
     │   ├── peripheral_test.sv
+    │   ├── peripheral_testbench.sv
     │   └── peripheral_transaction.sv
     ├── bb
     │   ├── peripheral_agent.sv
@@ -108,8 +126,8 @@ library
     │   ├── peripheral_interface.sv
     │   ├── peripheral_monitor.sv
     │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_testbench.sv
     │   ├── peripheral_test.sv
+    │   ├── peripheral_testbench.sv
     │   └── peripheral_transaction.sv
     ├── tl
     │   ├── peripheral_agent.sv
@@ -119,8 +137,8 @@ library
     │   ├── peripheral_interface.sv
     │   ├── peripheral_monitor.sv
     │   ├── peripheral_scoreboard.sv
-    │   ├── peripheral_testbench.sv
     │   ├── peripheral_test.sv
+    │   ├── peripheral_testbench.sv
     │   └── peripheral_transaction.sv
     └── wb
         ├── peripheral_agent.sv
@@ -130,8 +148,8 @@ library
         ├── peripheral_interface.sv
         ├── peripheral_monitor.sv
         ├── peripheral_scoreboard.sv
-        ├── peripheral_testbench.sv
         ├── peripheral_test.sv
+        ├── peripheral_testbench.sv
         └── peripheral_transaction.sv
 
-14 directories, 120 files
+18 directories, 134 files
