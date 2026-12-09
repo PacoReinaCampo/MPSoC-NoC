@@ -1,4 +1,3 @@
-// vmfirst rd, vs2
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 reg_t vl = P.VU.vl->read();
@@ -14,3 +13,5 @@ for (reg_t i=P.VU.vstart->read(); i < vl; ++i) {
   }
 }
 WRITE_RD(pos);
+
+VECTOR_END;

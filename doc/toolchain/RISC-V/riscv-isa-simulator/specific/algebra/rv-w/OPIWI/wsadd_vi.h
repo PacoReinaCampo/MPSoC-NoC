@@ -1,4 +1,6 @@
-// vsadd.vi vd, vs2 simm5
+// wsadd_wi (match 0x8400300b, mask 0xfc00707f)
+// wsadd.wi: wm, ws2, simm5, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_CHECK_SSS(false);
 VI_LOOP_BASE
 bool sat = false;

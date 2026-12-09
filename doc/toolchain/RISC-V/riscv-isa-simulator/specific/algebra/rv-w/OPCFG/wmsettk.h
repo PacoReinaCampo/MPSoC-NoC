@@ -1,0 +1,10 @@
+// wmsettk (match 0x8820700b, mask 0xfff0707f)
+// wmsettk: rs1, rd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
+require_extension(EXT_ZVTBASE);
+require_vector_novtype(false);
+require(P.VU.widen);
+
+WRITE_RD(P.VU.msettk(RS1));
+
+VECTOR_END;

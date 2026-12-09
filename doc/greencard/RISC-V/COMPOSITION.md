@@ -33,5 +33,5 @@
         ├── rv-u (rv-i, rv-m, rv-a, rv-c, rv-o)
         ├── rv-s (rv-i, rv-m, rv-a, rv-c, rv-o)
         ├── rv-h (rv-i, rv-m, rv-a, rv-c, rv-o)
-        └── rv-m (rv-i, rv-m, rv-a, rv-c, rv-o)
+        └── rv-x (rv-i, rv-m, rv-a, rv-c, rv-o)
 ```

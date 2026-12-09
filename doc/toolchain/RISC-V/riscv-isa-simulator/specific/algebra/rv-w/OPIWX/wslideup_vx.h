@@ -1,4 +1,6 @@
-//vslideup.vx vd, vs2, rs1
+// wslideup_wx (match 0x3800400b, mask 0xfc00707f)
+// wslideup.wx: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_CHECK_SLIDE(true);
 
 const reg_t offset = RS1;

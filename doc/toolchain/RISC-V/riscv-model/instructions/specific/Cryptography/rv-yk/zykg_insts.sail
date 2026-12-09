@@ -12,7 +12,7 @@ union clause instruction = XYK_YGHSH_YY : (yregidx, yregidx, yregidx)
 
 $[wavedrom "_ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YGHSH_YY(ys2, ys1, yd)
-  <-> 0b1011001 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b1011001 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kg_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4)
 
 function clause execute XYK_YGHSH_YY(ys2, ys1, yd) = {
@@ -66,7 +66,7 @@ union clause instruction = XYK_YGMUL_YY : (yregidx, yregidx)
 
 $[wavedrom "_ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YGMUL_YY(ys2, yd)
-  <-> 0b1010001 @ encdec_yreg(ys2) @ 0b10001 @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b1010001 @ encdec_yreg(ys2) @ 0b10001 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kg_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4)
 
 function clause execute XYK_YGMUL_YY(ys2, yd) = {

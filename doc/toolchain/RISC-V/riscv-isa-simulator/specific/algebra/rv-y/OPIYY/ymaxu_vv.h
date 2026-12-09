@@ -1,4 +1,6 @@
-// vmaxu.vv vd, vs2, vs1, vm   # Vector-vector
+// ymaxu_yy (match 0x1800002b, mask 0xfc00707f)
+// ymaxu.yy: ym, ys2, ys1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_VV_ULOOP
 ({
   if (vs1 >= vs2) {

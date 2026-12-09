@@ -1,4 +1,6 @@
-// vmpopc rd, vs2, vm
+// yid_y (match 0x5008a02b, mask 0xfdfff07f)
+// yid.y: ym, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 reg_t sew = P.VU.vsew;

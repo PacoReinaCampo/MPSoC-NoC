@@ -1,4 +1,6 @@
-// vcompress vd, vs2, vs1
+// wcompress_wm (match 0x5e00200b, mask 0xfe00707f)
+// wcompress.wm: ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require(P.any_vector_extensions());
 require(P.VU.vstart->read() == 0);
 require_align(insn.rd(), P.VU.vflmul);

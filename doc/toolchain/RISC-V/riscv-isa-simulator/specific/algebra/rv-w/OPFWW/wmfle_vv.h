@@ -1,4 +1,6 @@
-// vmfle.vv vd, vs2, rs1
+// wmfle_ww (match 0x6400100b, mask 0xfc00707f)
+// wmfle.ww: wm, ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require_zvfbfa
 
 VI_VFP_VV_LOOP_CMP

@@ -1,4 +1,6 @@
-// vsle.vv vd, vs2, vs1
+// ymsle_yy (match 0x7400002b, mask 0xfc00707f)
+// ymsle.yy: ym, ys2, ys1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_VV_LOOP_CMP
 ({
   res = vs2 <= vs1;

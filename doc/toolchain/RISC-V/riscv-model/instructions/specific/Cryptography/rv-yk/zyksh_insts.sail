@@ -12,7 +12,7 @@ union clause instruction = XYK_YSM3ME_YY : (yregidx, yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YSM3ME_YY(ys2, ys1, yd)
-  <-> 0b100000 @ 0b1 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b100000 @ 0b1 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1011111
    when valid_ytype() & xy_crypto_ksh_enabled() & y_get_sew() == 32 & zyk_check_encdec(256, 8) & zyk_valid_reg_overlap(ys2, yd, y_get_lmul_pow())
 
 function clause execute XYK_YSM3ME_YY(ys2, ys1, yd) = {
@@ -62,7 +62,7 @@ union clause instruction = XYK_YSM3C_YI : (yregidx, bits(5), yregidx)
 
 $[wavedrom "_ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YSM3C_YI(ys2, uimm, yd)
-  <-> 0b1010111 @ encdec_yreg(ys2) @ uimm @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b1010111 @ encdec_yreg(ys2) @ uimm @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_ksh_enabled() & y_get_sew() == 32 & zyk_check_encdec(256, 8) & zyk_valid_reg_overlap(ys2, yd, y_get_lmul_pow())
 
 function clause execute XYK_YSM3C_YI(ys2, uimm, yd) = {

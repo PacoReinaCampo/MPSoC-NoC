@@ -1,4 +1,6 @@
-// vssrl.vx vd, vs2, rs1
+// yssrl_yx (match 0xa800402b, mask 0xfc00707f)
+// yssrl.yx: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_VX_ULOOP
 ({
   VRM xrm = P.VU.get_vround_mode();

@@ -1,4 +1,6 @@
-// vadc.vvm vd, vs2, rs1, v0
+// yadc_yym (match 0x4000002b, mask 0xfe00707f)
+// yadc.yym: ys2, ys1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_VV_LOOP_WITH_CARRY
 ({
   vd = (uint128_t)((op_mask & vs1) + (op_mask & vs2) + carry);

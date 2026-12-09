@@ -5,7 +5,7 @@ function clause currentlyEnabled(Ext_Zybc) = hartSupports(Ext_Zybc) & currentlyE
 
 union clause instruction = Y_CLMUL_YY : (bits(1), yregidx, yregidx, yregidx)
 mapping clause encdec = Y_CLMUL_YY(mask_bit, src2, ys1, dst)
- <-> 0b001100 @ mask_bit @ y_encdec_yreg(src2) @ y_encdec_yreg(ys1) @ 0b010 @ y_encdec_yreg(dst) @ 0b0101011
+ <-> 0x0000 @ 0b001100 @ mask_bit @ y_encdec_yreg(src2) @ y_encdec_yreg(ys1) @ 0b010 @ y_encdec_yreg(dst) @ 0b1011111
  when currentlyEnabled(Ext_Zybc) & y_get_sew() == 64
 mapping clause assembly = Y_CLMUL_YY(mask_bit, src2, ys1, dst)
  <-> "yclmul.yy" ^ spc() ^ y_yreg_name(dst) ^ sep() ^ y_yreg_name(src2) ^ sep() ^ y_yreg_name(ys1) ^ y_maybe_ymask(mask_bit)
@@ -43,7 +43,7 @@ function clause execute(Y_CLMUL_YY(mask_bit, src2, ys1, dst)) = {
 
 union clause instruction = Y_CLMUL_YX : (bits(1), yregidx, regidx, yregidx)
 mapping clause encdec = Y_CLMUL_YX(mask_bit, src2, rs1, dst)
- <-> 0b001100 @ mask_bit @ y_encdec_yreg(src2) @ encdec_reg(rs1) @ 0b110 @ y_encdec_yreg(dst) @ 0b0101011
+ <-> 0x0000 @ 0b001100 @ mask_bit @ y_encdec_yreg(src2) @ encdec_reg(rs1) @ 0b110 @ y_encdec_yreg(dst) @ 0b1011111
  when currentlyEnabled(Ext_Zybc) & y_get_sew() == 64
 mapping clause assembly = Y_CLMUL_YX(mask_bit, src2, rs1, dst)
  <-> "yclmul.yx" ^ spc() ^ y_yreg_name(dst) ^ sep() ^ y_yreg_name(src2) ^ sep() ^ reg_name(rs1) ^ y_maybe_ymask(mask_bit)
@@ -79,7 +79,7 @@ function clause execute(Y_CLMUL_YX(mask_bit, src2, rs1, dst)) = {
 
 union clause instruction = Y_CLMULH_YY : (bits(1), yregidx, yregidx, yregidx)
 mapping clause encdec = Y_CLMULH_YY(mask_bit, src2, ys1, dst)
- <-> 0b001101 @ mask_bit @ y_encdec_yreg(src2) @ y_encdec_yreg(ys1) @ 0b010 @ y_encdec_yreg(dst) @ 0b0101011
+ <-> 0x0000 @ 0b001101 @ mask_bit @ y_encdec_yreg(src2) @ y_encdec_yreg(ys1) @ 0b010 @ y_encdec_yreg(dst) @ 0b1011111
  when currentlyEnabled(Ext_Zybc) & y_get_sew() == 64
 mapping clause assembly = Y_CLMULH_YY(mask_bit, src2, ys1, dst)
  <-> "yclmulh.yy" ^ spc() ^ y_yreg_name(dst) ^ sep() ^ y_yreg_name(src2) ^ sep() ^ y_yreg_name(ys1) ^ y_maybe_ymask(mask_bit)
@@ -117,7 +117,7 @@ function clause execute(Y_CLMULH_YY(mask_bit, src2, ys1, dst)) = {
 
 union clause instruction = Y_CLMULH_YX : (bits(1), yregidx, regidx, yregidx)
 mapping clause encdec = Y_CLMULH_YX(mask_bit, src2, rs1, dst)
- <-> 0b001101 @ mask_bit @ y_encdec_yreg(src2) @ encdec_reg(rs1) @ 0b110 @ y_encdec_yreg(dst) @ 0b0101011
+ <-> 0x0000 @ 0b001101 @ mask_bit @ y_encdec_yreg(src2) @ encdec_reg(rs1) @ 0b110 @ y_encdec_yreg(dst) @ 0b1011111
  when currentlyEnabled(Ext_Zybc) & y_get_sew() == 64
 mapping clause assembly = Y_CLMULH_YX(mask_bit, src2, rs1, dst)
  <-> "yclmulh.yx" ^ spc() ^ y_yreg_name(dst) ^ sep() ^ y_yreg_name(src2) ^ sep() ^ reg_name(rs1) ^ y_maybe_ymask(mask_bit)

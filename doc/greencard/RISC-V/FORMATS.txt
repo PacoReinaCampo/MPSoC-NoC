@@ -74,15 +74,15 @@ formats
 │       │   ├── formats.md
 │       │   ├── major.md
 │       │   └── type.md
-│       ├── rv-m
-│       │   ├── formats.md
-│       │   ├── major.md
-│       │   └── type.md
 │       ├── rv-s
 │       │   ├── formats.md
 │       │   ├── major.md
 │       │   └── type.md
-│       └── rv-u
+│       ├── rv-u
+│       │   ├── formats.md
+│       │   ├── major.md
+│       │   └── type.md
+│       └── rv-x
 │           ├── formats.md
 │           ├── major.md
 │           └── type.md

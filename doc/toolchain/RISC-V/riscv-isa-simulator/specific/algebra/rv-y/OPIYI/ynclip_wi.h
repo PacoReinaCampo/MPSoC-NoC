@@ -1,4 +1,6 @@
-// vnclip: vd[i] = clip(round(vs2[i] + rnd) >> simm)
+// ynclip_wide_yi (match 0xbc00302b, mask 0xfc00707f)
+// ynclip.wide.yi: ym, ys2, zimm5, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_VI_LOOP_NARROW
 ({
   VRM xrm = P.VU.get_vround_mode();

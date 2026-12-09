@@ -1,2 +1,4 @@
-// vl2re8.v vd, (rs1)
+// wl2re8_w (match 0x22800007, mask 0xfff0707f)
+// wl2re8.w: rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_LD_WHOLE(uint8);

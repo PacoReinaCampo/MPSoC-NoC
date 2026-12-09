@@ -1,0 +1,4 @@
+// wlseg8e16ff_w (match 0xe1005007, mask 0xfdf0707f)
+// wlseg8e16ff.w: wm, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
+#include "wle16ff_v.h"

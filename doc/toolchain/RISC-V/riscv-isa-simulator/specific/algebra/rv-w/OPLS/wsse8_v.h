@@ -1,2 +1,4 @@
-// vsse8.v and vssseg[2-8]e8.v
+// wsse8_w (match 0x08000027, mask 0xfc00707f)
+// wsse8.w: wm, rs2, rs1, ws3. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_ST(i * RS2, fn, uint8, false);

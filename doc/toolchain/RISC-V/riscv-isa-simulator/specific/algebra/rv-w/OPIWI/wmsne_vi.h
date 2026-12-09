@@ -1,4 +1,6 @@
-// vsne.vi  vd, vs2, simm5
+// wmsne_wi (match 0x6400300b, mask 0xfc00707f)
+// wmsne.wi: wm, ws2, simm5, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_VI_LOOP_CMP
 ({
   res = vs2 != simm5;

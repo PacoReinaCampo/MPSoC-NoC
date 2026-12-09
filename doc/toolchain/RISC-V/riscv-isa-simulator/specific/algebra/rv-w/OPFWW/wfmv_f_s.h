@@ -1,4 +1,6 @@
-// vfmv_f_s: rd = vs2[0] (rs1=0)
+// wfmv_f_s (match 0x4200100b, mask 0xfe0ff07f)
+// wfmv.f.s: ws2, rd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_VFP_COMMON;
 
 uint64_t vs2_0 = 0;

@@ -1,4 +1,6 @@
-// vmfirst rd, vs2
+// wfirst_m (match 0x4008a00b, mask 0xfc0ff07f)
+// wfirst.m: wm, ws2, rd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 reg_t vl = P.VU.vl->read();

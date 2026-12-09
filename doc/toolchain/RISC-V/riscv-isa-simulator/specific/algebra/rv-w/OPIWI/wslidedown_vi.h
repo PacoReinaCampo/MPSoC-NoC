@@ -1,4 +1,6 @@
-// vslidedown.vi vd, vs2, rs1
+// wslidedown_wi (match 0x3c00300b, mask 0xfc00707f)
+// wslidedown.wi: wm, ws2, zimm5, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_CHECK_SLIDE(false);
 
 const reg_t sh = insn.v_zimm5();

@@ -1,4 +1,6 @@
-// vnclipu: vd[i] = clip(round(vs2[i] + rnd) >> simm)
+// wnclipu_wide_wi (match 0xb800300b, mask 0xfc00707f)
+// wnclipu.wide.wi: wm, ws2, zimm5, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_VI_LOOP_NARROW
 ({
   VRM xrm = P.VU.get_vround_mode();

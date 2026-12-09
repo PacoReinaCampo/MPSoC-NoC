@@ -1,2 +1,4 @@
-// vle32.v and vlseg[2-8]e32.v
+// wle32_w (match 0x00006007, mask 0xfdf0707f)
+// wle32.w: wm, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_LD(0, (i * nf + fn), int32, false);

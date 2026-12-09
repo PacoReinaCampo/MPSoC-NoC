@@ -1,4 +1,6 @@
-// vfwadd.vv vd, vs2, vs1
+// wfwadd_ww (match 0xc000100b, mask 0xfc00707f)
+// wfwadd.ww: wm, ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 
 require_zvfbfa
 

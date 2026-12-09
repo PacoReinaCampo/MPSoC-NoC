@@ -13,7 +13,7 @@ union clause instruction = XWK_WANDN_WW : (bits(1), wregidx, wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPIWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WANDN_WW(wm, ws1, ws2, wd)
-  <-> 0b000001 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b000001 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WANDN_WW(wm, ws1, ws2, wd)
@@ -56,7 +56,7 @@ union clause instruction = XWK_WANDN_WX : (bits(1), wregidx, regidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPIWX _ CUSTOM-0"]
 mapping clause encdec = XWK_WANDN_WX(wm, ws2, rs1, wd)
-  <-> 0b000001 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b000001 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WANDN_WX(wm, ws2, rs1, wd)
@@ -98,7 +98,7 @@ union clause instruction = XWK_WBREW_W : (bits(1), wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WBREW_W(wm, ws2, wd)
-  <-> 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01010 @ 0b010 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01010 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_bb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WBREW_W(wm, ws2, wd)
@@ -143,7 +143,7 @@ union clause instruction = XWK_WBREW8_W : (bits(1), wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WBREW8_W(wm, ws2, wd)
-  <-> 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01000 @ 0b010 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01000 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WBREW8_W(wm, ws2, wd)
@@ -185,7 +185,7 @@ union clause instruction = XWK_WREW8_W : (bits(1), wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WREW8_W(wm, ws2, wd)
-  <-> 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01001 @ 0b010 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01001 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WREW8_W(wm, ws2, wd)
@@ -227,7 +227,7 @@ union clause instruction = XWK_WCLZ_W : (bits(1), wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WCLZ_W (wm, ws2, wd)
-  <-> 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01100 @ 0b010 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01100 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_bb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WCLZ_W (wm, ws2, wd)
@@ -270,7 +270,7 @@ union clause instruction = XWK_WCTZ_W : (bits(1), wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WCTZ_W (wm, ws2, wd)
-  <-> 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01101 @ 0b010 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01101 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_bb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WCTZ_W (wm, ws2, wd)
@@ -313,7 +313,7 @@ union clause instruction = XWK_WCPOP_W : (bits(1), wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WCPOP_W (wm, ws2, wd)
-  <-> 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01110 @ 0b010 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010010 @ wm @ encdec_wreg(ws2) @ 0b01110 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_bb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WCPOP_W (wm, ws2, wd)
@@ -359,7 +359,7 @@ union clause instruction = XWK_WROL_WW : (bits(1), wregidx, wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPIWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WROL_WW(wm, ws1, ws2, wd)
-  <-> 0b010101 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010101 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WROL_WW(wm, ws1, ws2, wd)
@@ -403,7 +403,7 @@ union clause instruction = XWK_WROL_WX : (bits(1), wregidx, regidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPIWX _ CUSTOM-0"]
 mapping clause encdec = XWK_WROL_WX(wm, ws2, rs1, wd)
-  <-> 0b010101 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010101 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WROL_WX(wm, ws2, rs1, wd)
@@ -446,7 +446,7 @@ union clause instruction = XWK_WROR_WW : (bits(1), wregidx, wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPIWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WROR_WW(wm, ws1, ws2, wd)
-  <-> 0b010100 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010100 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WROR_WW(wm, ws1, ws2, wd)
@@ -490,7 +490,7 @@ union clause instruction = XWK_WROR_WX : (bits(1), wregidx, regidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPIWX _ CUSTOM-0"]
 mapping clause encdec = XWK_WROR_WX(wm, ws2, rs1, wd)
-  <-> 0b010100 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b010100 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WROR_WX(wm, ws2, rs1, wd)
@@ -533,7 +533,7 @@ union clause instruction = XWK_WROR_WI : (bits(1), wregidx, bits(6), wregidx)
 
 $[wavedrom "_ _ _ _ _ OPIWI _ CUSTOM-0"]
 mapping clause encdec = XWK_WROR_WI(wm, ws2, uimm, wd)
-  <-> 0b01010 @ uimm[5] @ wm @ encdec_wreg(ws2) @ uimm[4..0] @ 0b011 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b01010 @ uimm[5] @ wm @ encdec_wreg(ws2) @ uimm[4..0] @ 0b011 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WROR_WI(wm, ws2, uimm, wd)
@@ -576,7 +576,7 @@ union clause instruction = XWK_WWIDESLL_WW : (bits(1), wregidx, wregidx, wregidx
 
 $[wavedrom "_ _ _ _ OPIWW _ CUSTOM-0"]
 mapping clause encdec = XWK_WWIDESLL_WW (wm, ws2, ws1, wd)
-  <-> 0b110101 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b110101 @ wm @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b000 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_bb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WWIDESLL_WW (wm, ws2, ws1, wd)
@@ -629,7 +629,7 @@ union clause instruction = XWK_WWIDESLL_WX : (bits(1), wregidx, regidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPIWX _ CUSTOM-0"]
 mapping clause encdec = XWK_WWIDESLL_WX (wm, ws2, rs1, wd)
-  <-> 0b110101 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b110101 @ wm @ encdec_wreg(ws2) @ encdec_reg(rs1) @ 0b100 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_bb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WWIDESLL_WX (wm, ws2, rs1, wd)
@@ -680,7 +680,7 @@ union clause instruction = XWK_WWIDESLL_WI : (bits(1), wregidx, bits(5), wregidx
 
 $[wavedrom "_ _ _ _ OPIWI _ CUSTOM-0"]
 mapping clause encdec = XWK_WWIDESLL_WI (wm, ws2, uimm, wd)
-  <-> 0b110101 @ wm @ encdec_wreg(ws2) @ uimm @ 0b011 @ encdec_wreg(wd) @ 0b0001011
+  <-> 0x0000 @ 0b110101 @ wm @ encdec_wreg(ws2) @ uimm @ 0b011 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_bb_enabled() & (w_get_sew() <= 32 | (w_get_sew() == 64 & xw_64_enabled()))
 
 mapping clause assembly = XWK_WWIDESLL_WI (wm, ws2, uimm, wd)

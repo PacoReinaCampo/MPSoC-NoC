@@ -1,4 +1,6 @@
-// vfmadd: vd[i] = +(vd[i] * f[rs1]) + vs2[i]
+// yfmadd_yf (match 0xa000502b, mask 0xfc00707f)
+// yfmadd.yf: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require_zvfbfa
 
 VI_VFP_VF_LOOP

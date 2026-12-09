@@ -17,7 +17,7 @@ mapping yk_encdec_vaesdf : zyk_yaesdf_funct6 <-> bits(6) = {
 
 $[wavedrom "YAESDF.OP _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YAESDF(funct6, ys2, yd)
-  <-> yk_encdec_vaesdf(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00001 @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ yk_encdec_vaesdf(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00001 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kned_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4) & (funct6 == XYK_ZYK_YAESDF_YY |
   zyk_valid_reg_overlap(ys2, yd, y_get_lmul_pow()))
 
@@ -74,7 +74,7 @@ mapping yk_encdec_vaesdm : zyk_yaesdm_funct6 <-> bits(6) = {
 
 $[wavedrom "YAESDM.OP _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YAESDM(funct6, ys2, yd)
-  <-> yk_encdec_vaesdm(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00000 @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ yk_encdec_vaesdm(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00000 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kned_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4) & (funct6 == XYK_ZYK_YAESDM_YY |
   zyk_valid_reg_overlap(ys2, yd, y_get_lmul_pow()))
 
@@ -132,7 +132,7 @@ mapping yk_encdec_vaesef : zyk_yaesef_funct6 <-> bits(6) = {
 
 $[wavedrom "YAESEF.OP _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YAESEF(funct6, ys2, yd)
-  <-> yk_encdec_vaesef(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00011 @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ yk_encdec_vaesef(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00011 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kned_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4) & (funct6 == XYK_ZYK_YAESEF_YY |
   zyk_valid_reg_overlap(ys2, yd, y_get_lmul_pow()))
 
@@ -189,7 +189,7 @@ mapping yk_encdec_vaesem : zyk_yaesem_funct6 <-> bits(6) = {
 
 $[wavedrom "YAESEM.OP _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YAESEM(funct6, ys2, yd)
-  <-> yk_encdec_vaesem(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00010 @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ yk_encdec_vaesem(funct6) @ 0b1 @ encdec_yreg(ys2) @ 0b00010 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kned_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4) & (funct6 == XYK_ZYK_YAESEM_YY |
   zyk_valid_reg_overlap(ys2, yd, y_get_lmul_pow()))
 
@@ -242,7 +242,7 @@ union clause instruction = XYK_YAESKF1_YI : (yregidx, bits(5), yregidx)
 
 $[wavedrom "_ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YAESKF1_YI(ys2, rnd, yd)
-  <-> 0b1000101 @ encdec_yreg(ys2) @ rnd @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b1000101 @ encdec_yreg(ys2) @ rnd @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kned_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4)
 
 function clause execute XYK_YAESKF1_YI(ys2, rnd, yd) = {
@@ -296,7 +296,7 @@ union clause instruction = XYK_YAESKF2_YI : (yregidx, bits(5), yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YAESKF2_YI(ys2, rnd, yd)
-  <-> 0b101010 @ 0b1 @ encdec_yreg(ys2) @ rnd @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b101010 @ 0b1 @ encdec_yreg(ys2) @ rnd @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kned_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4)
 
 function clause execute XYK_YAESKF2_YI(ys2, rnd, yd) = {
@@ -351,7 +351,7 @@ union clause instruction = XYK_YAESZ_YS : (yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YAESZ_YS(ys2, yd)
-  <-> 0b101001 @ 0b1 @ encdec_yreg(ys2) @ 0b00111 @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b101001 @ 0b1 @ encdec_yreg(ys2) @ 0b00111 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kned_enabled() & y_get_sew() == 32 & zyk_check_encdec(128, 4) & zyk_valid_reg_overlap(ys2, yd, y_get_lmul_pow())
 
 function clause execute XYK_YAESZ_YS(ys2, yd) = {

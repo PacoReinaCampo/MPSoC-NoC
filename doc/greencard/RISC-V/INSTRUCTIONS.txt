@@ -159,15 +159,6 @@ instructions
 │       │   ├── pseudocode-hdl.md
 │       │   ├── pseudocode-pl.md
 │       │   └── pseudo-instruction.md
-│       ├── rv-m
-│       │   ├── class.md
-│       │   ├── description.md
-│       │   ├── fullname.md
-│       │   ├── instructions.md
-│       │   ├── opcode.md
-│       │   ├── pseudocode-hdl.md
-│       │   ├── pseudocode-pl.md
-│       │   └── pseudo-instruction.md
 │       ├── rv-s
 │       │   ├── class.md
 │       │   ├── description.md
@@ -177,7 +168,16 @@ instructions
 │       │   ├── pseudocode-hdl.md
 │       │   ├── pseudocode-pl.md
 │       │   └── pseudo-instruction.md
-│       └── rv-u
+│       ├── rv-u
+│       │   ├── class.md
+│       │   ├── description.md
+│       │   ├── fullname.md
+│       │   ├── instructions.md
+│       │   ├── opcode.md
+│       │   ├── pseudocode-hdl.md
+│       │   ├── pseudocode-pl.md
+│       │   └── pseudo-instruction.md
+│       └── rv-x
 │           ├── class.md
 │           ├── description.md
 │           ├── fullname.md

@@ -1,4 +1,6 @@
-// vcompress vd, vs2, vs1
+// ycompress_ym (match 0x5e00202b, mask 0xfe00707f)
+// ycompress.ym: ys2, ys1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require(P.any_vector_extensions());
 require(P.VU.vstart->read() == 0);
 require_align(insn.rd(), P.VU.vflmul);

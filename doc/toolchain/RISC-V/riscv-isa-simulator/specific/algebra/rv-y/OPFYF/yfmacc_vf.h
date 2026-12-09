@@ -1,4 +1,6 @@
-// vfmacc.vf vd, rs1, vs2, vm    # vd[i] = +(vs2[i] * x[rs1]) + vd[i]
+// yfmacc_yf (match 0xb000502b, mask 0xfc00707f)
+// yfmacc.yf: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 
 require_zvfbfa
 

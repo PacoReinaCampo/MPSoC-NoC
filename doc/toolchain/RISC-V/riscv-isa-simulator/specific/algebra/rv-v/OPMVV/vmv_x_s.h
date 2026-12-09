@@ -1,4 +1,3 @@
-// vmv_x_s: rd = vs2[0]
 require_vector(true);
 require(insn.v_vm() == 1);
 reg_t sew = P.VU.vsew;
@@ -24,4 +23,4 @@ default:
 
 WRITE_RD(sext_xlen(res));
 
-P.VU.vstart->write(0);
+VECTOR_END;

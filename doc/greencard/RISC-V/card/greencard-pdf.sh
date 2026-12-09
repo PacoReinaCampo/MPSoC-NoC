@@ -20,6 +20,6 @@ pandoc specific/Parallelism/rv-n/greencard.md -o specific/Parallelism/rv-n/green
 pandoc specific/Parallelism/rv-p/greencard.md -o specific/Parallelism/rv-p/greencard.pdf --pdf-engine=xelatex -V papersize=A3 -V geometry:margin=1cm
 pandoc specific/Parallelism/rv-t/greencard.md -o specific/Parallelism/rv-t/greencard.pdf --pdf-engine=xelatex -V papersize=A3 -V geometry:margin=1cm
 pandoc specific/Privilege/rv-h/greencard.md -o specific/Privilege/rv-h/greencard.pdf --pdf-engine=xelatex -V papersize=A3 -V geometry:margin=1cm
-pandoc specific/Privilege/rv-m/greencard.md -o specific/Privilege/rv-m/greencard.pdf --pdf-engine=xelatex -V papersize=A3 -V geometry:margin=1cm
+pandoc specific/Privilege/rv-x/greencard.md -o specific/Privilege/rv-x/greencard.pdf --pdf-engine=xelatex -V papersize=A3 -V geometry:margin=1cm
 pandoc specific/Privilege/rv-s/greencard.md -o specific/Privilege/rv-s/greencard.pdf --pdf-engine=xelatex -V papersize=A3 -V geometry:margin=1cm
 pandoc specific/Privilege/rv-u/greencard.md -o specific/Privilege/rv-u/greencard.pdf --pdf-engine=xelatex -V papersize=A3 -V geometry:margin=1cm

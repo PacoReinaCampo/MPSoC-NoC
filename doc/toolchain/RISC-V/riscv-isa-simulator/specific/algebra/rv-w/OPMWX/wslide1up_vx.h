@@ -1,4 +1,6 @@
-//vslide1up.vx vd, vs2, rs1
+// wslide1up_wx (match 0x3800600b, mask 0xfc00707f)
+// wslide1up.wx: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_CHECK_SLIDE(true);
 
 VI_LOOP_BASE

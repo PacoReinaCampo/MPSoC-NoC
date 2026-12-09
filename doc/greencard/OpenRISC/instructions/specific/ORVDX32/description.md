@@ -1,101 +1,97 @@
 ## INSTRUCTION DESCRIPTION
 
-| **Instruction Name**   | **Instruction Description**                                                                                                                                                                                                                                                                               |
-|:-----------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `lv.cust1`             | `This fake instruction only allocates instruction set space for custom instructions`                                                                                                                                                                                                                      |
-|                        | `Custom instructions are those that are not defined by the architecture but instead by the implementation itself`                                                                                                                                                                                         |
-| `lv.cust2`             | `This fake instruction only allocates instruction set space for custom instructions`                                                                                                                                                                                                                      |
-|                        | `Custom instructions are those that are not defined by the architecture but instead by the implementation itself`                                                                                                                                                                                         |
-| `lv.cust3`             | `This fake instruction only allocates instruction set space for custom instructions`                                                                                                                                                                                                                      |
-|                        | `Custom instructions are those that are not defined by the architecture but instead by the implementation itself`                                                                                                                                                                                         |
-| `lv.cust4`             | `This fake instruction only allocates instruction set space for custom instructions`                                                                                                                                                                                                                      |
-|                        | `Custom instructions are those that are not defined by the architecture but instead by the implementation itself`                                                                                                                                                                                         |
-| `lv.madds.h rD,rA,rB`  | `The signed half-word elements of general-purpose register rA are multiplied by the signed half-word elements of general-purpose register rB to form intermediate results`                                                                                                                                |
-|                        | `They are then added to the signed half-word VMAC elements to form the final results that are placed again in the VMAC registers`                                                                                                                                                                         |
-|                        | `The intermediate result is placed into general-purpose register rD`                                                                                                                                                                                                                                      |
-|                        | `If any of the final results exceeds the min/max value, it is saturated`                                                                                                                                                                                                                                  |
-| `lv.max.b rD,rA,rB`    | `The byte elements of general-purpose register rA are compared to the byte elements of general-purpose register rB, and the larger elements are selected to form the result elements`                                                                                                                     |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.max.h rD,rA,rB`    | `The half-word elements of general-purpose register rA are compared to the half-word elements of general-purpose register rB, and the larger elements are selected to form the result elements`                                                                                                           |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.merge.b rD,rA,rB`  | `The byte elements of the lower half of the general-purpose register rA are combined with the byte elements of the lower half of general-purpose register rB in such a way that the lowest element is from rB, the second element from rA, the third again from rB etc`                                   |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.merge.h rD,rA,rB`  | `The half-word elements of the lower half of the general-purpose register rA are combined with the half-word elements of the lower half of general-purpose register rB in such a way that the lowest element is from rB, the second element from rA, the third again from rB etc`                         |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.min.b rD,rA,rB`    | `The byte elements of general-purpose register rA are compared to the byte elements of general-purpose register rB, and the smaller elements are selected to form the result elements`                                                                                                                    |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.min.h rD,rA,rB`    | `The half-word elements of general-purpose register rA are compared to the half-word elements of general-purpose register rB, and the smaller elements are selected to form the result elements`                                                                                                          |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.msubs.h rD,rA,rB`  | `The signed half-word elements of general-purpose register rA are multiplied by the signed half-word elements of general-purpose register rB to form intermediate results`                                                                                                                                |
-|                        | `They are then subtracted from the signed half-word VMAC elements to form the final results that are placed again in the VMAC registers`                                                                                                                                                                  |
-|                        | `The intermediate result is placed into general-purpose register rD`                                                                                                                                                                                                                                      |
-|                        | `If any of the final results exceeds the min/max value, it is saturated`                                                                                                                                                                                                                                  |
-| `lv.muls.h rD,rA,rB`   | `The signed half-word elements of general-purpose register rA are multiplied by the signed half-word elements of general-purpose register rB to form the results`                                                                                                                                         |
-|                        | `The result is placed into general-purpose register rD`                                                                                                                                                                                                                                                   |
-|                        | `If any of the final results exceeds the min/max value, it is saturated`                                                                                                                                                                                                                                  |
-| `lv.nand rD,rA,rB`     | `The contents of general-purpose register rA are combined with the contents of general-purpose register rB in a bit-wise logical NAND operation`                                                                                                                                                          |
-|                        | `The result is placed into general-purpose register rD`                                                                                                                                                                                                                                                   |
-| `lv.nor rD,rA,rB`      | `The contents of general-purpose register rA are combined with the contents of general-purpose register rB in a bit-wise logical NOR operation`                                                                                                                                                           |
-|                        | `The result is placed into general-purpose register rD`                                                                                                                                                                                                                                                   |
-| `lv.or rD,rA,rB`       | `The contents of general-purpose register rA are combined with the contents of general-purpose register rB in a bit-wise logical OR operation`                                                                                                                                                            |
-|                        | `The result is placed into general-purpose register rD`                                                                                                                                                                                                                                                   |
-| `lv.pack.b rD,rA,rB`   | `The lower half of the byte elements of the general-purpose register rA are truncated and combined with the lower half of the byte truncated elements of the general-purpose register rB in such a way that the lowest elements are from rB, and the highest elements from rA`                            |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.pack.h rD,rA,rB`   | `The lower half of the half-word elements of the general-purpose register rA are truncated and combined with the lower half of the half-word truncated elements of the general-purpose register rB in such a way that the lowest elements are from rB, and the highest elements from rA`                  |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.packs.b rD,rA,rB`  | `The lower half of the signed byte elements of the general-purpose register rA are truncated and combined with the lower half of the signed byte truncated elements of the general-purpose register rB in such a way that the lowest elements are from rB, and the highest elements from rA`              |
-|                        | `If any truncated element exceeds a signed 4-bit value, it is saturated`                                                                                                                                                                                                                                  |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.packs.h rD,rA,rB`  | `The lower half of the signed halfword elements of the general-purpose register rA are truncated and combined with the lower half of the signed half-word truncated elements of the general-purpose register rB in such a way that the lowest elements are from rB, and the highest elements from rA`     |
-|                        | `If any truncated element exceeds a signed 8-bit value, it is saturated`                                                                                                                                                                                                                                  |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.packus.b rD,rA,rB` | `The lower half of the unsigned byte elements of the general-purpose register rA are truncated and combined with the lower half of the unsigned byte truncated elements of the general-purpose register rB in such a way that the lowest elements are from rB, and the highest elements from rA`          |
-|                        | `If any truncated element exceeds an unsigned 4-bit value, it is saturated`                                                                                                                                                                                                                               |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.packus.h rD,rA,rB` | `The lower half of the unsigned halfword elements of the general-purpose register rA are truncated and combined with the lower half of the unsigned half-word truncated elements of the general-purpose register rB in such a way that the lowest elements are from rB, and the highest elements from rA` |
-|                        | `If any truncated element exceeds an unsigned 8-bit value, it is saturated`                                                                                                                                                                                                                               |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.perm.n rD,rA,rB`   | `The 4-bit elements of general-purpose register rA are permuted according to the corresponding 4-bit values in general-purpose register rB`                                                                                                                                                               |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.rl.b rD,rA,rB`     | `The contents of byte elements of general-purpose register rA are rotated left by the number of bits specified in the lower 3 bits in each byte element of general-purpose register rB`                                                                                                                   |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.rl.h rD,rA,rB`     | `The contents of half-word elements of general-purpose register rA are rotated left by the number of bits specified in the lower 4 bits in each half-word element of general-purpose register rB`                                                                                                         |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.sll rD,rA,rB`      | `The contents of general-purpose register rA are shifted left by the number of bits specified in the lower 4 bits in each byte element of general-purpose register rB, inserting zeros into the low-order bits of rD`                                                                                     |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.sll.b rD,rA,rB`    | `The contents of byte elements of general-purpose register rA are shifted left by the number of bits specified in the lower 3 bits in each byte element of general-purpose register rB, inserting zeros into the low-order bits`                                                                          |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.sll.h rD,rA,rB`    | `The contents of half-word elements of general-purpose register rA are shifted left by the number of bits specified in the lower 4 bits in each half-word element of general-purpose register rB, inserting zeros into the low-order bits`                                                                |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.sra.b rD,rA,rB`    | `The contents of byte elements of general-purpose register rA are shifted right by the number of bits specified in the lower 3 bits in each byte element of general-purpose register rB, inserting the most significant bit of each element into the high-order bits`                                     |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.sra.h rD,rA,rB`    | `The contents of half-word elements of general-purpose register rA are shifted right by the number of bits specified in the lower 4 bits in each half-word element of general-purpose register rB, inserting the most significant bit of each element into the high-order bits`                           |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.srl rD,rA,rB`      | `The contents of general-purpose register rA are shifted right by the number of bits specified in the lower 4 bits in each byte element of general-purpose register rB, inserting zeros into the high-order bits of rD`                                                                                   |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.srl.b rD,rA,rB`    | `The contents of byte elements of general-purpose register rA are shifted right by the number of bits specified in the lower 3 bits in each byte element of general-purpose register rB, inserting zeros into the high-order bits`                                                                        |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.srl.h rD,rA,rB`    | `The contents of half-word elements of general-purpose register rA are shifted right by the number of bits specified in the lower 4 bits in each half-word element of general-purpose register rB, inserting zeros into the high-order bits`                                                              |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.sub.b rD,rA,rB`    | `The byte elements of general-purpose register rB are subtracted from the byte elements of general-purpose register rA to form the result elements`                                                                                                                                                       |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.sub.h rD,rA,rB`    | `The half-word elements of general-purpose register rB are subtracted from the half-word elements of general-purpose register rA to form the result elements`                                                                                                                                             |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.subs.b rD,rA,rB`   | `The byte elements of general-purpose register rB are subtracted from the byte elements of general-purpose register rA to form the result elements`                                                                                                                                                       |
-|                        | `If the result exceeds the min/max value for the destination data type, it is saturated to the min/max value and placed into general-purpose register rD`                                                                                                                                                 |
-| `lv.subs.h rD,rA,rB`   | `The half-word elements of general-purpose register rB are subtracted from the half-word elements of general-purpose register rA to form the result elements`                                                                                                                                             |
-|                        | `If the result exceeds the min/max value for the destination data type, it is saturated to the min/max value and placed into general-purpose register rD`                                                                                                                                                 |
-| `lv.subu.b rD,rA,rB`   | `The unsigned byte elements of general-purpose register rB are subtracted from the unsigned byte elements of general-purpose register rA to form the result elements`                                                                                                                                     |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.subu.h rD,rA,rB`   | `The unsigned half-word elements of general-purpose register rB are subtracted from the unsigned half-word elements of general-purpose register rA to form the result elements`                                                                                                                           |
-|                        | `The result elements are placed into general-purpose register rD`                                                                                                                                                                                                                                         |
-| `lv.subus.b rD,rA,rB`  | `The unsigned byte elements of general-purpose register rB are subtracted from the unsigned byte elements of general-purpose register rA to form the result elements`                                                                                                                                     |
-|                        | `If the result exceeds the min/max value for the destination data type, it is saturated to the min/max value and placed into general-purpose register rD`                                                                                                                                                 |
-| `lv.subus.h rD,rA,rB`  | `The unsigned half-word elements of general-purpose register rB are subtracted from the unsigned half-word elements of general-purpose register rA to form the result elements`                                                                                                                           |
-|                        | `If the result exceeds the min/max value for the destination data type, it is saturated to the min/max value and placed into general-purpose register rD`                                                                                                                                                 |
-| `lv.unpack.b rD,rA,rB` | `The lower half of the 4-bit elements in general-purpose register rA are sign-extended and placed into general-purpose register rD`                                                                                                                                                                       |
-| `lv.unpack.h rD,rA,rB` | `The lower half of the 8-bit elements in general-purpose register rA are sign-extended and placed into general-purpose register rD`                                                                                                                                                                       |
-| `lv.xor rD,rA,rB`      | `The contents of general-purpose register rA are combined with the contents of general-purpose register rB in a bit-wise logical XOR operation`                                                                                                                                                           |
-|                        | `The result is placed into general-purpose register rD`                                                                                                                                                                                                                                                   |
+| **Instruction Name**   | **Instruction Description**               |
+|:-----------------------|:------------------------------------------|
+| `lv.cust1`             | `Reserved for Custom Vector Instructions` |
+| `lv.cust2`             | `Reserved for Custom Vector Instructions` |
+| `lv.cust3`             | `Reserved for Custom Vector Instructions` |
+| `lv.cust4`             | `Reserved for Custom Vector Instructions` |
+| `lv.all_eq.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_eq.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_ge.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_ge.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_gt.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_gt.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_le.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_le.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_lt.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_lt.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_ne.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.all_ne.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_eq.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_eq.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_ge.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_ge.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_gt.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_gt.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_le.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_le.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_lt.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_lt.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_ne.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.any_ne.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.add.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.add.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.adds.b rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.adds.h rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.addu.b rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.addu.h rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.addus.b rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.addus.h rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.and rD,rA,rB`      | `Operation documented for ORVDX64`        |
+| `lv.avg.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.avg.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.cmp_eq.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_eq.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_ge.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_ge.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_gt.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_gt.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_le.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_le.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_lt.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_lt.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_ne.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.cmp_ne.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.madds.h rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.max.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.max.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.merge.b rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.merge.h rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.min.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.min.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.msubs.h rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.muls.h rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.nand rD,rA,rB`     | `Operation documented for ORVDX64`        |
+| `lv.nor rD,rA,rB`      | `Operation documented for ORVDX64`        |
+| `lv.or rD,rA,rB`       | `Operation documented for ORVDX64`        |
+| `lv.pack.b rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.pack.h rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.packs.b rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.packs.h rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.packus.b rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.packus.h rD,rA,rB` | `Operation documented for ORVDX64`        |
+| `lv.perm.n rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.rl.b rD,rA,rB`     | `Operation documented for ORVDX64`        |
+| `lv.rl.h rD,rA,rB`     | `Operation documented for ORVDX64`        |
+| `lv.sll.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.sll.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.sll rD,rA,rB`      | `Operation documented for ORVDX64`        |
+| `lv.srl.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.srl.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.sra.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.sra.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.srl rD,rA,rB`      | `Operation documented for ORVDX64`        |
+| `lv.sub.b rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.sub.h rD,rA,rB`    | `Operation documented for ORVDX64`        |
+| `lv.subs.b rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.subs.h rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.subu.b rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.subu.h rD,rA,rB`   | `Operation documented for ORVDX64`        |
+| `lv.subus.b rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.subus.h rD,rA,rB`  | `Operation documented for ORVDX64`        |
+| `lv.unpack.b rD,rA`    | `Operation documented for ORVDX64`        |
+| `lv.unpack.h rD,rA`    | `Operation documented for ORVDX64`        |
+| `lv.xor rD,rA,rB`      | `Operation documented for ORVDX64`        |
 
-:OpenRISC - "OpenRISC Vector Extension Instruction Set"
+: OpenRISC 32-Bit - Vector Instruction Descriptions

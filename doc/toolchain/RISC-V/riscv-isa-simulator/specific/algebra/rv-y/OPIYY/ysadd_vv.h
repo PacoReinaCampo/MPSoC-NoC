@@ -1,4 +1,6 @@
-// vsadd.vv vd, vs2, vs1
+// ysadd_yy (match 0x8400002b, mask 0xfc00707f)
+// ysadd.yy: ym, ys2, ys1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_CHECK_SSS(true);
 VI_LOOP_BASE
 bool sat = false;

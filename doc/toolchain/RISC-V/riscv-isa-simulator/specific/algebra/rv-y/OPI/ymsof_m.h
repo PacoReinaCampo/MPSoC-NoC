@@ -1,4 +1,6 @@
-// vmsof.m rd, vs2, vm
+// ymsof_m (match 0x5001202b, mask 0xfc0ff07f)
+// ymsof.m: ym, ys2, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 require(P.VU.vstart->read() == 0);

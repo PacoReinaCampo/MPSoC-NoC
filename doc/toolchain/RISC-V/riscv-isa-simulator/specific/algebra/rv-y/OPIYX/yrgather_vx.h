@@ -1,4 +1,6 @@
-// vrgather.vx vd, vs2, rs1, vm # vd[i] = (rs1 >= VLMAX) ? 0 : vs2[rs1];
+// yrgather_yx (match 0x3000402b, mask 0xfc00707f)
+// yrgather.yx: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require_align(insn.rd(), P.VU.vflmul);
 require_align(insn.rs2(), P.VU.vflmul);
 require(insn.rd() != insn.rs2());

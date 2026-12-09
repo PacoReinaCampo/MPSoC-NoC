@@ -1,3 +1,6 @@
+// wfslide1down_wf (match 0x3c00500b, mask 0xfc00707f)
+// wfslide1down.wf: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 //vfslide1down.vf vd, vs2, rs1
 VI_CHECK_SLIDE(false);
 
@@ -23,7 +26,7 @@ if (i != vl - 1) {
 } else {
   switch (P.VU.vsew) {
     case e16:
-      P.VU.elt<float16_t>(rd_num, vl - 1, true) = P.VU.altfmt ? FRS1_BF : FRS1_H;
+      P.VU.elt<float16_t>(rd_num, vl - 1, true) = P.VU.altfmt ? f16(FRS1_BF) : FRS1_H;
       break;
     case e32:
       P.VU.elt<float32_t>(rd_num, vl - 1, true) = FRS1_F;

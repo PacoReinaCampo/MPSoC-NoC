@@ -1,0 +1,41 @@
+require_either_extension(EXT_ZFH, EXT_ZVFH);
+require_extension(EXT_ZFA);
+require_fp;
+{
+
+  static constexpr uint16_t bits[32] = {
+    0xbc00,
+    0x0400,
+    0x0100,
+    0x0200,
+    0x1c00,
+    0x2000,
+    0x2c00,
+    0x3000,
+    0x3400,
+    0x3500,
+    0x3600,
+    0x3700,
+    0x3800,
+    0x3900,
+    0x3a00,
+    0x3b00,
+    0x3c00,
+    0x3d00,
+    0x3e00,
+    0x3f00,
+    0x4000,
+    0x4100,
+    0x4200,
+    0x4400,
+    0x4800,
+    0x4c00,
+    0x5800,
+    0x5c00,
+    0x7800,
+    0x7c00,
+    0x7c00,
+    defaultNaNF16UI
+  };
+  WRITE_FRD_H(f16(bits[insn.rs1()]));
+}

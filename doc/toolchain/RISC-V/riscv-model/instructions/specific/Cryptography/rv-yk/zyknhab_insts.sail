@@ -13,7 +13,7 @@ union clause instruction = XYK_YSHA2MS_YY : (yregidx, yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_YSHA2MS_YY(ys2, ys1, yd)
-  <-> 0b101101 @ 0b1 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ 0b101101 @ 0b1 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & ((xy_crypto_knha_enabled() & y_get_sew() == 32) | (xy_crypto_knhb_enabled() & (y_get_sew() == 32 | y_get_sew() == 64))) & zyknhab_check_encdec(ys2, ys1, yd)
 
 mapping clause assembly = XYK_YSHA2MS_YY(ys2, ys1, yd)
@@ -82,7 +82,7 @@ mapping yk_encdec_vsha2 : zyk_ysha2_funct6 <-> bits(6) = {
 
 $[wavedrom "YSHA2C.OP _ _ _ OPMYY _ CUSTOM-3"]
 mapping clause encdec = XYK_ZYKSHA2TYPE(funct6, ys2, ys1, yd)
-  <-> yk_encdec_vsha2(funct6) @ 0b1 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1111011
+  <-> 0x0000 @ yk_encdec_vsha2(funct6) @ 0b1 @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & ((xy_crypto_knha_enabled() & y_get_sew() == 32) | (xy_crypto_knhb_enabled() & (y_get_sew() == 32 | y_get_sew() == 64))) & zyknhab_check_encdec(ys2, ys1, yd)
 
 mapping yk_sha2_mnemonic : zyk_ysha2_funct6 <-> string = {

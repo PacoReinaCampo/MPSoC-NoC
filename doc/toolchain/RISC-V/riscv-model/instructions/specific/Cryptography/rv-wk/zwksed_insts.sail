@@ -12,7 +12,7 @@ union clause instruction = XWK_WSM4K_WI : (wregidx, bits(5), wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WSM4K_WI(ws2, uimm, wd)
-  <-> 0b100001 @ 0b1 @ encdec_wreg(ws2) @ uimm @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b100001 @ 0b1 @ encdec_wreg(ws2) @ uimm @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_ksed_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4)
 
 function clause execute XWK_WSM4K_WI(ws2, uimm, wd) = {
@@ -70,12 +70,12 @@ union clause instruction = XWK_ZWKSM4RTYPE : (zwk_wsm4r_funct6, wregidx, wregidx
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_ZWKSM4RTYPE(XWK_ZWK_WSM4R_WW, ws2, wd)
-  <-> 0b101000 @ 0b1 @ encdec_wreg(ws2) @ 0b10000 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b101000 @ 0b1 @ encdec_wreg(ws2) @ 0b10000 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_ksed_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_ZWKSM4RTYPE(XWK_ZWK_WSM4R_WS, ws2, wd)
-  <-> 0b101001 @ 0b1 @ encdec_wreg(ws2) @ 0b10000 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b101001 @ 0b1 @ encdec_wreg(ws2) @ 0b10000 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_ksed_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4) & zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow())
 
 function clause execute XWK_ZWKSM4RTYPE(funct6, ws2, wd) = {

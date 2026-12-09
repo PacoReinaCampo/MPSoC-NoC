@@ -1,4 +1,3 @@
-// vmpopc rd, vs2, vm
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 reg_t vl = P.VU.vl->read();
@@ -21,7 +20,7 @@ for (reg_t i = 0; i < vl; ++i) {
     }
   }
 
-  // Bypass masked-off elements
+
   if ((insn.v_vm() == 0) && !do_mask)
     continue;
 
@@ -45,3 +44,4 @@ for (reg_t i = 0; i < vl; ++i) {
   }
 }
 
+VECTOR_END;

@@ -12,7 +12,7 @@ union clause instruction = XWK_WSM3ME_WW : (wregidx, wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WSM3ME_WW(ws2, ws1, wd)
-  <-> 0b100000 @ 0b1 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b100000 @ 0b1 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b0011111
    when valid_wtype() & xw_crypto_ksh_enabled() & w_get_sew() == 32 & zwk_check_encdec(256, 8) & zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow())
 
 function clause execute XWK_WSM3ME_WW(ws2, ws1, wd) = {
@@ -62,7 +62,7 @@ union clause instruction = XWK_WSM3C_WI : (wregidx, bits(5), wregidx)
 
 $[wavedrom "_ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WSM3C_WI(ws2, uimm, wd)
-  <-> 0b1010111 @ encdec_wreg(ws2) @ uimm @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b1010111 @ encdec_wreg(ws2) @ uimm @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_ksh_enabled() & w_get_sew() == 32 & zwk_check_encdec(256, 8) & zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow())
 
 function clause execute XWK_WSM3C_WI(ws2, uimm, wd) = {

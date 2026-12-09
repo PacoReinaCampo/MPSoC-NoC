@@ -13,7 +13,7 @@ union clause instruction = XWK_WSHA2MS_WW : (wregidx, wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WSHA2MS_WW(ws2, ws1, wd)
-  <-> 0b101101 @ 0b1 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b101101 @ 0b1 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & ((xw_crypto_knha_enabled() & w_get_sew() == 32) | (xw_crypto_knhb_enabled() & (w_get_sew() == 32 | w_get_sew() == 64))) & zwknhab_check_encdec(ws2, ws1, wd)
 
 mapping clause assembly = XWK_WSHA2MS_WW(ws2, ws1, wd)
@@ -82,7 +82,7 @@ mapping wk_encdec_vsha2 : zwk_wsha2_funct6 <-> bits(6) = {
 
 $[wavedrom "WSHA2C.OP _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_ZWKSHA2TYPE(funct6, ws2, ws1, wd)
-  <-> wk_encdec_vsha2(funct6) @ 0b1 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ wk_encdec_vsha2(funct6) @ 0b1 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & ((xw_crypto_knha_enabled() & w_get_sew() == 32) | (xw_crypto_knhb_enabled() & (w_get_sew() == 32 | w_get_sew() == 64))) & zwknhab_check_encdec(ws2, ws1, wd)
 
 mapping wk_sha2_mnemonic : zwk_wsha2_funct6 <-> string = {

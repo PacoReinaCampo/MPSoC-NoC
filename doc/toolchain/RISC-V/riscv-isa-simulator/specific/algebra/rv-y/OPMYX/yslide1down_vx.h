@@ -1,4 +1,6 @@
-//vslide1down.vx vd, vs2, rs1
+// yslide1down_yx (match 0x3c00602b, mask 0xfc00707f)
+// yslide1down.yx: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_CHECK_SLIDE(false);
 
 VI_LOOP_BASE

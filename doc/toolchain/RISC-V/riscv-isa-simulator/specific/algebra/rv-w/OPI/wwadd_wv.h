@@ -1,4 +1,6 @@
-// vwadd.wv vd, vs2, vs1
+// wwadd_wide_ww (match 0xd400200b, mask 0xfc00707f)
+// wwadd.wide.ww: wm, ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_CHECK_DDS(true);
 VI_VV_LOOP_WIDEN
 ({

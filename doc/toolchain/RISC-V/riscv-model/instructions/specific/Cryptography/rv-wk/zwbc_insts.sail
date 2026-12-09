@@ -5,7 +5,7 @@ function clause currentlyEnabled(Ext_Zwbc) = hartSupports(Ext_Zwbc) & currentlyE
 
 union clause instruction = W_CLMUL_WW : (bits(1), wregidx, wregidx, wregidx)
 mapping clause encdec = W_CLMUL_WW(mask_bit, src2, ws1, dst)
- <-> 0b001100 @ mask_bit @ w_encdec_wreg(src2) @ w_encdec_wreg(ws1) @ 0b010 @ w_encdec_wreg(dst) @ 0b0001011
+ <-> 0x0000 @ 0b001100 @ mask_bit @ w_encdec_wreg(src2) @ w_encdec_wreg(ws1) @ 0b010 @ w_encdec_wreg(dst) @ 0b0011111
  when currentlyEnabled(Ext_Zwbc) & w_get_sew() == 64
 mapping clause assembly = W_CLMUL_WW(mask_bit, src2, ws1, dst)
  <-> "wclmul.ww" ^ spc() ^ w_wreg_name(dst) ^ sep() ^ w_wreg_name(src2) ^ sep() ^ w_wreg_name(ws1) ^ w_maybe_wmask(mask_bit)
@@ -43,7 +43,7 @@ function clause execute(W_CLMUL_WW(mask_bit, src2, ws1, dst)) = {
 
 union clause instruction = W_CLMUL_WX : (bits(1), wregidx, regidx, wregidx)
 mapping clause encdec = W_CLMUL_WX(mask_bit, src2, rs1, dst)
- <-> 0b001100 @ mask_bit @ w_encdec_wreg(src2) @ encdec_reg(rs1) @ 0b110 @ w_encdec_wreg(dst) @ 0b0001011
+ <-> 0x0000 @ 0b001100 @ mask_bit @ w_encdec_wreg(src2) @ encdec_reg(rs1) @ 0b110 @ w_encdec_wreg(dst) @ 0b0011111
  when currentlyEnabled(Ext_Zwbc) & w_get_sew() == 64
 mapping clause assembly = W_CLMUL_WX(mask_bit, src2, rs1, dst)
  <-> "wclmul.wx" ^ spc() ^ w_wreg_name(dst) ^ sep() ^ w_wreg_name(src2) ^ sep() ^ reg_name(rs1) ^ w_maybe_wmask(mask_bit)
@@ -79,7 +79,7 @@ function clause execute(W_CLMUL_WX(mask_bit, src2, rs1, dst)) = {
 
 union clause instruction = W_CLMULH_WW : (bits(1), wregidx, wregidx, wregidx)
 mapping clause encdec = W_CLMULH_WW(mask_bit, src2, ws1, dst)
- <-> 0b001101 @ mask_bit @ w_encdec_wreg(src2) @ w_encdec_wreg(ws1) @ 0b010 @ w_encdec_wreg(dst) @ 0b0001011
+ <-> 0x0000 @ 0b001101 @ mask_bit @ w_encdec_wreg(src2) @ w_encdec_wreg(ws1) @ 0b010 @ w_encdec_wreg(dst) @ 0b0011111
  when currentlyEnabled(Ext_Zwbc) & w_get_sew() == 64
 mapping clause assembly = W_CLMULH_WW(mask_bit, src2, ws1, dst)
  <-> "wclmulh.ww" ^ spc() ^ w_wreg_name(dst) ^ sep() ^ w_wreg_name(src2) ^ sep() ^ w_wreg_name(ws1) ^ w_maybe_wmask(mask_bit)
@@ -117,7 +117,7 @@ function clause execute(W_CLMULH_WW(mask_bit, src2, ws1, dst)) = {
 
 union clause instruction = W_CLMULH_WX : (bits(1), wregidx, regidx, wregidx)
 mapping clause encdec = W_CLMULH_WX(mask_bit, src2, rs1, dst)
- <-> 0b001101 @ mask_bit @ w_encdec_wreg(src2) @ encdec_reg(rs1) @ 0b110 @ w_encdec_wreg(dst) @ 0b0001011
+ <-> 0x0000 @ 0b001101 @ mask_bit @ w_encdec_wreg(src2) @ encdec_reg(rs1) @ 0b110 @ w_encdec_wreg(dst) @ 0b0011111
  when currentlyEnabled(Ext_Zwbc) & w_get_sew() == 64
 mapping clause assembly = W_CLMULH_WX(mask_bit, src2, rs1, dst)
  <-> "wclmulh.wx" ^ spc() ^ w_wreg_name(dst) ^ sep() ^ w_wreg_name(src2) ^ sep() ^ reg_name(rs1) ^ w_maybe_wmask(mask_bit)

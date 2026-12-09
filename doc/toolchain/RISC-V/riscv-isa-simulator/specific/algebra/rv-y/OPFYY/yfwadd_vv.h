@@ -1,4 +1,6 @@
-// vfwadd.vv vd, vs2, vs1
+// yfwadd_yy (match 0xc000102b, mask 0xfc00707f)
+// yfwadd.yy: ym, ys2, ys1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 
 require_zvfbfa
 

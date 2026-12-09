@@ -1,8 +1,11 @@
+// yfncvt_rod_f_f_wide (match 0x480a902b, mask 0xfc0ff07f)
+// yfncvt.rod.f.f.wide: ym, ys2, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 // vfncvt.rod.f.f.w vd, vs2, vm
 VI_VFP_NCVT_FP_TO_FP(
   {                                                              // BODY32
     softfloat_roundingMode = softfloat_round_odd;
-    vd = P.VU.altfmt ? f32_to_bf16(vs2) : f32_to_f16(vs2);
+    vd = P.VU.altfmt ? f16(f32_to_bf16(vs2)) : f32_to_f16(vs2);
   },
   {                                                              // BODY64
     softfloat_roundingMode = softfloat_round_odd;

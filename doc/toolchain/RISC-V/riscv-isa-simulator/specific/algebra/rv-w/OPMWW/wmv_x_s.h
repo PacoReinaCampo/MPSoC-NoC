@@ -1,4 +1,6 @@
-// vmv_x_s: rd = vs2[0]
+// wmv_x_s (match 0x4200200b, mask 0xfe0ff07f)
+// wmv.x.s: ws2, rd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require_vector(true);
 require(insn.v_vm() == 1);
 reg_t sew = P.VU.vsew;

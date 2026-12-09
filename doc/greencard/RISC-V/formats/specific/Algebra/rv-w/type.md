@@ -632,91 +632,91 @@
 
 :RVW - Specific Extension for Matrix Operations
 
-| **Extension**      | **Name**                  | **Variable-Fields**             | **Encoding**                       | **Match**    | **Mask**     | **Type**   |
-|:-------------------|:--------------------------|:--------------------------------|:-----------------------------------|:-------------|:-------------|:-----------|
-| `rv_zwabd`         | `wabdu_ww`                | `wm, ws2, ws1, wd`              | `010110-----------010-----0001011` | `0x5800200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwabd`         | `wabdu_wx`                | `wm, ws2, rs1, wd`              | `010110-----------110-----0001011` | `0x5800600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwabd`         | `wabd_ww`                 | `wm, ws2, ws1, wd`              | `010101-----------010-----0001011` | `0x5400200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwabd`         | `wabd_wx`                 | `wm, ws2, rs1, wd`              | `010101-----------110-----0001011` | `0x5400600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwabd`         | `wwabdau_ww`              | `wm, ws2, ws1, wd`              | `111110-----------000-----0001011` | `0xf800000b` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwabd`         | `wwabdau_wx`              | `wm, ws2, rs1, wd`              | `111110-----------100-----0001011` | `0xf800400b` | `0xfc00707f` | `OPIWX`    |
-| `rv_zwabd`         | `wwabda_ww`               | `wm, ws2, ws1, wd`              | `111101-----------000-----0001011` | `0xf400000b` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwabd`         | `wwabda_wx`               | `wm, ws2, rs1, wd`              | `111101-----------100-----0001011` | `0xf400400b` | `0xfc00707f` | `OPIWX`    |
-| `rv_zwbb`          | `wandn_ww`                | `wm, ws2, ws1, wd`              | `000001-----------000-----0001011` | `0x0400000b` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwbb`          | `wandn_wx`                | `wm, ws2, rs1, wd`              | `000001-----------100-----0001011` | `0x0400400b` | `0xfc00707f` | `OPIWX`    |
-| `rv_zwbb`          | `wbrev8_w`                | `wm, ws2, wd`                   | `010010------01000010-----0001011` | `0x4804200b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwbb`          | `wbrev_w`                 | `wm, ws2, wd`                   | `010010------01010010-----0001011` | `0x4805200b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwbb`          | `wclz_w`                  | `wm, ws2, wd`                   | `010010------01100010-----0001011` | `0x4806200b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwbb`          | `wcpop_w`                 | `wm, ws2, wd`                   | `010010------01110010-----0001011` | `0x4807200b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwbb`          | `wctz_w`                  | `wm, ws2, wd`                   | `010010------01101010-----0001011` | `0x4806a00b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwbb`          | `wrev8_w`                 | `wm, ws2, wd`                   | `010010------01001010-----0001011` | `0x4804a00b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwbb`          | `wrol_ww`                 | `wm, ws2, ws1, wd`              | `010101-----------000-----0001011` | `0x5400000b` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwbb`          | `wrol_wx`                 | `wm, ws2, rs1, wd`              | `010101-----------100-----0001011` | `0x5400400b` | `0xfc00707f` | `OPIWX`    |
-| `rv_zwbb`          | `wror_wi`                 | `zimm6hi, wm, ws2, zimm6lo, wd` | `01010------------011-----0001011` | `0x5000300b` | `0xf800707f` | `OPIWI`    |
-| `rv_zwbb`          | `wror_ww`                 | `wm, ws2, ws1, wd`              | `010100-----------000-----0001011` | `0x5000000b` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwbb`          | `wror_wx`                 | `wm, ws2, rs1, wd`              | `010100-----------100-----0001011` | `0x5000400b` | `0xfc00707f` | `OPIWX`    |
-| `rv_zwbb`          | `wwsll_wi`                | `wm, ws2, zimm5, wd`            | `110101-----------011-----0001011` | `0xd400300b` | `0xfc00707f` | `OPIWI`    |
-| `rv_zwbb`          | `wwsll_ww`                | `wm, ws2, ws1, wd`              | `110101-----------000-----0001011` | `0xd400000b` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwbb`          | `wwsll_wx`                | `wm, ws2, rs1, wd`              | `110101-----------100-----0001011` | `0xd400400b` | `0xfc00707f` | `OPIWX`    |
-| `rv_zwbc`          | `wclmulh_ww`              | `wm, ws2, ws1, wd`              | `001101-----------010-----0001011` | `0x3400200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwbc`          | `wclmulh_wx`              | `wm, ws2, rs1, wd`              | `001101-----------110-----0001011` | `0x3400600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwbc`          | `wclmul_ww`               | `wm, ws2, ws1, wd`              | `001100-----------010-----0001011` | `0x3000200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwbc`          | `wclmul_wx`               | `wm, ws2, rs1, wd`              | `001100-----------110-----0001011` | `0x3000600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwdot4a`       | `wdot4asu_ww`             | `wm, ws2, ws1, wd`              | `101010-----------010-----0001011` | `0xa800200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwdot4a`       | `wdot4asu_wx`             | `wm, ws2, rs1, wd`              | `101010-----------110-----0001011` | `0xa800600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwdot4a`       | `wdot4aus_wx`             | `wm, ws2, rs1, wd`              | `101110-----------110-----0001011` | `0xb800600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwdot4a`       | `wdot4au_ww`              | `wm, ws2, ws1, wd`              | `101000-----------010-----0001011` | `0xa000200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwdot4a`       | `wdot4au_wx`              | `wm, ws2, rs1, wd`              | `101000-----------110-----0001011` | `0xa000600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwdot4a`       | `wdot4a_ww`               | `wm, ws2, ws1, wd`              | `101100-----------010-----0001011` | `0xb000200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwdot4a`       | `wdot4a_wx`               | `wm, ws2, rs1, wd`              | `101100-----------110-----0001011` | `0xb000600b` | `0xfc00707f` | `OPMWX`    |
-| `rv_zwfbdota32f`   | `wfbdota_ww`              | `wm, ws2x8, ci, ws1, wd`        | `101011-----------001-----1011111` | `0xac00105f` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwfbfmin`      | `wfncvtbf16_f_f_wide`     | `wm, ws2, wd`                   | `010010------11101001-----0001011` | `0x480e900b` | `0xfc0ff07f` | `OPFWW`    |
-| `rv_zwfbfmin`      | `wfwcvtbf16_f_f_w`        | `wm, ws2, wd`                   | `010010------01101001-----0001011` | `0x4806900b` | `0xfc0ff07f` | `OPFWW`    |
-| `rv_zwfbfwma`      | `wfwmaccbf16_wf`          | `wm, ws2, rs1, wd`              | `111011-----------101-----0001011` | `0xec00500b` | `0xfc00707f` | `OPFWF`    |
-| `rv_zwfbfwma`      | `wfwmaccbf16_ww`          | `wm, ws2, ws1, wd`              | `111011-----------001-----0001011` | `0xec00100b` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwfofp4min`    | `wfext_wf2`               | `wm, ws2, wd`                   | `010010------10110010-----0001011` | `0x480b200b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwfofp8min`    | `wfncvtbf16_sat_f_f_wide` | `wm, ws2, wd`                   | `010010------11111001-----0001011` | `0x480f900b` | `0xfc0ff07f` | `OPFWW`    |
-| `rv_zwfofp8min`    | `wfncvt_f_f_q`            | `wm, ws2, wd`                   | `010010------11001001-----0001011` | `0x480c900b` | `0xfc0ff07f` | `OPFWW`    |
-| `rv_zwfofp8min`    | `wfncvt_sat_f_f_q`        | `wm, ws2, wd`                   | `010010------11011001-----0001011` | `0x480d900b` | `0xfc0ff07f` | `OPFWW`    |
-| `rv_zwfqwbdota8f`  | `wfqwbdota_alt_ww`        | `wm, ws2x8, ci, ws1, wd`        | `101111-----------001-----1011111` | `0xbc00105f` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwfqwbdota8f`  | `wfqwbdota_ww`            | `wm, ws2x8, ci, ws1, wd`        | `101110-----------001-----1011111` | `0xb800105f` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwfqwdota8f`   | `wfqwdota_alt_ww`         | `wm, ws2, ws1, wd`              | `100111-----------001-----1011111` | `0x9c00105f` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwfqwdota8f`   | `wfqwdota_ww`             | `wm, ws2, ws1, wd`              | `100110-----------001-----1011111` | `0x9800105f` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwfwbdota16bf` | `wfwbdota_ww`             | `wm, ws2x8, ci, ws1, wd`        | `101100-----------001-----1011111` | `0xb000105f` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwfwdota16bf`  | `wfwdota_ww`              | `wm, ws2, ws1, wd`              | `100100-----------001-----1011111` | `0x9000105f` | `0xfc00707f` | `OPFWW`    |
-| `rv_zwqwbdota8i`   | `wqwbdotas_ww`            | `wm, ws2x8, ci, ws1, wd`        | `101111-----------000-----1011111` | `0xbc00005f` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwqwbdota8i`   | `wqwbdotau_ww`            | `wm, ws2x8, ci, ws1, wd`        | `101110-----------000-----1011111` | `0xb800005f` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwqwdota8i`    | `wqwdotas_ww`             | `wm, ws2, ws1, wd`              | `100111-----------000-----1011111` | `0x9c00005f` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwqwdota8i`    | `wqwdotau_ww`             | `wm, ws2, ws1, wd`              | `100110-----------000-----1011111` | `0x9800005f` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwt16e`        | `wtle16`                  | `rs2, rs1`                      | `0011001----------111000000000111` | `0x32007007` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwt16e`        | `wtse16`                  | `rs2, rs1`                      | `0011001----------111000000100111` | `0x32007027` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwt64e`        | `wtle64`                  | `rs2, rs1`                      | `0111001----------111000000000111` | `0x72007007` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwt64e`        | `wtse64`                  | `rs2, rs1`                      | `0111001----------111000000100111` | `0x72007027` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwt8e`         | `wtle8`                   | `rs2, rs1`                      | `0001001----------111000000000111` | `0x12007007` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwt8e`         | `wtse8`                   | `rs2, rs1`                      | `0001001----------111000000100111` | `0x12007027` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwtbase`       | `wmsetmtype`              | `rs2, rs1, rd`                  | `1000010----------111-----0001011` | `0x8400700b` | `0xfe00707f` | `ZWT-CFG`  |
-| `rv_zwtbase`       | `wmsetmtypei`             | `altfmt, wsew, mtwiden, rd`     | `100-100--100000--111-----0001011` | `0x8840700b` | `0xee7e707f` | `ZWT-CFG`  |
-| `rv_zwtbase`       | `wmsettk`                 | `rs1, rd`                       | `100010000010-----111-----0001011` | `0x8820700b` | `0xfff0707f` | `ZWT-CFG`  |
-| `rv_zwtbase`       | `wmsettm`                 | `rs1, rd`                       | `100010000001-----111-----0001011` | `0x8810700b` | `0xfff0707f` | `ZWT-CFG`  |
-| `rv_zwtbase`       | `wmsettn`                 | `rs1, rd`                       | `100010000000-----111-----0001011` | `0x8800700b` | `0xfff0707f` | `ZWT-CFG`  |
-| `rv_zwtbase`       | `wtdiscard`               | `none`                          | `01000011110000000110000000001011` | `0x43c0600b` | `0xffffffff` | `OPMWX`    |
-| `rv_zwtbase`       | `wtle32`                  | `rs2, rs1`                      | `0101001----------111000000000111` | `0x52007007` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwtbase`       | `wtmv_t_w`                | `ws2, rs1`                      | `0101111----------110000000001011` | `0x5e00600b` | `0xfe007fff` | `OPMWX`    |
-| `rv_zwtbase`       | `wtmv_w_t`                | `rs1, wd`                       | `010000111111-----110-----0001011` | `0x43f0600b` | `0xfff0707f` | `OPMWX`    |
-| `rv_zwtbase`       | `wtse32`                  | `rs2, rs1`                      | `0101001----------111000000100111` | `0x52007027` | `0xfe007fff` | `ZWT-LS`   |
-| `rv_zwtbase`       | `wtzero`                  | `zwt_mtd16`                     | `01000011111000000110----00001011` | `0x43e0600b` | `0xfffff0ff` | `OPMWX`    |
-| `rv_zwtbf16fmm`    | `wtfmm_alt_tww`           | `ws2, ws1, zwt_mtd8`            | `1111001----------001---011011111` | `0xf20010df` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwtdmm`        | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `1111001----------001---001011111` | `0xf200105f` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwtfmm`        | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `1111001----------001---001011111` | `0xf200105f` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwtfp16fmm`    | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `1111001----------001---001011111` | `0xf200105f` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwti8i32mm`    | `wtmms_tww`               | `ws2, ws1, zwt_mtd8`            | `1111001----------000---011011111` | `0xf20000df` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwti8i32mm`    | `wtmmu_tww`               | `ws2, ws1, zwt_mtd8`            | `1111001----------000---001011111` | `0xf200005f` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwtofp8fmm`    | `wtfmm_alt_tww`           | `ws2, ws1, zwt_mtd8`            | `1111001----------001---011011111` | `0xf20010df` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwtofp8fmm`    | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `1111001----------001---001011111` | `0xf200105f` | `0xfe0071ff` | `ZWT-MACC` |
-| `rv_zwzip`         | `wpaire_ww`               | `wm, ws2, ws1, wd`              | `001111-----------000-----0001011` | `0x3c00000b` | `0xfc00707f` | `OPIWW`    |
-| `rv_zwzip`         | `wpairo_ww`               | `wm, ws2, ws1, wd`              | `001111-----------010-----0001011` | `0x3c00200b` | `0xfc00707f` | `OPMWW`    |
-| `rv_zwzip`         | `wunzipe_w`               | `wm, ws2, wd`                   | `010010------01011010-----0001011` | `0x4805a00b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwzip`         | `wunzipo_w`               | `wm, ws2, wd`                   | `010010------01111010-----0001011` | `0x4807a00b` | `0xfc0ff07f` | `OPMWW`    |
-| `rv_zwzip`         | `wzip_ww`                 | `wm, ws2, ws1, wd`              | `111110-----------010-----0001011` | `0xf800200b` | `0xfc00707f` | `OPMWW`    |
+| **Extension**      | **Name**                  | **Variable-Fields**             | **Encoding**                                       | **Match**        | **Mask**         | **Type**   |
+|:-------------------|:--------------------------|:--------------------------------|:---------------------------------------------------|:-----------------|:-----------------|:-----------|
+| `rv_zwabd`         | `wabdu_ww`                | `wm, ws2, ws1, wd`              | `010110-----------010-----0001011`                 | `0x5800200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwabd`         | `wabdu_wx`                | `wm, ws2, rs1, wd`              | `010110-----------110-----0001011`                 | `0x5800600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwabd`         | `wabd_ww`                 | `wm, ws2, ws1, wd`              | `010101-----------010-----0001011`                 | `0x5400200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwabd`         | `wabd_wx`                 | `wm, ws2, rs1, wd`              | `010101-----------110-----0001011`                 | `0x5400600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwabd`         | `wwabdau_ww`              | `wm, ws2, ws1, wd`              | `111110-----------000-----0001011`                 | `0xf800000b`     | `0xfc00707f`     | `OPIWW`    |
+| `rv_zwabd`         | `wwabdau_wx`              | `wm, ws2, rs1, wd`              | `111110-----------100-----0001011`                 | `0xf800400b`     | `0xfc00707f`     | `OPIWX`    |
+| `rv_zwabd`         | `wwabda_ww`               | `wm, ws2, ws1, wd`              | `111101-----------000-----0001011`                 | `0xf400000b`     | `0xfc00707f`     | `OPIWW`    |
+| `rv_zwabd`         | `wwabda_wx`               | `wm, ws2, rs1, wd`              | `111101-----------100-----0001011`                 | `0xf400400b`     | `0xfc00707f`     | `OPIWX`    |
+| `rv_zwbb`          | `wandn_ww`                | `wm, ws2, ws1, wd`              | `000001-----------000-----0001011`                 | `0x0400000b`     | `0xfc00707f`     | `OPIWW`    |
+| `rv_zwbb`          | `wandn_wx`                | `wm, ws2, rs1, wd`              | `000001-----------100-----0001011`                 | `0x0400400b`     | `0xfc00707f`     | `OPIWX`    |
+| `rv_zwbb`          | `wbrev8_w`                | `wm, ws2, wd`                   | `010010------01000010-----0001011`                 | `0x4804200b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwbb`          | `wbrev_w`                 | `wm, ws2, wd`                   | `010010------01010010-----0001011`                 | `0x4805200b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwbb`          | `wclz_w`                  | `wm, ws2, wd`                   | `010010------01100010-----0001011`                 | `0x4806200b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwbb`          | `wcpop_w`                 | `wm, ws2, wd`                   | `010010------01110010-----0001011`                 | `0x4807200b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwbb`          | `wctz_w`                  | `wm, ws2, wd`                   | `010010------01101010-----0001011`                 | `0x4806a00b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwbb`          | `wrev8_w`                 | `wm, ws2, wd`                   | `010010------01001010-----0001011`                 | `0x4804a00b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwbb`          | `wrol_ww`                 | `wm, ws2, ws1, wd`              | `010101-----------000-----0001011`                 | `0x5400000b`     | `0xfc00707f`     | `OPIWW`    |
+| `rv_zwbb`          | `wrol_wx`                 | `wm, ws2, rs1, wd`              | `010101-----------100-----0001011`                 | `0x5400400b`     | `0xfc00707f`     | `OPIWX`    |
+| `rv_zwbb`          | `wror_wi`                 | `zimm6hi, wm, ws2, zimm6lo, wd` | `01010------------011-----0001011`                 | `0x5000300b`     | `0xf800707f`     | `OPIWI`    |
+| `rv_zwbb`          | `wror_ww`                 | `wm, ws2, ws1, wd`              | `010100-----------000-----0001011`                 | `0x5000000b`     | `0xfc00707f`     | `OPIWW`    |
+| `rv_zwbb`          | `wror_wx`                 | `wm, ws2, rs1, wd`              | `010100-----------100-----0001011`                 | `0x5000400b`     | `0xfc00707f`     | `OPIWX`    |
+| `rv_zwbb`          | `wwsll_wi`                | `wm, ws2, zimm5, wd`            | `110101-----------011-----0001011`                 | `0xd400300b`     | `0xfc00707f`     | `OPIWI`    |
+| `rv_zwbb`          | `wwsll_ww`                | `wm, ws2, ws1, wd`              | `110101-----------000-----0001011`                 | `0xd400000b`     | `0xfc00707f`     | `OPIWW`    |
+| `rv_zwbb`          | `wwsll_wx`                | `wm, ws2, rs1, wd`              | `110101-----------100-----0001011`                 | `0xd400400b`     | `0xfc00707f`     | `OPIWX`    |
+| `rv_zwbc`          | `wclmulh_ww`              | `wm, ws2, ws1, wd`              | `001101-----------010-----0001011`                 | `0x3400200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwbc`          | `wclmulh_wx`              | `wm, ws2, rs1, wd`              | `001101-----------110-----0001011`                 | `0x3400600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwbc`          | `wclmul_ww`               | `wm, ws2, ws1, wd`              | `001100-----------010-----0001011`                 | `0x3000200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwbc`          | `wclmul_wx`               | `wm, ws2, rs1, wd`              | `001100-----------110-----0001011`                 | `0x3000600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwdot4a`       | `wdot4asu_ww`             | `wm, ws2, ws1, wd`              | `101010-----------010-----0001011`                 | `0xa800200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwdot4a`       | `wdot4asu_wx`             | `wm, ws2, rs1, wd`              | `101010-----------110-----0001011`                 | `0xa800600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwdot4a`       | `wdot4aus_wx`             | `wm, ws2, rs1, wd`              | `101110-----------110-----0001011`                 | `0xb800600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwdot4a`       | `wdot4au_ww`              | `wm, ws2, ws1, wd`              | `101000-----------010-----0001011`                 | `0xa000200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwdot4a`       | `wdot4au_wx`              | `wm, ws2, rs1, wd`              | `101000-----------110-----0001011`                 | `0xa000600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwdot4a`       | `wdot4a_ww`               | `wm, ws2, ws1, wd`              | `101100-----------010-----0001011`                 | `0xb000200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwdot4a`       | `wdot4a_wx`               | `wm, ws2, rs1, wd`              | `101100-----------110-----0001011`                 | `0xb000600b`     | `0xfc00707f`     | `OPMWX`    |
+| `rv_zwfbdota32f`   | `wfbdota_ww`              | `wm, ws2x8, ci, ws1, wd`        | `0000000000000000101011-----------001-----0011111` | `0x0000ac00101f` | `0xfffffc00707f` | `OPFWW`    |
+| `rv_zwfbfmin`      | `wfncvtbf16_f_f_wide`     | `wm, ws2, wd`                   | `010010------11101001-----0001011`                 | `0x480e900b`     | `0xfc0ff07f`     | `OPFWW`    |
+| `rv_zwfbfmin`      | `wfwcvtbf16_f_f_w`        | `wm, ws2, wd`                   | `010010------01101001-----0001011`                 | `0x4806900b`     | `0xfc0ff07f`     | `OPFWW`    |
+| `rv_zwfbfwma`      | `wfwmaccbf16_wf`          | `wm, ws2, rs1, wd`              | `111011-----------101-----0001011`                 | `0xec00500b`     | `0xfc00707f`     | `OPFWF`    |
+| `rv_zwfbfwma`      | `wfwmaccbf16_ww`          | `wm, ws2, ws1, wd`              | `111011-----------001-----0001011`                 | `0xec00100b`     | `0xfc00707f`     | `OPFWW`    |
+| `rv_zwfofp4min`    | `wfext_wf2`               | `wm, ws2, wd`                   | `010010------10110010-----0001011`                 | `0x480b200b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwfofp8min`    | `wfncvtbf16_sat_f_f_wide` | `wm, ws2, wd`                   | `010010------11111001-----0001011`                 | `0x480f900b`     | `0xfc0ff07f`     | `OPFWW`    |
+| `rv_zwfofp8min`    | `wfncvt_f_f_q`            | `wm, ws2, wd`                   | `010010------11001001-----0001011`                 | `0x480c900b`     | `0xfc0ff07f`     | `OPFWW`    |
+| `rv_zwfofp8min`    | `wfncvt_sat_f_f_q`        | `wm, ws2, wd`                   | `010010------11011001-----0001011`                 | `0x480d900b`     | `0xfc0ff07f`     | `OPFWW`    |
+| `rv_zwfqwbdota8f`  | `wfqwbdota_alt_ww`        | `wm, ws2x8, ci, ws1, wd`        | `0000000000000000101111-----------001-----0011111` | `0x0000bc00101f` | `0xfffffc00707f` | `OPFWW`    |
+| `rv_zwfqwbdota8f`  | `wfqwbdota_ww`            | `wm, ws2x8, ci, ws1, wd`        | `0000000000000000101110-----------001-----0011111` | `0x0000b800101f` | `0xfffffc00707f` | `OPFWW`    |
+| `rv_zwfqwdota8f`   | `wfqwdota_alt_ww`         | `wm, ws2, ws1, wd`              | `0000000000000000100111-----------001-----0011111` | `0x00009c00101f` | `0xfffffc00707f` | `OPFWW`    |
+| `rv_zwfqwdota8f`   | `wfqwdota_ww`             | `wm, ws2, ws1, wd`              | `0000000000000000100110-----------001-----0011111` | `0x00009800101f` | `0xfffffc00707f` | `OPFWW`    |
+| `rv_zwfwbdota16bf` | `wfwbdota_ww`             | `wm, ws2x8, ci, ws1, wd`        | `0000000000000000101100-----------001-----0011111` | `0x0000b000101f` | `0xfffffc00707f` | `OPFWW`    |
+| `rv_zwfwdota16bf`  | `wfwdota_ww`              | `wm, ws2, ws1, wd`              | `0000000000000000100100-----------001-----0011111` | `0x00009000101f` | `0xfffffc00707f` | `OPFWW`    |
+| `rv_zwqwbdota8i`   | `wqwbdotas_ww`            | `wm, ws2x8, ci, ws1, wd`        | `0000000000000000101111-----------000-----0011111` | `0x0000bc00001f` | `0xfffffc00707f` | `OPIWW`    |
+| `rv_zwqwbdota8i`   | `wqwbdotau_ww`            | `wm, ws2x8, ci, ws1, wd`        | `0000000000000000101110-----------000-----0011111` | `0x0000b800001f` | `0xfffffc00707f` | `OPIWW`    |
+| `rv_zwqwdota8i`    | `wqwdotas_ww`             | `wm, ws2, ws1, wd`              | `0000000000000000100111-----------000-----0011111` | `0x00009c00001f` | `0xfffffc00707f` | `OPIWW`    |
+| `rv_zwqwdota8i`    | `wqwdotau_ww`             | `wm, ws2, ws1, wd`              | `0000000000000000100110-----------000-----0011111` | `0x00009800001f` | `0xfffffc00707f` | `OPIWW`    |
+| `rv_zwt16e`        | `wtle16`                  | `rs2, rs1`                      | `0011001----------111000000000111`                 | `0x32007007`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwt16e`        | `wtse16`                  | `rs2, rs1`                      | `0011001----------111000000100111`                 | `0x32007027`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwt64e`        | `wtle64`                  | `rs2, rs1`                      | `0111001----------111000000000111`                 | `0x72007007`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwt64e`        | `wtse64`                  | `rs2, rs1`                      | `0111001----------111000000100111`                 | `0x72007027`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwt8e`         | `wtle8`                   | `rs2, rs1`                      | `0001001----------111000000000111`                 | `0x12007007`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwt8e`         | `wtse8`                   | `rs2, rs1`                      | `0001001----------111000000100111`                 | `0x12007027`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwtbase`       | `wmsetmtype`              | `rs2, rs1, rd`                  | `1000010----------111-----0001011`                 | `0x8400700b`     | `0xfe00707f`     | `ZWT-CFG`  |
+| `rv_zwtbase`       | `wmsetmtypei`             | `altfmt, wsew, mtwiden, rd`     | `100-100--100000--111-----0001011`                 | `0x8840700b`     | `0xee7e707f`     | `ZWT-CFG`  |
+| `rv_zwtbase`       | `wmsettk`                 | `rs1, rd`                       | `100010000010-----111-----0001011`                 | `0x8820700b`     | `0xfff0707f`     | `ZWT-CFG`  |
+| `rv_zwtbase`       | `wmsettm`                 | `rs1, rd`                       | `100010000001-----111-----0001011`                 | `0x8810700b`     | `0xfff0707f`     | `ZWT-CFG`  |
+| `rv_zwtbase`       | `wmsettn`                 | `rs1, rd`                       | `100010000000-----111-----0001011`                 | `0x8800700b`     | `0xfff0707f`     | `ZWT-CFG`  |
+| `rv_zwtbase`       | `wtdiscard`               | `none`                          | `01000011110000000110000000001011`                 | `0x43c0600b`     | `0xffffffff`     | `OPMWX`    |
+| `rv_zwtbase`       | `wtle32`                  | `rs2, rs1`                      | `0101001----------111000000000111`                 | `0x52007007`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwtbase`       | `wtmv_t_w`                | `ws2, rs1`                      | `0101111----------110000000001011`                 | `0x5e00600b`     | `0xfe007fff`     | `OPMWX`    |
+| `rv_zwtbase`       | `wtmv_w_t`                | `rs1, wd`                       | `010000111111-----110-----0001011`                 | `0x43f0600b`     | `0xfff0707f`     | `OPMWX`    |
+| `rv_zwtbase`       | `wtse32`                  | `rs2, rs1`                      | `0101001----------111000000100111`                 | `0x52007027`     | `0xfe007fff`     | `ZWT-LS`   |
+| `rv_zwtbase`       | `wtzero`                  | `zwt_mtd16`                     | `01000011111000000110----00001011`                 | `0x43e0600b`     | `0xfffff0ff`     | `OPMWX`    |
+| `rv_zwtbf16fmm`    | `wtfmm_alt_tww`           | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------001---010011111` | `0x0000f200109f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwtdmm`        | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------001---000011111` | `0x0000f200101f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwtfmm`        | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------001---000011111` | `0x0000f200101f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwtfp16fmm`    | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------001---000011111` | `0x0000f200101f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwti8i32mm`    | `wtmms_tww`               | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------000---010011111` | `0x0000f200009f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwti8i32mm`    | `wtmmu_tww`               | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------000---000011111` | `0x0000f200001f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwtofp8fmm`    | `wtfmm_alt_tww`           | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------001---010011111` | `0x0000f200109f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwtofp8fmm`    | `wtfmm_tww`               | `ws2, ws1, zwt_mtd8`            | `00000000000000001111001----------001---000011111` | `0x0000f200101f` | `0xfffffe0071ff` | `ZWT-MACC` |
+| `rv_zwzip`         | `wpaire_ww`               | `wm, ws2, ws1, wd`              | `001111-----------000-----0001011`                 | `0x3c00000b`     | `0xfc00707f`     | `OPIWW`    |
+| `rv_zwzip`         | `wpairo_ww`               | `wm, ws2, ws1, wd`              | `001111-----------010-----0001011`                 | `0x3c00200b`     | `0xfc00707f`     | `OPMWW`    |
+| `rv_zwzip`         | `wunzipe_w`               | `wm, ws2, wd`                   | `010010------01011010-----0001011`                 | `0x4805a00b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwzip`         | `wunzipo_w`               | `wm, ws2, wd`                   | `010010------01111010-----0001011`                 | `0x4807a00b`     | `0xfc0ff07f`     | `OPMWW`    |
+| `rv_zwzip`         | `wzip_ww`                 | `wm, ws2, ws1, wd`              | `111110-----------010-----0001011`                 | `0xf800200b`     | `0xfc00707f`     | `OPMWW`    |
 
 :RVZW - Specific Extension for Matrix Operations

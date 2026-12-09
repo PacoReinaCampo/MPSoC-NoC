@@ -1,4 +1,6 @@
-// vfrdiv.vf vd, vs2, rs1, vm  # scalar-vector, vd[i] = f[rs1]/vs2[i]
+// yfrdiv_yf (match 0x8400502b, mask 0xfc00707f)
+// yfrdiv.yf: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_NON_ALTFMT_INSN
 
 VI_VFP_VF_LOOP

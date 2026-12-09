@@ -1,4 +1,6 @@
-// vfwcvt.x.f.v vd, vs2, vm
+// yfwcvt_x_f_y (match 0x4804902b, mask 0xfc0ff07f)
+// yfwcvt.x.f.y: ym, ys2, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_NON_ALTFMT_INSN
 
 VI_VFP_WCVT_FP_TO_INT(

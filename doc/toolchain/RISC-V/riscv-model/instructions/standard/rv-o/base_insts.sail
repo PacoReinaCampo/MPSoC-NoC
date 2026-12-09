@@ -21,7 +21,7 @@ mapping encdec_uop : uop <-> bits(7) = {
 }
 
 mapping clause encdec = UTYPE(imm, rd, op)
-  <-> imm @ encdec_reg(rd) @ encdec_uop(op)
+  <-> 0b0000000000000000000000000 @ encdec_uop(op) @ imm @ encdec_reg(rd) @ 0b0111111
 
 $[split op]
 function clause execute UTYPE(imm, rd, op) = {
@@ -68,9 +68,9 @@ function jump_to(target : xlenbits) -> ExecutionResult = {
 
 // *****************************************************************
 union clause instruction = JAL : (bits(21), regidx)
-$[wavedrom "_ offset[20:1] _ _ dest JAL"]
+$[wavedrom "0 minor _ offset[20:1] _ _ dest OP-O"]
 mapping clause encdec = JAL(imm @ 0b0, rd)
-  <-> imm[19] @ imm[9..0] @ imm[10] @ imm[18..11] @ encdec_reg(rd) @ 0b1101111
+  <-> 0b0000000000000000000000000 @ 0b1101111 @ imm[19] @ imm[9..0] @ imm[10] @ imm[18..11] @ encdec_reg(rd) @ 0b0111111
 
 function clause execute JAL(imm, rd) = {
   let link_address = get_next_pc();
@@ -88,9 +88,9 @@ mapping clause assembly = JAL(imm, rd)
 // *****************************************************************
 union clause instruction = JALR : (bits(12), regidx, regidx)
 
-$[wavedrom "offset[11:0] base 0 dest JALR"]
+$[wavedrom "0 minor offset[11:0] base 0 dest OP-O"]
 mapping clause encdec = JALR(imm, rs1, rd)
-  <-> imm @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b1100111
+  <-> 0b0000000000000000000000000 @ 0b1100111 @ imm @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111111
 
 mapping clause assembly = JALR(imm, rs1, rd)
   <-> "jalr" ^ spc() ^ reg_name(rd) ^ sep() ^ hex_bits_signed_12(imm) ^ "(" ^ reg_name(rs1) ^ ")"
@@ -110,7 +110,7 @@ mapping encdec_bop : bop <-> bits(3) = {
 }
 
 mapping clause encdec = BTYPE(imm @ 0b0, rs2, rs1, op)
-  <-> imm[11] @ imm[9..4] @ encdec_reg(rs2) @ encdec_reg(rs1) @ encdec_bop(op) @ imm[3..0] @ imm[10] @ 0b1100011
+  <-> 0b0000000000000000000000000 @ 0b1100011 @ imm[11] @ imm[9..4] @ encdec_reg(rs2) @ encdec_reg(rs1) @ encdec_bop(op) @ imm[3..0] @ imm[10] @ 0b0111111
 
 $[split op]
 function clause execute BTYPE(imm, rs2, rs1, op) = {
@@ -152,7 +152,7 @@ mapping encdec_iop : iop <-> bits(3) = {
 }
 
 mapping clause encdec = ITYPE(imm, rs1, rd, op)
-  <-> imm @ encdec_reg(rs1) @ encdec_iop(op) @ encdec_reg(rd) @ 0b0010011
+  <-> 0b0000000000000000000000000 @ 0b0010011 @ imm @ encdec_reg(rs1) @ encdec_iop(op) @ encdec_reg(rd) @ 0b0111111
 
 $[split op]
 function clause execute ITYPE(imm, rs1, rd, op) = {
@@ -190,13 +190,13 @@ mapping encdec_sop : sop <-> bits(3) = {
 }
 
 mapping clause encdec = SHIFTIOP(shamt, rs1, rd, SLLI)
-  <-> 0b000000 @ shamt @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0010011
+  <-> 0b0000000000000000000000000 @ 0b0010011 @ 0b000000 @ shamt @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64 | shamt[5] == 0b0
 mapping clause encdec = SHIFTIOP(shamt, rs1, rd, SRLI)
-  <-> 0b000000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0010011
+  <-> 0b0000000000000000000000000 @ 0b0010011 @ 0b000000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64 | shamt[5] == 0b0
 mapping clause encdec = SHIFTIOP(shamt, rs1, rd, SRAI)
-  <-> 0b010000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0010011
+  <-> 0b0000000000000000000000000 @ 0b0010011 @ 0b010000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64 | shamt[5] == 0b0
 
 $[split op]
@@ -222,16 +222,16 @@ mapping clause assembly = SHIFTIOP(shamt, rs1, rd, op)
 // *****************************************************************
 union clause instruction = RTYPE : (regidx, regidx, regidx, rop)
 
-mapping clause encdec = RTYPE(rs2, rs1, rd, ADD)  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, SLT)  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b010 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, SLTU) <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b011 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, AND)  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b111 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, OR)   <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b110 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, XOR)  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b100 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, SLL)  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, SRL)  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, SUB)  <-> 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0110011
-mapping clause encdec = RTYPE(rs2, rs1, rd, SRA)  <-> 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0110011
+mapping clause encdec = RTYPE(rs2, rs1, rd, ADD)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, SLT)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b010 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, SLTU) <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b011 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, AND)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b111 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, OR)   <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b110 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, XOR)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b100 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, SLL)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, SRL)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, SUB)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111111
+mapping clause encdec = RTYPE(rs2, rs1, rd, SRA)  <-> 0b0000000000000000000000000 @ 0b0110011 @ 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
 
 $[split op]
 function clause execute RTYPE(rs2, rs1, rd, op) = {
@@ -277,9 +277,9 @@ function valid_load_encdec(width : word_width, is_unsigned : bool) -> bool =
 val extend_value : forall 'n, 0 < 'n <= xlen. (bool, bits('n)) -> xlenbits
 function extend_value(is_unsigned, value) = if is_unsigned then zero_extend(value) else sign_extend(value)
 
-$[wavedrom "offset[11:0] base _ width dest LOAD"]
+$[wavedrom "0 minor offset[11:0] base _ width dest OP-O"]
 mapping clause encdec = LOAD(imm, rs1, rd, is_unsigned, width)
-  <-> imm @ encdec_reg(rs1) @ bool_bit(is_unsigned) @ width_enc(width) @ encdec_reg(rd) @ 0b0000011
+  <-> 0b0000000000000000000000000 @ 0b0000011 @ imm @ encdec_reg(rs1) @ bool_bit(is_unsigned) @ width_enc(width) @ encdec_reg(rd) @ 0b0111111
   when valid_load_encdec(width, is_unsigned)
 
 function clause execute LOAD(imm, rs1, rd, is_unsigned, width) = {
@@ -308,9 +308,9 @@ mapping clause assembly = LOAD(imm, rs1, rd, is_unsigned, width)
 // *****************************************************************
 union clause instruction = STORE : (bits(12), regidx, regidx, word_width)
 
-$[wavedrom "offset[11:5] src base _ width offset[4:0] STORE"]
+$[wavedrom "0 minor offset[11:5] src base _ width offset[4:0] OP-O"]
 mapping clause encdec = STORE(imm, rs2, rs1, width)
-  <-> imm[11..5] @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b0 @ width_enc(width) @ imm[4..0] @ 0b0100011
+  <-> 0b0000000000000000000000000 @ 0b0100011 @ imm[11..5] @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b0 @ width_enc(width) @ imm[4..0] @ 0b0111111
   when width <= xlen_bytes
 
 function clause execute STORE(imm, rs2, rs1, width) = {
@@ -336,9 +336,9 @@ mapping clause assembly = STORE(imm, rs2, rs1, width)
 // *****************************************************************
 union clause instruction = ADDIW : (bits(12), regidx, regidx)
 
-$[wavedrom "I-immediate[11:0] src ADDIW dest OP-IMM-32"]
+$[wavedrom "0 minor I-immediate[11:0] src ADDIW dest OP-O"]
 mapping clause encdec = ADDIW(imm, rs1, rd)
-  <-> imm @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0011011
+  <-> 0b0000000000000000000000000 @ 0b0011011 @ imm @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 
 function clause execute ADDIW(imm, rs1, rd) = {
@@ -355,19 +355,19 @@ mapping clause assembly = ADDIW(imm, rs1, rd)
 union clause instruction = RTYPEW : (regidx, regidx, regidx, ropw)
 
 mapping clause encdec = RTYPEW(rs2, rs1, rd, ADDW)
-  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111011
+  <-> 0b0000000000000000000000000 @ 0b0111011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 mapping clause encdec = RTYPEW(rs2, rs1, rd, SUBW)
-  <-> 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111011
+  <-> 0b0000000000000000000000000 @ 0b0111011 @ 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 mapping clause encdec = RTYPEW(rs2, rs1, rd, SLLW)
-  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0111011
+  <-> 0b0000000000000000000000000 @ 0b0111011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 mapping clause encdec = RTYPEW(rs2, rs1, rd, SRLW)
-  <-> 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111011
+  <-> 0b0000000000000000000000000 @ 0b0111011 @ 0b0000000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 mapping clause encdec = RTYPEW(rs2, rs1, rd, SRAW)
-  <-> 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111011
+  <-> 0b0000000000000000000000000 @ 0b0111011 @ 0b0100000 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 
 $[split op]
@@ -401,13 +401,13 @@ mapping clause assembly = RTYPEW(rs2, rs1, rd, op)
 union clause instruction = SHIFTIWOP : (bits(5), regidx, regidx, sopw)
 
 mapping clause encdec = SHIFTIWOP(shamt, rs1, rd, SLLIW)
-  <-> 0b0000000 @ shamt @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0011011
+  <-> 0b0000000000000000000000000 @ 0b0011011 @ 0b0000000 @ shamt @ encdec_reg(rs1) @ 0b001 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 mapping clause encdec = SHIFTIWOP(shamt, rs1, rd, SRLIW)
-  <-> 0b0000000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0011011
+  <-> 0b0000000000000000000000000 @ 0b0011011 @ 0b0000000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 mapping clause encdec = SHIFTIWOP(shamt, rs1, rd, SRAIW)
-  <-> 0b0100000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0011011
+  <-> 0b0000000000000000000000000 @ 0b0011011 @ 0b0100000 @ shamt @ encdec_reg(rs1) @ 0b101 @ encdec_reg(rd) @ 0b0111111
   when xlen == 64
 
 $[split op]
@@ -436,7 +436,7 @@ mapping clause assembly = SHIFTIWOP(shamt, rs1, rd, op)
 union clause instruction = FENCE_TSO : unit
 
 mapping clause encdec = FENCE_TSO()
-  <-> 0b1000 @ 0b0011 @ 0b0011 @ 0b00000 @ 0b000 @ 0b00000 @ 0b0001111
+  <-> 0b0000000000000000000000000 @ 0b0001111 @ 0b1000 @ 0b0011 @ 0b0011 @ 0b00000 @ 0b000 @ 0b00000 @ 0b0111111
 
 function clause execute FENCE_TSO() = {
   sail_barrier(Barrier_RISCV_tso);
@@ -451,7 +451,7 @@ union clause instruction = FENCE : (bits(4), bits(4), bits(4), regidx, regidx)
 
 // Note: FENCE_TSO and PAUSE are encoded as FENCE so they must come first.
 mapping clause encdec = FENCE(fm, pred, succ, rs, rd)
-  <-> fm : bits(4) @ pred : bits(4) @ succ : bits(4) @ encdec_reg(rs) @ 0b000 @ encdec_reg(rd) @ 0b0001111
+  <-> 0b0000000000000000000000000 @ 0b0001111 @ fm : bits(4) @ pred : bits(4) @ succ : bits(4) @ encdec_reg(rs) @ 0b000 @ encdec_reg(rd) @ 0b0111111
 
 function effective_fence_set(set : bits(4), fiom : bool) -> bits(4) = {
   // The bits are IORW. If FIOM is set then I implies R and O implies W.
@@ -539,7 +539,7 @@ mapping clause assembly =
 union clause instruction = ECALL : unit
 
 mapping clause encdec = ECALL()
-  <-> 0b000000000000 @ 0b00000 @ 0b000 @ 0b00000 @ 0b1110011
+  <-> 0b0000000000000000000000000 @ 0b1110011 @ 0b000000000000 @ 0b00000 @ 0b000 @ 0b00000 @ 0b0111111
 
 function clause execute ECALL() = {
   let exc_type : ExceptionType = match cur_privilege {
@@ -611,7 +611,7 @@ function xret_clear_dbltrp(prev_priv : Privilege, new_priv : Privilege) -> unit 
 union clause instruction = MRET : unit
 
 mapping clause encdec = MRET()
-  <-> 0b0011000 @ 0b00010 @ 0b00000 @ 0b000 @ 0b00000 @ 0b1110011
+  <-> 0b0000000000000000000000000 @ 0b1110011 @ 0b0011000 @ 0b00010 @ 0b00000 @ 0b000 @ 0b00000 @ 0b0111111
 
 function clause execute MRET() = {
   if   cur_privilege != Machine
@@ -661,7 +661,7 @@ mapping clause assembly = MRET() <-> "mret"
 union clause instruction = SRET : unit
 
 mapping clause encdec = SRET()
-  <-> 0b0001000 @ 0b00010 @ 0b00000 @ 0b000 @ 0b00000 @ 0b1110011
+  <-> 0b0000000000000000000000000 @ 0b1110011 @ 0b0001000 @ 0b00010 @ 0b00000 @ 0b000 @ 0b00000 @ 0b0111111
 
 function clause execute SRET() = {
   let sret_illegal : bool = match cur_privilege {
@@ -735,7 +735,7 @@ mapping clause assembly = SRET() <-> "sret"
 union clause instruction = EBREAK : unit
 
 mapping clause encdec = EBREAK()
-  <-> 0b000000000001 @ 0b00000 @ 0b000 @ 0b00000 @ 0b1110011
+  <-> 0b0000000000000000000000000 @ 0b1110011 @ 0b000000000001 @ 0b00000 @ 0b000 @ 0b00000 @ 0b0111111
 
 function clause execute EBREAK() =
   trap(exception_context(E_Breakpoint(Brk_Software), PC))
@@ -746,7 +746,7 @@ mapping clause assembly = EBREAK() <-> "ebreak"
 union clause instruction = WFI : unit
 
 mapping clause encdec = WFI()
-  <-> 0b000100000101 @ 0b00000 @ 0b000 @ 0b00000 @ 0b1110011
+  <-> 0b0000000000000000000000000 @ 0b1110011 @ 0b000100000101 @ 0b00000 @ 0b000 @ 0b00000 @ 0b0111111
 
 function clause execute WFI() =
   match cur_privilege {
@@ -772,7 +772,7 @@ mapping clause assembly = WFI() <-> "wfi"
 union clause instruction = SFENCE_VMA : (regidx, regidx)
 
 mapping clause encdec = SFENCE_VMA(rs1, rs2)
-  <-> 0b0001001 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ 0b00000 @ 0b1110011
+  <-> 0b0000000000000000000000000 @ 0b1110011 @ 0b0001001 @ encdec_reg(rs2) @ encdec_reg(rs1) @ 0b000 @ 0b00000 @ 0b0111111
   when virtual_memory_supported() | not(config extensions.Svbare.sfence_vma_illegal_if_svbare_only : bool)
 
 function clause execute SFENCE_VMA(rs1, rs2) = {

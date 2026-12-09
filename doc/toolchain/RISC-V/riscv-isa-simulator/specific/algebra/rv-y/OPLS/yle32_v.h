@@ -1,2 +1,4 @@
-// vle32.v and vlseg[2-8]e32.v
+// yle32_y (match 0x00006007, mask 0xfdf0707f)
+// yle32.y: ym, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_LD(0, (i * nf + fn), int32, false);

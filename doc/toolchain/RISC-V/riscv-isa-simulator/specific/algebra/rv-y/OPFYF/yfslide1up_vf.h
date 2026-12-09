@@ -1,3 +1,6 @@
+// yfslide1up_yf (match 0x3800502b, mask 0xfc00707f)
+// yfslide1up.yf: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 //vfslide1up.vf vd, vs2, rs1
 VI_CHECK_SLIDE(true);
 
@@ -23,7 +26,7 @@ if (i != 0) {
 } else {
   switch (P.VU.vsew) {
     case e16:
-      P.VU.elt<float16_t>(rd_num, 0, true) = P.VU.altfmt ? FRS1_BF : FRS1_H;
+      P.VU.elt<float16_t>(rd_num, 0, true) = P.VU.altfmt ? f16(FRS1_BF) : FRS1_H;
       break;
     case e32:
       P.VU.elt<float32_t>(rd_num, 0, true) = FRS1_F;

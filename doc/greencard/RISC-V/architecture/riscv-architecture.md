@@ -3997,25 +3997,25 @@
 
 :RV64H - Specific Extension for Hypervisor-level Instructions (64 bit)
 
-# GREENCARD RVM
+# GREENCARD RVX
 
 | **Extension**  | **Name**          | **Length** | **Privilege** |
 |:---------------|:------------------|:-----------|:--------------|
-| `rv_m`         | `mtrapret`        | `XLEN`     | `M`           |
-| `rv_msctr`     | `mctrclr`         | `XLEN`     | `M`           |
-| `rv_m`         | `mfence_vma`      | `XLEN`     | `M`           |
-| `rv_mvinval`   | `minval_vma`      | `XLEN`     | `M`           |
-| `rv_mvinval`   | `mfence_inval_ir` | `XLEN`     | `M`           |
-| `rv_mvinval`   | `mfence_w_inval`  | `XLEN`     | `M`           |
-| `rv_mrnmi`     | `mntrapret`       | `XLEN`     | `M`           |
-| `rv_m`         | `mwait`           | `XLEN`     | `M`           |
-| `rv_m_h`       | `mfence_gvma`     | `XLEN`     | `M`           |
-| `rv_m_h`       | `mfence_vvma`     | `XLEN`     | `M`           |
-| `rv_mvinval_h` | `minval_gvma`     | `XLEN`     | `M`           |
-| `rv_mvinval_h` | `minval_vvma`     | `XLEN`     | `M`           |
-| `rv_msctr`     | `mctrctl`         | `XLEN`     | `M`           |
+| `rv_x`         | `mtrapret`        | `XLEN`     | `M`           |
+| `rv_xsctr`     | `mctrclr`         | `XLEN`     | `M`           |
+| `rv_x`         | `mfence_vma`      | `XLEN`     | `M`           |
+| `rv_xvinval`   | `minval_vma`      | `XLEN`     | `M`           |
+| `rv_xvinval`   | `mfence_inval_ir` | `XLEN`     | `M`           |
+| `rv_xvinval`   | `mfence_w_inval`  | `XLEN`     | `M`           |
+| `rv_xrnmi`     | `mntrapret`       | `XLEN`     | `M`           |
+| `rv_x`         | `mwait`           | `XLEN`     | `M`           |
+| `rv_x_h`       | `mfence_gvma`     | `XLEN`     | `M`           |
+| `rv_x_h`       | `mfence_vvma`     | `XLEN`     | `M`           |
+| `rv_xvinval_h` | `minval_gvma`     | `XLEN`     | `M`           |
+| `rv_xvinval_h` | `minval_vvma`     | `XLEN`     | `M`           |
+| `rv_xsctr`     | `mctrctl`         | `XLEN`     | `M`           |
 
-:RVM - Specific Extension for Machine-level Instructions
+:RVX - Specific Extension for Machine-level Instructions
 
 # GREENCARD RVS
 

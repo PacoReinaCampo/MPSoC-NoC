@@ -12,7 +12,7 @@ union clause instruction = XWK_WGHSH_WW : (wregidx, wregidx, wregidx)
 
 $[wavedrom "_ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WGHSH_WW(ws2, ws1, wd)
-  <-> 0b1011001 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b1011001 @ encdec_wreg(ws2) @ encdec_wreg(ws1) @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kg_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4)
 
 function clause execute XWK_WGHSH_WW(ws2, ws1, wd) = {
@@ -66,7 +66,7 @@ union clause instruction = XWK_WGMUL_WW : (wregidx, wregidx)
 
 $[wavedrom "_ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WGMUL_WW(ws2, wd)
-  <-> 0b1010001 @ encdec_wreg(ws2) @ 0b10001 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b1010001 @ encdec_wreg(ws2) @ 0b10001 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kg_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4)
 
 function clause execute XWK_WGMUL_WW(ws2, wd) = {

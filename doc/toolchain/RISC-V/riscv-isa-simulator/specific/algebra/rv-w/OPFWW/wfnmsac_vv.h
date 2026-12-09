@@ -1,11 +1,13 @@
+// wfnmsac_ww (match 0xbc00100b, mask 0xfc00707f)
+// wfnmsac.ww: wm, ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 // vfnmsac.vv vd, vs1, vs2, vm   # vd[i] = -(vs2[i] * vs1[i]) + vd[i]
 
 require_zvfbfa
 
 VI_VFP_VV_LOOP
 ({
-  vd = P.VU.altfmt ? bf16_mulAdd(bf16(vs1.v ^ BF16_SIGN), vs2, vd)
-                   :  f16_mulAdd( f16(vs1.v ^  F16_SIGN), vs2, vd);
+  vd = VFP_MULADD_16(f16(vs1.v ^ F16_SIGN), vs2, vd);
 },
 {
   vd = f32_mulAdd(f32(vs1.v ^ F32_SIGN), vs2, vd);

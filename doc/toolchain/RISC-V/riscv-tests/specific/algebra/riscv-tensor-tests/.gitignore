@@ -1,0 +1,8 @@
+/autom4te.cache/
+/config.log
+/config.status
+/Makefile
+/generated/
+/isa/.directory
+/isa/rv*-p-*
+__pycache__/

@@ -1,4 +1,6 @@
-// vsadd.vi vd, vs2 simm5
+// ysadd_yi (match 0x8400302b, mask 0xfc00707f)
+// ysadd.yi: ym, ys2, simm5, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_CHECK_SSS(false);
 VI_LOOP_BASE
 bool sat = false;

@@ -1,4 +1,6 @@
-// vwsub.wv vd, vs2, vs1
+// ywsub_wide_yy (match 0xdc00202b, mask 0xfc00707f)
+// ywsub.wide.yy: ym, ys2, ys1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_CHECK_DDS(true);
 VI_VV_LOOP_WIDEN
 ({

@@ -1,4 +1,6 @@
-// vmul vd, vs2, rs1
+// wmul_wx (match 0x9400600b, mask 0xfc00707f)
+// wmul.wx: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_VX_LOOP
 ({
   vd = vs2 * rs1;

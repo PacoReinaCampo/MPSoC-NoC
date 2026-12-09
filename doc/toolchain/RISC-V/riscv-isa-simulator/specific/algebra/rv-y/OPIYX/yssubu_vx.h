@@ -1,4 +1,6 @@
-// vssubu.vx vd, vs2, rs1
+// yssubu_yx (match 0x8800402b, mask 0xfc00707f)
+// yssubu.yx: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_CHECK_SSS(false);
 VI_LOOP_BASE
 bool sat = false;

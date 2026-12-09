@@ -1,4 +1,6 @@
-// vsra.vx vd, vs2, rs1
+// ysra_yx (match 0xa400402b, mask 0xfc00707f)
+// ysra.yx: ym, ys2, rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_VX_LOOP
 ({
   vd = vs2 >> (rs1 & (sew - 1));

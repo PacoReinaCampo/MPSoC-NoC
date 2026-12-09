@@ -1,4 +1,6 @@
-// vrgatherei16.vv vd, vs2, vs1, vm # vd[i] = (vs1[i] >= VLMAX) ? 0 : vs2[vs1[i]];
+// wrgatherei16_ww (match 0x3800000b, mask 0xfc00707f)
+// wrgatherei16.ww: wm, ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 float vemul = (16.0 / P.VU.vsew * P.VU.vflmul);
 require(vemul >= 0.125 && vemul <= 8);
 require_align(insn.rd(), P.VU.vflmul);

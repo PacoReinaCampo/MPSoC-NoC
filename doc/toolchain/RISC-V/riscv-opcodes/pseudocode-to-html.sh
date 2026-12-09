@@ -16,6 +16,8 @@ pandoc -f markdown -t html5 -o specific/parallelism/rv-p/software-description.ht
 pandoc -f markdown -t html5 -o specific/parallelism/rv-t/software-description.html specific/parallelism/rv-t/software-description.md -c "style.css"
 pandoc -f markdown -t html5 -o specific/privilege/rv-h/software-description.html specific/privilege/rv-h/software-description.md -c "style.css"
 pandoc -f markdown -t html5 -o specific/privilege/rv-s/software-description.html specific/privilege/rv-s/software-description.md -c "style.css"
+pandoc -f markdown -t html5 -o specific/privilege/rv-u/software-description.html specific/privilege/rv-u/software-description.md -c "style.css"
+pandoc -f markdown -t html5 -o specific/privilege/rv-x/software-description.html specific/privilege/rv-x/software-description.md -c "style.css"
 pandoc -f markdown -t html5 -o standard/rv-a/software-description.html standard/rv-a/software-description.md -c "style.css"
 pandoc -f markdown -t html5 -o standard/rv-c/software-description.html standard/rv-c/software-description.md -c "style.css"
 pandoc -f markdown -t html5 -o standard/rv-m/software-description.html standard/rv-m/software-description.md -c "style.css"

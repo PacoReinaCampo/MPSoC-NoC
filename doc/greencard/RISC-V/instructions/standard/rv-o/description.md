@@ -16,8 +16,8 @@
 | `rv_o`        | `ebreak` | `none`                         | `Raise a breakpoint exception or enter Debug Mode when enabled`                                                          |
 | `rv_o`        | `ecall`  | `none`                         | `Raise an environment call exception for the current privilege mode`                                                     |
 | `rv_o`        | `fence`  | `fm, pred, succ, rs1, rd`      | `Order device I/O and memory accesses viewed by other threads and devices`                                               |
-| `rv_o`        | `jal`    | `rd, jimm20`                   | `Jump to the PC plus the signed offset jimm20 and save PC+4 into rd`                                                     |
-| `rv_o`        | `jalr`   | `rd, rs1, imm12`               | `Jump to rs1 plus the signed 12-bit offset oimm12 with the low bit cleared and save PC+4 into rd`                        |
+| `rv_o`        | `jal`    | `rd, jimm20`                   | `Jump to the PC plus the signed offset jimm20 and save PC+8 into rd`                                                     |
+| `rv_o`        | `jalr`   | `rd, rs1, imm12`               | `Jump to rs1 plus the signed 12-bit offset oimm12 with the low bit cleared and save PC+8 into rd`                        |
 | `rv_o`        | `lb`     | `rd, rs1, imm12`               | `Load 8-bit value from addr in rs1 plus the signed 12-bit offset oimm12 and place sign-extended result into rd`          |
 | `rv_o`        | `lbu`    | `rd, rs1, imm12`               | `Load 8-bit value from addr in rs1 plus the signed 12-bit offset oimm12 and place zero-extended result into rd`          |
 | `rv_o`        | `lh`     | `rd, rs1, imm12`               | `Load 16-bit value from addr in rs1 plus the signed 12-bit offset oimm12 and place sign-extended result into rd`         |

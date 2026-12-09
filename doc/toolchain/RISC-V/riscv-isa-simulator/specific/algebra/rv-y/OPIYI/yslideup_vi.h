@@ -1,4 +1,6 @@
-// vslideup.vi vd, vs2, rs1
+// yslideup_yi (match 0x3800302b, mask 0xfc00707f)
+// yslideup.yi: ym, ys2, zimm5, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_CHECK_SLIDE(true);
 
 const reg_t offset = insn.v_zimm5();

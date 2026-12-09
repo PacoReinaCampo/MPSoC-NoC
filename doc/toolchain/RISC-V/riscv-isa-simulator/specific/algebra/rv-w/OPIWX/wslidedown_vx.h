@@ -1,4 +1,6 @@
-//vslidedown.vx vd, vs2, rs1
+// wslidedown_wx (match 0x3c00400b, mask 0xfc00707f)
+// wslidedown.wx: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_CHECK_SLIDE(false);
 
 const uint128_t sh = RS1;

@@ -1,0 +1,10 @@
+AC_INIT([riscv-matrix-tests], [1.0])
+AC_CONFIG_SRCDIR([isa/catalog.json])
+AC_ARG_WITH([xlen], AS_HELP_STRING([--with-xlen=XLEN], [32 or 64]), [XLEN=$withval], [XLEN=64])
+AS_CASE([$XLEN], [32|64], [], [AC_MSG_ERROR([XLEN must be 32 or 64])])
+AC_ARG_VAR([RISCV_GCC], [RISC-V GCC executable])
+AC_ARG_VAR([RISCV_OBJDUMP], [RISC-V objdump command])
+AC_ARG_VAR([PYTHON], [Python 3 executable])
+AC_SUBST([XLEN])
+AC_CONFIG_FILES([Makefile])
+AC_OUTPUT

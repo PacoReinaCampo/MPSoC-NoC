@@ -1,4 +1,6 @@
-// vfmacc.vf vd, rs1, vs2, vm    # vd[i] = +(vs2[i] * x[rs1]) + vd[i]
+// wfmacc_wf (match 0xb000500b, mask 0xfc00707f)
+// wfmacc.wf: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 
 require_zvfbfa
 

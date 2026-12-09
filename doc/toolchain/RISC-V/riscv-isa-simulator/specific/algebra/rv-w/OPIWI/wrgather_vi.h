@@ -1,4 +1,6 @@
-// vrgather.vi vd, vs2, zimm5 vm # vd[i] = (zimm5 >= VLMAX) ? 0 : vs2[zimm5];
+// wrgather_wi (match 0x3000300b, mask 0xfc00707f)
+// wrgather.wi: wm, ws2, zimm5, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require_align(insn.rd(), P.VU.vflmul);
 require_align(insn.rs2(), P.VU.vflmul);
 require(insn.rd() != insn.rs2());

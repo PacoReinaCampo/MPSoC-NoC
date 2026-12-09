@@ -1,2 +1,4 @@
-// vl4re16.v vd, (rs1)
+// wl4re16_w (match 0x62805007, mask 0xfff0707f)
+// wl4re16.w: rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_LD_WHOLE(uint16);

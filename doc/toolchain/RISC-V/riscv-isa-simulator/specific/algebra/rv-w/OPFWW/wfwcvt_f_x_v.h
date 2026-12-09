@@ -1,7 +1,12 @@
+// wfwcvt_f_x_w (match 0x4805900b, mask 0xfc0ff07f)
+// wfwcvt.f.x.w: wm, ws2, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 // vfwcvt.f.x.v vd, vs2, vm
+if (p->extension_enabled(EXT_ZVFBFA) && P.VU.vsew >= 16 && P.VU.altfmt)
+  require(false);
 
 VI_VFP_WCVT_INT_TO_FP(
-  { vd = P.VU.altfmt ? i32_to_bf16(vs2) : i32_to_f16(vs2); },                    // BODY8
+  { vd = P.VU.altfmt ? f16(i32_to_bf16(vs2)) : i32_to_f16(vs2); },  // BODY8
   { vd = i32_to_f32(vs2); },                    // BODY16
   { vd = i32_to_f64(vs2); },                    // BODY32
   { require_zvfbfa_or_zvfh; },                  // CHECK8

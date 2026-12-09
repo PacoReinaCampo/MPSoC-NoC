@@ -1,4 +1,6 @@
-// vsaddu vd, vs2, zimm5
+// wsaddu_wi (match 0x8000300b, mask 0xfc00707f)
+// wsaddu.wi: wm, ws2, simm5, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_VI_ULOOP
 ({
   bool sat = false;

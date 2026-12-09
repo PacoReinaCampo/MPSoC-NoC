@@ -74,15 +74,15 @@ architecture
 │       │   ├── architecture.md
 │       │   ├── length.md
 │       │   └── privilege.md
-│       ├── rv-m
-│       │   ├── architecture.md
-│       │   ├── length.md
-│       │   └── privilege.md
 │       ├── rv-s
 │       │   ├── architecture.md
 │       │   ├── length.md
 │       │   └── privilege.md
-│       └── rv-u
+│       ├── rv-u
+│       │   ├── architecture.md
+│       │   ├── length.md
+│       │   └── privilege.md
+│       └── rv-x
 │           ├── architecture.md
 │           ├── length.md
 │           └── privilege.md

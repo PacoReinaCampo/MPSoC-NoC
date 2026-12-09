@@ -21,11 +21,8 @@
 | **Name** | **Format** | **Type** | **Extension** |
 |:---------|:-----------|:---------|:--------------|
 | `SLL`    | `R_FORMAT` | `SHIFT`  | `RV32O`       |
-| `SLLI`   | `I_FORMAT` | `SHIFT`  | `RV32O`       |
 | `SRL`    | `R_FORMAT` | `SHIFT`  | `RV32O`       |
-| `SRLI`   | `I_FORMAT` | `SHIFT`  | `RV32O`       |
 | `SRA`    | `R_FORMAT` | `SHIFT`  | `RV32O`       |
-| `SRAI`   | `I_FORMAT` | `SHIFT`  | `RV32O`       |
 
 # ARITHMETIC Instructions
 
@@ -78,34 +75,16 @@
 
 # SYNCH Instructions
 
-| **Name**     | **Format** | **Type** | **Extension** |
-|:-------------|:-----------|:---------|:--------------|
-| `FENCE`      | `I_FORMAT` | `SYNCH`  | `RV32O`       |
-| `FENCE_I`    | `I_FORMAT` | `SYNCH`  | `RV32O`       |
-| `SFENCE_VMA` | `R_FORMAT` | `SYNCH`  | `RV32O`       |
+| **Name** | **Format** | **Type** | **Extension** |
+|:---------|:-----------|:---------|:--------------|
+| `FENCE`  | `I_FORMAT` | `SYNCH`  | `RV32O`       |
 
 # SYSTEM Instructions
 
-| **Name** | **Format** | **Type**    | **Extension** |
-|:---------|:-----------|:------------|:--------------|
-| `ECALL`  | `I_FORMAT` | `SYSTEM`    | `RV32O`       |
-| `EBREAK` | `I_FORMAT` | `SYSTEM`    | `RV32O`       |
-| `URET`   | `I_FORMAT` | `SYSTEM`    | `RV32O`       |
-| `SRET`   | `I_FORMAT` | `SYSTEM`    | `RV32O`       |
-| `MRET`   | `I_FORMAT` | `SYSTEM`    | `RV32O`       |
-| `DRET`   | `I_FORMAT` | `SYSTEM`    | `RV32O`       |
-| `WFI`    | `I_FORMAT` | `INTERRUPT` | `RV32O`       |
-
-# CSR Instructions
-
-| **Name** | **Format** | **Type** | **Extension** | **Format-Extension** |
-|:---------|:-----------|:---------|:--------------|:---------------------|
-| `CSRRW`  | `R_FORMAT` | `CSR`    | `RV32O`       | `UIMM`               |
-| `CSRRS`  | `R_FORMAT` | `CSR`    | `RV32O`       | `UIMM`               |
-| `CSRRC`  | `R_FORMAT` | `CSR`    | `RV32O`       | `UIMM`               |
-| `CSRRWI` | `I_FORMAT` | `CSR`    | `RV32O`       | `UIMM`               |
-| `CSRRSI` | `I_FORMAT` | `CSR`    | `RV32O`       | `UIMM`               |
-| `CSRRCI` | `I_FORMAT` | `CSR`    | `RV32O`       | `UIMM`               |
+| **Name** | **Format** | **Type** | **Extension** |
+|:---------|:-----------|:---------|:--------------|
+| `ECALL`  | `I_FORMAT` | `SYSTEM` | `RV32O`       |
+| `EBREAK` | `I_FORMAT` | `SYSTEM` | `RV32O`       |
 
 # LOAD/STORE Instructions
 
@@ -119,6 +98,9 @@
 
 | **Name** | **Format** | **Type** | **Extension** |
 |:---------|:-----------|:---------|:--------------|
+| `SLLI`   | `I_FORMAT` | `SHIFT`  | `RV64O`       |
+| `SRLI`   | `I_FORMAT` | `SHIFT`  | `RV64O`       |
+| `SRAI`   | `I_FORMAT` | `SHIFT`  | `RV64O`       |
 | `SLLW`   | `R_FORMAT` | `SHIFT`  | `RV64O`       |
 | `SLLIW`  | `I_FORMAT` | `SHIFT`  | `RV64O`       |
 | `SRLW`   | `R_FORMAT` | `SHIFT`  | `RV64O`       |
@@ -133,3 +115,33 @@
 | `ADDW`   | `R_FORMAT` | `ARITHMETIC` | `RV64O`       |
 | `ADDIW`  | `I_FORMAT` | `ARITHMETIC` | `RV64O`       |
 | `SUBW`   | `R_FORMAT` | `ARITHMETIC` | `RV64O`       |
+
+# LOAD/STORE Instructions
+
+| **Name** | **Format** | **Type** | **Extension** |
+|:---------|:-----------|:---------|:--------------|
+| `LQ`     | `I_FORMAT` | `LOAD`   | `RV128O`      |
+| `LDU`    | `I_FORMAT` | `LOAD`   | `RV128O`      |
+| `SQ`     | `S_FORMAT` | `STORE`  | `RV128O`      |
+
+# SHIFT Instructions
+
+| **Name** | **Format** | **Type** | **Extension** |
+|:---------|:-----------|:---------|:--------------|
+| `SLLI`   | `I_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SRLI`   | `I_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SRAI`   | `I_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SLLD`   | `R_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SRLD`   | `R_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SRAD`   | `R_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SLLID`  | `I_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SRLID`  | `I_FORMAT` | `SHIFT`  | `RV128O`      |
+| `SRAID`  | `I_FORMAT` | `SHIFT`  | `RV128O`      |
+
+# ARITHMETIC Instructions
+
+| **Name** | **Format** | **Type**     | **Extension** |
+|:---------|:-----------|:-------------|:--------------|
+| `ADDD`   | `R_FORMAT` | `ARITHMETIC` | `RV128O`      |
+| `ADDID`  | `I_FORMAT` | `ARITHMETIC` | `RV128O`      |
+| `SUBD`   | `R_FORMAT` | `ARITHMETIC` | `RV128O`      |

@@ -1,4 +1,6 @@
-// vfwmsac.vv  vd, vs2, vs1
+// wfwmsac_ww (match 0xf800100b, mask 0xfc00707f)
+// wfwmsac.ww: wm, ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_VFP_VV_LOOP_WIDE
 ({
   vd = f32_mulAdd(vs1, vs2, f32(vd.v ^ F32_SIGN));

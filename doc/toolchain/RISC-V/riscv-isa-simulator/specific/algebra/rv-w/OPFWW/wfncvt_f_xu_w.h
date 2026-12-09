@@ -1,4 +1,6 @@
-// vfncvt.f.xu.w vd, vs2, vm
+// wfncvt_f_xu_wide (match 0x4809100b, mask 0xfc0ff07f)
+// wfncvt.f.xu.wide: wm, ws2, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_NON_ALTFMT_INSN
 
 VI_VFP_NCVT_INT_TO_FP(

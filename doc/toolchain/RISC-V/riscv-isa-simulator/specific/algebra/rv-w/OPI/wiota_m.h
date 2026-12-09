@@ -1,4 +1,6 @@
-// vmpopc rd, vs2, vm
+// wiota_m (match 0x5008200b, mask 0xfc0ff07f)
+// wiota.m: wm, ws2, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 reg_t vl = P.VU.vl->read();

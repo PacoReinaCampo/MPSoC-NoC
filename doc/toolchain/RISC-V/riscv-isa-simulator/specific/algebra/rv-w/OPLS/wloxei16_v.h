@@ -1,2 +1,4 @@
-// vlxei16.v and vlxseg[2-8]e16.v
+// wloxei16_w (match 0x0c005007, mask 0xfc00707f)
+// wloxei16.w: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_LD_INDEX(e16, true);

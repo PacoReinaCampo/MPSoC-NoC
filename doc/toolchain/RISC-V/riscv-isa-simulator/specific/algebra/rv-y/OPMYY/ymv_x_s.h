@@ -1,4 +1,6 @@
-// vmv_x_s: rd = vs2[0]
+// ymv_x_s (match 0x4200202b, mask 0xfe0ff07f)
+// ymv.x.s: ys2, rd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require_vector(true);
 require(insn.v_vm() == 1);
 reg_t sew = P.VU.vsew;

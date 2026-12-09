@@ -1,4 +1,6 @@
-// vfmv_s_f: vd[0] = rs1 (vs2=0)
+// yfmv_s_f (match 0x4200502b, mask 0xfff0707f)
+// yfmv.s.f: rs1, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require_zvfbfa
 
 VI_VFP_COMMON;

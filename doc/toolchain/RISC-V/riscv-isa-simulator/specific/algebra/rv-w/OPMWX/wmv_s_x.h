@@ -1,4 +1,6 @@
-// vmv_s_x: vd[0] = rs1
+// wmv_s_x (match 0x4200600b, mask 0xfff0707f)
+// wmv.s.x: rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require_vector(true);
 require(insn.v_vm() == 1);
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);

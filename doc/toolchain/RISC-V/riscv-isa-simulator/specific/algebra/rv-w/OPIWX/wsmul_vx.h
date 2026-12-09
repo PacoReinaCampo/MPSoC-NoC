@@ -1,4 +1,6 @@
-// vsmul.vx vd, vs2, rs1
+// wsmul_wx (match 0x9c00400b, mask 0xfc00707f)
+// wsmul.wx: wm, ws2, rs1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require(p->extension_enabled('V') || P.VU.vsew < e64);
 
 VI_VX_LOOP

@@ -1,4 +1,6 @@
-// vrgather.vi vd, vs2, zimm5 vm # vd[i] = (zimm5 >= VLMAX) ? 0 : vs2[zimm5];
+// yrgather_yi (match 0x3000302b, mask 0xfc00707f)
+// yrgather.yi: ym, ys2, zimm5, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 require_align(insn.rd(), P.VU.vflmul);
 require_align(insn.rs2(), P.VU.vflmul);
 require(insn.rd() != insn.rs2());

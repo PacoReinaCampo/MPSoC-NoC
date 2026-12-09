@@ -1,4 +1,6 @@
-// vslidedown.vi vd, vs2, rs1
+// yslidedown_yi (match 0x3c00302b, mask 0xfc00707f)
+// yslidedown.yi: ym, ys2, zimm5, yd. Execute on the tensor register bank.
+static_assert(vector_handler_bank == 'y');
 VI_CHECK_SLIDE(false);
 
 const reg_t sh = insn.v_zimm5();

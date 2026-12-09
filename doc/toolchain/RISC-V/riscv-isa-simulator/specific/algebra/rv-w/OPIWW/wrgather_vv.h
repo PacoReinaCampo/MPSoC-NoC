@@ -1,4 +1,6 @@
-// vrgather.vv vd, vs2, vs1, vm # vd[i] = (vs1[i] >= VLMAX) ? 0 : vs2[vs1[i]];
+// wrgather_ww (match 0x3000000b, mask 0xfc00707f)
+// wrgather.ww: wm, ws2, ws1, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require_align(insn.rd(), P.VU.vflmul);
 require_align(insn.rs2(), P.VU.vflmul);
 require_align(insn.rs1(), P.VU.vflmul);

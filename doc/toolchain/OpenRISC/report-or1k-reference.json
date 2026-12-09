@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "scope": "elf_entry_to_guest_exit",
+  "sim_config_sha256": "609e3daac4a57b5b1cef902619c85583bc63291044576708ee6485890f523c5a",
+  "baseline": {
+    "simulator": "OpenRISC 1000 Architectural Simulator, version 2026-12-02",
+    "report_created_utc": "2026-12-02T12:09:33.550811+00:00"
+  },
+  "tests": {
+    "or1k-alignillegalinsn": {
+      "elf_sha256": "bdfa2e9d535a8485ec74a6dfadeaade0b3755620751b739bf726c7e661f0fb10",
+      "expected_region_instructions": 658,
+      "elf_load_sha256": "10313f2cfb3e19ccc4156c0eb0c1aaa83bd3c281e48cf6f25bf8637910ea014d"
+    },
+    "or1k-backtoback_jmp": {
+      "elf_sha256": "e74338be87e6449d462ff0be69303ec804b5345faed92e8a71ef2fbf80dd3821",
+      "expected_region_instructions": 103,
+      "elf_load_sha256": "ba620be28208603df11dbf460e234b30e793999d8c235e0ad16e1c55f68e6976"
+    },
+    "or1k-basic": {
+      "elf_sha256": "6d2559cea63f591b38261fedc6002d500bafcedbab9cf5d35147472cfb4f8836",
+      "expected_region_instructions": 1103,
+      "elf_load_sha256": "83a9f92bfd2509090ee858db42f4b3c8b362bb02752f3d04d328053daa7fde6f"
+    },
+    "or1k-cmov": {
+      "elf_sha256": "cb0e0d5fa051fde2c4106c6cce27b33b6566c5b7062fe3fc294a53db1b6a4b46",
+      "expected_region_instructions": 32,
+      "elf_load_sha256": "6e02ac67a73a6035becaf8e5d16cdd2d32ee385aa5656380b905aa567f8f4157"
+    },
+    "or1k-cy": {
+      "elf_sha256": "ed9d6ec5965d2e2a4b4d9a167e7d8dfec5fa14c2aaa4e0b4f5d7f57a595bcf84",
+      "expected_region_instructions": 180,
+      "elf_load_sha256": "1128bbdf1391230ddbb939d9fbd1a24b824c0e7171130ad1cd29e6023751a8b2"
+    },
+    "or1k-dsx": {
+      "elf_sha256": "7da4d8988f06721985af2a6156631cd0e22ac84ab1b92674ca8faba14846c504",
+      "expected_region_instructions": 1057,
+      "elf_load_sha256": "4ccd22c260a338e2b11dfe04e1ef40c68774c4b8df63b399bbdc9893df037cdc"
+    },
+    "or1k-dsxinsn": {
+      "elf_sha256": "6a0af54813d22c304e02bda524066b7784dea356e55f3804a565dee5a9f231b2",
+      "expected_region_instructions": 463,
+      "elf_load_sha256": "bfda47692b6a06917c6dce1115d5240a4940a52f2f99dd998e39db26d63dd5b1"
+    },
+    "or1k-ext": {
+      "elf_sha256": "a71dfb7563a675b77db4848b6234a54eb5b6b6eca2271faeba8819daa1678f1b",
+      "expected_region_instructions": 76,
+      "elf_load_sha256": "d2de880d749c52fe9ebdc5712d94f54fa7c9a181a2fb5bdb4f2bb1dae0aa702a"
+    },
+    "or1k-ffl1": {
+      "elf_sha256": "98edd422ee191b5ec3fc4f83ae6b1ff79f67f2d74ddff855c7020afa74eee7f0",
+      "expected_region_instructions": 784,
+      "elf_load_sha256": "fc6e83ef8d3b07aace7e290c00eb36e03a22cb52546db9c51bef0af92dc1c48d"
+    },
+    "or1k-icache": {
+      "elf_sha256": "06c4f901fbdb195edb7c0756d3b7702305ad8fc48d2795d48684f4e88b8de9cd",
+      "expected_region_instructions": 134,
+      "elf_load_sha256": "1dbae6f60eb45362181d85e83dce133f7c7151f3f2b84a3af6d8c5f6db340ea4"
+    },
+    "or1k-illegalinsn": {
+      "elf_sha256": "727e038b8c38eda445c54bbde89392edcee18b9c7167cda50a06c4d3b0fbe7ec",
+      "expected_region_instructions": 172,
+      "elf_load_sha256": "cabd0eaf21297d90b44e5ff3c73fb6856fbbbf6fd1e92dcd7b4116de8ef0cd8f"
+    },
+    "or1k-illegalinsndelayslot": {
+      "elf_sha256": "f348cf944f7ae2d24e5e3c73772ea3a2b784e6df342026337007fc0d07148974",
+      "expected_region_instructions": 57,
+      "elf_load_sha256": "2758258b924f3b4fbac9dad191876ca7aa5d51cc2cce44144b265fe7856a2339"
+    },
+    "or1k-insnfetchalign": {
+      "elf_sha256": "33a436d6c9aa7dd5ae1394ae13cd2bfcc1f3dd593875666a343c0140c993af14",
+      "expected_region_instructions": 52,
+      "elf_load_sha256": "79b7646eb11156b4d054b8e2e35c91e59669715a9e3e539ec2a8202260fc8aa3"
+    },
+    "or1k-jmp": {
+      "elf_sha256": "ea900ed88fd5b7a8922ee586a7d5f6aee96842e94e589865344eff0c0e9a74a3",
+      "expected_region_instructions": 16,
+      "elf_load_sha256": "190654afa577db5256288e453b47a1ee068879c36998cfa8d8a56f1f7d0769d1"
+    },
+    "or1k-jr": {
+      "elf_sha256": "9cf8216f8993d628d96f9331eaacdc82a94067f7fd8dbc4d50a7ab96c9aeb886",
+      "expected_region_instructions": 26,
+      "elf_load_sha256": "5eab6856d90af80098d8286eec92391d4ecaa444048903a9a0403a3379de2d52"
+    },
+    "or1k-lsu": {
+      "elf_sha256": "a5dadf0da451c1135c579ec867c21a24ef75197dc2114fbbe16ada1d7c463d34",
+      "expected_region_instructions": 2027,
+      "elf_load_sha256": "57e5ab610bd1dac8120bbd1d0f95163e3c034a20af4bb1147c714b4ff0c37b1d"
+    },
+    "or1k-lsualign": {
+      "elf_sha256": "dac06f3bfdc01c82800533a94ae2965e285842ab556870e59c6a72db21141e27",
+      "expected_region_instructions": 406,
+      "elf_load_sha256": "06c99dedd68a9d770a3aaff5b6e5f3e045e8e99c1a28eaf0b214b1ed30f35fa1"
+    },
+    "or1k-lsualigndelayslot": {
+      "elf_sha256": "4756a3fbfa9a84badb26da68fd399b5e0fef75d3572eaf97cf3752da58da098d",
+      "expected_region_instructions": 443,
+      "elf_load_sha256": "2cd7876e4646a270982809483c32fb14e214127a9f9de25d037684412ff5245c"
+    },
+    "or1k-lsuerror": {
+      "elf_sha256": "174fa3cfc3609a0b05c006b269a8dd33b81eb0e87ef62bc3f579aabbf01249df",
+      "expected_region_instructions": 98,
+      "elf_load_sha256": "77875500deeea89dae367a426748e71d67631005602bd7216b9352a9c2413b39"
+    },
+    "or1k-lsuerrordelayslot": {
+      "elf_sha256": "fc171800b65ddbc0ef2f4dc7375f443af3aff6304ccda28b1b17d6a16fbfb628",
+      "expected_region_instructions": 104,
+      "elf_load_sha256": "9545077b92ef088492b46d35f39e510e87c4166c2c4eee70197626f1ec405137"
+    },
+    "or1k-lwjr": {
+      "elf_sha256": "2953ba7c854ab9c9040f60db514c90a7ce2ccfd252e9f7a1558a78f537dca5fe",
+      "expected_region_instructions": 55,
+      "elf_load_sha256": "4d95c108214602ae2a7872457d9918f2f7080868b8846d18afbd91a36218f873"
+    },
+    "or1k-muld": {
+      "elf_sha256": "9bf688557fe1a9acbb557b4a8780ff47f24af1caa554c19dc687679cdea03797",
+      "expected_region_instructions": 56,
+      "elf_load_sha256": "2b91db65361e2a695ba73ef0ed57d0c319fa0e8a4d546fe685b488aaad7eaf2c"
+    },
+    "or1k-ov": {
+      "elf_sha256": "a9ecef528fd37b170891d039fab20a2300555e2d008865f1a87e52176f40a44e",
+      "expected_region_instructions": 660,
+      "elf_load_sha256": "816d8260ea9979494bc5942042acd731f3b76998be42a03dbf279288bffbe18f"
+    },
+    "or1k-regjmp": {
+      "elf_sha256": "baa04fb5ac4c60aadc899d188743017748139906ab19a4457060a7ef98aa6541",
+      "expected_region_instructions": 352,
+      "elf_load_sha256": "713ffb380ed1e79d31fd74988ebdfe6b8f7e320f329e03c853395c4b2ce86d9c"
+    },
+    "or1k-rfe": {
+      "elf_sha256": "1121a9f03891ca2b310321f541d176d6fa5f7dd475ae6222c0899699d65825e0",
+      "expected_region_instructions": 504,
+      "elf_load_sha256": "675219f47db718a69bf73fc4370b9d156c4a6797b6f9a1608fb989b20816c2d9"
+    },
+    "or1k-sf": {
+      "elf_sha256": "4a7605b77e77f33fb17c6405b8e3ac8e7fa718a047ce8bab979ca57eb1a14289",
+      "expected_region_instructions": 896,
+      "elf_load_sha256": "c4004e6cdae8cdc36d1dbc4dab39f1833251031b089b73cfbab0ce460c91ab03"
+    },
+    "or1k-sfbf": {
+      "elf_sha256": "caa9820e687d5db49009b38156cf079b760b1865bf81f8d72d0ef6b8c19091c1",
+      "expected_region_instructions": 14685,
+      "elf_load_sha256": "1fc5c2db0623b874a4508ffdd9f87518a04250d720d13591f8c47a15a1d0c881"
+    },
+    "or1k-shiftopts": {
+      "elf_sha256": "32d8536af391ead2aadc9f0eeaace67f79443361f932be5acaaa5a96f2c15134",
+      "expected_region_instructions": 45,
+      "elf_load_sha256": "776649c42bf2a62ce63bc672c167018351269269e9bc64c4dc56876927dcf540"
+    },
+    "or1k-shortbranch": {
+      "elf_sha256": "98ce5646c3914f251823acb05c4fba61e23e54b7a28343626513c60a0fa8589c",
+      "expected_region_instructions": 269,
+      "elf_load_sha256": "a2323a943e555d2e2c0484d4af250e912ab41125dee492f5bd987efe1ae10fae"
+    },
+    "or1k-shortjump": {
+      "elf_sha256": "9eda5f3198db87db3aa7f00c781d6a67336b62b8209ad71af063bdc28b967449",
+      "expected_region_instructions": 4337,
+      "elf_load_sha256": "a11f2e7640db6dfed32c509197606de33b599b6bb64e79e84d78e3ec4092d0fa"
+    },
+    "or1k-systemcall": {
+      "elf_sha256": "fa0ad68e6e33d28546735e77c993ba2a7e0497571647c3d68ef7d36bc1029a01",
+      "expected_region_instructions": 57,
+      "elf_load_sha256": "e458607b4191f8dcef8947cb0bf793ac05c8168c92b21ddd4212f5e3c0b79f1e"
+    },
+    "or1k-tickloop": {
+      "elf_sha256": "d38d5be68a1992f1eb9485547a9a8702de4a410e2a4e3206d4ad590a7f6e22de",
+      "expected_region_instructions": 2900,
+      "elf_load_sha256": "8e4c5dd66cdaae07cdbc8b6a3f3de9ed9396348e860c97febd1f43ecc364044d"
+    },
+    "or1k-tickrfforward": {
+      "elf_sha256": "534fbb23f25125a6c49e367ed87ff46cab1213167ead0ef1f940cf67563e3b36",
+      "expected_region_instructions": 6291,
+      "elf_load_sha256": "e7da2b6e56c0a526379d63971a22960268411624df2c2f700bab575bdad5129d"
+    },
+    "or1k-ticksyscall": {
+      "elf_sha256": "d735e5851ed0be0554953dbb5f49c5500ce262be61f062313b4ff3508eaba2d6",
+      "expected_region_instructions": 1343,
+      "elf_load_sha256": "ae02d47d293fa07faa4ec226fcb9bd3700134caf4d71c01bf7f41ecd9fa39f73"
+    },
+    "or1k-timer": {
+      "elf_sha256": "d1112b9ce4a79b9ca4d428f6d57679182100d899493f92c669813812838cd22e",
+      "expected_region_instructions": 25544,
+      "elf_load_sha256": "37c4c0c68ce44ec1105c291accda6afcd212bb23fce9b3a6389623006e2d650b"
+    },
+    "or1k-trap": {
+      "elf_sha256": "d26a78abc98ce4c401c9914b649cf32b520e6cecfc44dbe8f2a3ce283e3704c8",
+      "expected_region_instructions": 44,
+      "elf_load_sha256": "769395d1c7048e52610d94f02d585ef6bdf328e36a9451c152fe5e9da0d1a3af"
+    },
+    "or1k-trapdelayslot": {
+      "elf_sha256": "85cf4c8c02c4b5dfe1814e2dce02f43db9c95fc6f4dd332df4b366c3ad2bb54a",
+      "expected_region_instructions": 42,
+      "elf_load_sha256": "183d7e900b77b34c8729b8b3ca829c6191fe218a0df4050ff16c5b826930c84d"
+    },
+    "or1k-vdx": {
+      "elf_sha256": "c657ee6acf7071a1662abef057fbe6dd4c0b8bc76c39ab314602147e90057314",
+      "expected_region_instructions": 29,
+      "elf_load_sha256": "b8d0e35c9e5f70e000f3f56cfae668ac3c0a60913ac515190773fce87555371a"
+    },
+    "or1k-wdx": {
+      "elf_sha256": "6567e683a373e0099cfadf032240a4b7bbe3a291a63fb2b8ddc087cf70b98adc",
+      "expected_region_instructions": 1101,
+      "elf_load_sha256": "7bedc848fad0c21dd5ac4abbfe007f22287b7804220736879f83df84d343ce63"
+    },
+    "or1k-ydx": {
+      "elf_sha256": "ce711f8eaad0da62d1a366429d31ec64fb3988894d28b94966ea1acdcdaee88d",
+      "expected_region_instructions": 198,
+      "elf_load_sha256": "b9978d59e587cfef33586dd02c40fc3e6d8fc66cb82ceb0588dc02e638d3812a"
+    }
+  }
+}

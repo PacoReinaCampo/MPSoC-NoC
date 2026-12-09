@@ -1,4 +1,6 @@
-// vmpopc rd, vs2, vm
+// wid_w (match 0x5008a00b, mask 0xfdfff07f)
+// wid.w: wm, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 reg_t sew = P.VU.vsew;

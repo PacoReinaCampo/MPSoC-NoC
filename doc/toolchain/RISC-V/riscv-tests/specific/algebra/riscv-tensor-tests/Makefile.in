@@ -1,0 +1,31 @@
+#=======================================================================
+# Makefile for riscv-tensor-tests
+#-----------------------------------------------------------------------
+
+src_dir := @abs_srcdir@
+prefix := @prefix@
+XLEN := @XLEN@
+RISCV_GCC := @RISCV_GCC@
+RISCV_OBJDUMP := @RISCV_OBJDUMP@
+PYTHON := @PYTHON@
+RISCV_GCC := $(or $(RISCV_GCC),riscv64-unknown-elf-gcc)
+RISCV_OBJDUMP := $(or $(RISCV_OBJDUMP),riscv64-unknown-elf-objdump -d)
+PYTHON := $(or $(PYTHON),python3)
+DESTDIR ?=
+dest = $(DESTDIR)$(prefix)/share/riscv-tensor-tests/isa
+
+.DEFAULT_GOAL := all
+.PHONY: all isa install clean
+all: isa
+
+include $(src_dir)/isa/Makefile
+
+install: isa
+	mkdir -p "$(dest)"
+	install -m 644 -t "$(dest)" -- $(tests) $(dumps)
+	install -m 644 "$(generated)/manifest.json" "$(dest)/manifest-rv$(XLEN).json"
+
+clean:
+	rm -rf -- generated
+	if test -d isa; then find isa -maxdepth 1 -type f -name 'rv*-p-*' -delete; fi
+	rm -f -- isa/.directory

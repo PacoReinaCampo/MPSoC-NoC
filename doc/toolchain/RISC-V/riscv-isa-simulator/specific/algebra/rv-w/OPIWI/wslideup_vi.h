@@ -1,4 +1,6 @@
-// vslideup.vi vd, vs2, rs1
+// wslideup_wi (match 0x3800300b, mask 0xfc00707f)
+// wslideup.wi: wm, ws2, zimm5, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_CHECK_SLIDE(true);
 
 const reg_t offset = insn.v_zimm5();

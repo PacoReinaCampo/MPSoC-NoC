@@ -1,4 +1,6 @@
-// vmsof.m rd, vs2, vm
+// wmsof_m (match 0x5001200b, mask 0xfc0ff07f)
+// wmsof.m: wm, ws2, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 require(P.VU.vsew >= e8 && P.VU.vsew <= e64);
 require_vector(true);
 require(P.VU.vstart->read() == 0);

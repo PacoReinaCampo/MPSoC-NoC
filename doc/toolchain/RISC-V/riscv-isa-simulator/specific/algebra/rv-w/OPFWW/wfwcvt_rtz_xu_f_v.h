@@ -1,4 +1,6 @@
-// vfwcvt.rtz,xu.f.v vd, vs2, vm
+// wfwcvt_rtz_xu_f_w (match 0x4807100b, mask 0xfc0ff07f)
+// wfwcvt.rtz.xu.f.w: wm, ws2, wd. Execute on the matrix register bank.
+static_assert(vector_handler_bank == 'w');
 VI_NON_ALTFMT_INSN
 
 VI_VFP_WCVT_FP_TO_INT(

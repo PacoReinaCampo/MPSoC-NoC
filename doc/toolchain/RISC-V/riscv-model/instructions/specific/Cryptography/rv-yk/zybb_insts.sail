@@ -13,7 +13,7 @@ union clause instruction = XYK_YANDN_YY : (bits(1), yregidx, yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPIYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YANDN_YY(ym, ys1, ys2, yd)
-  <-> 0b000001 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b000001 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YANDN_YY(ym, ys1, ys2, yd)
@@ -56,7 +56,7 @@ union clause instruction = XYK_YANDN_YX : (bits(1), yregidx, regidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPIYX _ CUSTOM-1"]
 mapping clause encdec = XYK_YANDN_YX(ym, ys2, rs1, yd)
-  <-> 0b000001 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b000001 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YANDN_YX(ym, ys2, rs1, yd)
@@ -98,7 +98,7 @@ union clause instruction = XYK_YBREY_Y : (bits(1), yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YBREY_Y(ym, ys2, yd)
-  <-> 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01010 @ 0b010 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01010 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_bb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YBREY_Y(ym, ys2, yd)
@@ -143,7 +143,7 @@ union clause instruction = XYK_YBREY8_Y : (bits(1), yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YBREY8_Y(ym, ys2, yd)
-  <-> 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01000 @ 0b010 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01000 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YBREY8_Y(ym, ys2, yd)
@@ -185,7 +185,7 @@ union clause instruction = XYK_YREY8_Y : (bits(1), yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YREY8_Y(ym, ys2, yd)
-  <-> 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01001 @ 0b010 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01001 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YREY8_Y(ym, ys2, yd)
@@ -227,7 +227,7 @@ union clause instruction = XYK_YCLZ_Y : (bits(1), yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YCLZ_Y (ym, ys2, yd)
-  <-> 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01100 @ 0b010 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01100 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_bb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YCLZ_Y (ym, ys2, yd)
@@ -270,7 +270,7 @@ union clause instruction = XYK_YCTZ_Y : (bits(1), yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YCTZ_Y (ym, ys2, yd)
-  <-> 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01101 @ 0b010 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01101 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_bb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YCTZ_Y (ym, ys2, yd)
@@ -313,7 +313,7 @@ union clause instruction = XYK_YCPOP_Y : (bits(1), yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPMYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YCPOP_Y (ym, ys2, yd)
-  <-> 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01110 @ 0b010 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010010 @ ym @ encdec_yreg(ys2) @ 0b01110 @ 0b010 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_bb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YCPOP_Y (ym, ys2, yd)
@@ -359,7 +359,7 @@ union clause instruction = XYK_YROL_YY : (bits(1), yregidx, yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPIYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YROL_YY(ym, ys1, ys2, yd)
-  <-> 0b010101 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010101 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YROL_YY(ym, ys1, ys2, yd)
@@ -403,7 +403,7 @@ union clause instruction = XYK_YROL_YX : (bits(1), yregidx, regidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPIYX _ CUSTOM-1"]
 mapping clause encdec = XYK_YROL_YX(ym, ys2, rs1, yd)
-  <-> 0b010101 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010101 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YROL_YX(ym, ys2, rs1, yd)
@@ -446,7 +446,7 @@ union clause instruction = XYK_YROR_YY : (bits(1), yregidx, yregidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPIYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YROR_YY(ym, ys1, ys2, yd)
-  <-> 0b010100 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010100 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YROR_YY(ym, ys1, ys2, yd)
@@ -490,7 +490,7 @@ union clause instruction = XYK_YROR_YX : (bits(1), yregidx, regidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPIYX _ CUSTOM-1"]
 mapping clause encdec = XYK_YROR_YX(ym, ys2, rs1, yd)
-  <-> 0b010100 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b010100 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YROR_YX(ym, ys2, rs1, yd)
@@ -533,7 +533,7 @@ union clause instruction = XYK_YROR_YI : (bits(1), yregidx, bits(6), yregidx)
 
 $[wavedrom "_ _ _ _ _ OPIYI _ CUSTOM-1"]
 mapping clause encdec = XYK_YROR_YI(ym, ys2, uimm, yd)
-  <-> 0b01010 @ uimm[5] @ ym @ encdec_yreg(ys2) @ uimm[4..0] @ 0b011 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b01010 @ uimm[5] @ ym @ encdec_yreg(ys2) @ uimm[4..0] @ 0b011 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_kb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YROR_YI(ym, ys2, uimm, yd)
@@ -576,7 +576,7 @@ union clause instruction = XYK_YWIDESLL_YY : (bits(1), yregidx, yregidx, yregidx
 
 $[wavedrom "_ _ _ _ OPIYY _ CUSTOM-1"]
 mapping clause encdec = XYK_YWIDESLL_YY (ym, ys2, ys1, yd)
-  <-> 0b110101 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b110101 @ ym @ encdec_yreg(ys2) @ encdec_yreg(ys1) @ 0b000 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_bb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YWIDESLL_YY (ym, ys2, ys1, yd)
@@ -629,7 +629,7 @@ union clause instruction = XYK_YWIDESLL_YX : (bits(1), yregidx, regidx, yregidx)
 
 $[wavedrom "_ _ _ _ OPIYX _ CUSTOM-1"]
 mapping clause encdec = XYK_YWIDESLL_YX (ym, ys2, rs1, yd)
-  <-> 0b110101 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b110101 @ ym @ encdec_yreg(ys2) @ encdec_reg(rs1) @ 0b100 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_bb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YWIDESLL_YX (ym, ys2, rs1, yd)
@@ -680,7 +680,7 @@ union clause instruction = XYK_YWIDESLL_YI : (bits(1), yregidx, bits(5), yregidx
 
 $[wavedrom "_ _ _ _ OPIYI _ CUSTOM-1"]
 mapping clause encdec = XYK_YWIDESLL_YI (ym, ys2, uimm, yd)
-  <-> 0b110101 @ ym @ encdec_yreg(ys2) @ uimm @ 0b011 @ encdec_yreg(yd) @ 0b0101011
+  <-> 0x0000 @ 0b110101 @ ym @ encdec_yreg(ys2) @ uimm @ 0b011 @ encdec_yreg(yd) @ 0b1011111
   when valid_ytype() & xy_crypto_bb_enabled() & (y_get_sew() <= 32 | (y_get_sew() == 64 & xy_64_enabled()))
 
 mapping clause assembly = XYK_YWIDESLL_YI (ym, ys2, uimm, yd)

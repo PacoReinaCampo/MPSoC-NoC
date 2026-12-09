@@ -17,7 +17,7 @@ mapping wk_encdec_vaesdf : zwk_waesdf_funct6 <-> bits(6) = {
 
 $[wavedrom "WAESDF.OP _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WAESDF(funct6, ws2, wd)
-  <-> wk_encdec_vaesdf(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00001 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ wk_encdec_vaesdf(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00001 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kned_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4) & (funct6 == XWK_ZWK_WAESDF_WW |
   zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow()))
 
@@ -74,7 +74,7 @@ mapping wk_encdec_vaesdm : zwk_waesdm_funct6 <-> bits(6) = {
 
 $[wavedrom "WAESDM.OP _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WAESDM(funct6, ws2, wd)
-  <-> wk_encdec_vaesdm(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00000 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ wk_encdec_vaesdm(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00000 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kned_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4) & (funct6 == XWK_ZWK_WAESDM_WW |
   zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow()))
 
@@ -132,7 +132,7 @@ mapping wk_encdec_vaesef : zwk_waesef_funct6 <-> bits(6) = {
 
 $[wavedrom "WAESEF.OP _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WAESEF(funct6, ws2, wd)
-  <-> wk_encdec_vaesef(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00011 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ wk_encdec_vaesef(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00011 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kned_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4) & (funct6 == XWK_ZWK_WAESEF_WW |
   zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow()))
 
@@ -189,7 +189,7 @@ mapping wk_encdec_vaesem : zwk_waesem_funct6 <-> bits(6) = {
 
 $[wavedrom "WAESEM.OP _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WAESEM(funct6, ws2, wd)
-  <-> wk_encdec_vaesem(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00010 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ wk_encdec_vaesem(funct6) @ 0b1 @ encdec_wreg(ws2) @ 0b00010 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kned_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4) & (funct6 == XWK_ZWK_WAESEM_WW |
   zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow()))
 
@@ -242,7 +242,7 @@ union clause instruction = XWK_WAESKF1_WI : (wregidx, bits(5), wregidx)
 
 $[wavedrom "_ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WAESKF1_WI(ws2, rnd, wd)
-  <-> 0b1000101 @ encdec_wreg(ws2) @ rnd @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b1000101 @ encdec_wreg(ws2) @ rnd @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kned_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4)
 
 function clause execute XWK_WAESKF1_WI(ws2, rnd, wd) = {
@@ -296,7 +296,7 @@ union clause instruction = XWK_WAESKF2_WI : (wregidx, bits(5), wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WAESKF2_WI(ws2, rnd, wd)
-  <-> 0b101010 @ 0b1 @ encdec_wreg(ws2) @ rnd @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b101010 @ 0b1 @ encdec_wreg(ws2) @ rnd @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kned_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4)
 
 function clause execute XWK_WAESKF2_WI(ws2, rnd, wd) = {
@@ -351,7 +351,7 @@ union clause instruction = XWK_WAESZ_WS : (wregidx, wregidx)
 
 $[wavedrom "_ _ _ _ OPMWW _ CUSTOM-2"]
 mapping clause encdec = XWK_WAESZ_WS(ws2, wd)
-  <-> 0b101001 @ 0b1 @ encdec_wreg(ws2) @ 0b00111 @ 0b010 @ encdec_wreg(wd) @ 0b1011011
+  <-> 0x0000 @ 0b101001 @ 0b1 @ encdec_wreg(ws2) @ 0b00111 @ 0b010 @ encdec_wreg(wd) @ 0b0011111
   when valid_wtype() & xw_crypto_kned_enabled() & w_get_sew() == 32 & zwk_check_encdec(128, 4) & zwk_valid_reg_overlap(ws2, wd, w_get_lmul_pow())
 
 function clause execute XWK_WAESZ_WS(ws2, wd) = {
