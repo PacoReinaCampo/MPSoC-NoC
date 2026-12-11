@@ -1,22 +1,28 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "AXI4_NoC_Deployment_diagram" {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.42, ranksep=0.66, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="AXI4 NoC | Deployment diagram", splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#40566D", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.09"];
+ edge [color="#506477", fontname="DejaVu Sans", fontsize=9, arrowsize=0.75];
+subgraph cluster_dev { label="«device» Development workstation"; color="#AABBCD"; style=rounded;
+py [label="«artifact» Python / MATLAB reference model"];
+rtl [label="«artifact» VHDL / SystemVerilog design"];
+tb [label="«executionEnvironment» Simulator / testbench"];
+dot [label="«artifact» UML DOT specification"];
+dot -> rtl [label="«trace»", style=dashed];
+rtl -> tb [label="«deploy»", style=dashed];
+py -> tb [label="scoreboard / expected packets"];
+}
+subgraph cluster_soc { label="«device» FPGA or ASIC SoC"; color="#AABBCD"; style=rounded;
+cpu [label="«executionEnvironment» CPU firmware"];
+fabric [label="«device» AMBA AXI4 MMIO fabric"];
+tiles [label="«device» NoC mesh\nX*Y router + NI tiles"];
+pads [label="«device» Clock/reset and IRQ fabric"];
+cpu -> fabric [label="register accesses"];
+fabric -> tiles [label="MMIO endpoints", dir=both];
+tiles -> pads [label="per-node IRQs"];
+pads -> cpu [label="interrupt delivery"];
+}
+rtl -> tiles [label="«manifest» / synthesis", style=dashed];
+tb -> tiles [label="verification target", style=dashed];
+limits [label="Single synchronous domain; no CDC or protocol tunneling.\nThis is a proposed deployment, not a claim of existing RTL.", shape=note, style=filled, fillcolor="#FFF5DB"];
+limits -> tiles [label="", style=dashed,arrowhead=none];
 }

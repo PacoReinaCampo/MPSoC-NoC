@@ -1,21 +1,3 @@
------------------------------------------------------------------------------------
---                                            __ _      _     _                  --
---                                           / _(_)    | |   | |                 --
---                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 --
---               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 --
---              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 --
---               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 --
---                  | |                                                          --
---                  |_|                                                          --
---                                                                               --
---                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
---                                                                               --
------------------------------------------------------------------------------------
-
------------------------------------------------------------------------------------
---                                                                               --
 -- Copyright (c) 2020-2024 by the author(s)                                      --
 --                                                                               --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy  --
@@ -40,71 +22,97 @@
 -- Author(s):                                                                    --
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           --
 --                                                                               --
------------------------------------------------------------------------------------
 
 with Ada.Text_IO;
-use Ada.Text_IO;
+with Peripheral_Design; use Peripheral_Design;
 
-with System.Assertions;
+procedure Peripheral_Test is
+   use type Word;
 
-with peripheral_design;
-use peripheral_design;
+   Base : constant Word := 16#180#;
+   Device : Model;
+   Reply : Bus_Output;
+   Peer : Core_Output;
+   Cycles : Natural := 0;
 
-procedure peripheral_test is
+   procedure Require (Condition : Boolean; Message : String) is
+   begin
+      if not Condition then
+         raise Program_Error with Message;
+      end if;
+   end Require;
 
-  data_a_in : float := 48.0;
-  data_b_in : float := 16.0;
- 
-  data_out : float;
+   --  A finite cycle budget makes deadlocked handshakes fail the test.
+   procedure Step (Signals : Bus_Input) is
+   begin
+      Cycles := Cycles + 1;
+      Require (Cycles <= 4096, "cycle budget exceeded");
+      Tick (Device, Signals, Reply, Peer);
+   end Step;
+
+   procedure Reset_Bus is
+   begin
+      Step ((Aresetn => False, others => <>));
+   end Reset_Bus;
+
+   --  Drive a complete transaction through this protocol's public tick API.
+   procedure Exchange
+     (Offset : Word; Writing : Boolean; Data, Strobe : Word; Result : out Word)
+   is
+      Address : constant Word := Base + Offset;
+      Signals : Bus_Input;
+   begin
+
+      if Writing then
+         --  Supply W before AW to exercise the independent channel buffers.
+         Signals := (Wvalid => True, Wdata => Data, Wstrb => Strobe, others => <>);
+         Step (Signals);
+         Require (Reply.Wready, "AXI write data accepted");
+         Signals := (Awvalid => True, Awaddr => Address, others => <>);
+         Step (Signals);
+         Require (Reply.Awready, "AXI write address accepted");
+         Step ((Bready => True, others => <>));
+         Require (Reply.Bvalid and Reply.Bresp = 0, "AXI write response");
+         Result := 0;
+      else
+         Step ((Arvalid => True, Araddr => Address, others => <>));
+         Require (Reply.Arready, "AXI read address accepted");
+         Step ((Rready => True, others => <>));
+         Require (Reply.Rvalid and Reply.Rlast and Reply.Rresp = 0, "AXI read response");
+         Result := Reply.Rdata;
+      end if;
+   end Exchange;
+
+   procedure Write_Word (Offset, Data : Word; Strobe : Word := 15) is
+      Ignored : Word;
+   begin
+      Exchange (Offset, True, Data, Strobe, Ignored);
+   end Write_Word;
+
+   procedure Verify_Read (Offset, Expected : Word) is
+      Data : Word;
+   begin
+      Exchange (Offset, False, 0, 15, Data);
+      Require (Data = Expected, "unexpected value at offset" & Word'Image (Offset) &
+        ": expected" & Word'Image (Expected) & ", observed" & Word'Image (Data));
+   end Verify_Read;
 
 begin
+   Initialize (Device, (Base_Address => Base, others => <>));
+   Reset_Bus;
 
-  peripheral_design.peripheral_scalar_adder(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in + data_b_in = data_out, "Scalar Adder");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  peripheral_design.peripheral_scalar_substractor(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in - data_b_in = data_out, "Scalar Substractor");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  peripheral_design.peripheral_scalar_multiplier(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in * data_b_in = data_out, "Scalar Multiplier");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-  peripheral_design.peripheral_scalar_divider(
-    data_a_in => data_a_in,
-    data_b_in => data_b_in,
-    data_out  => data_out
-  );
-
-  pragma Assert (data_a_in / data_b_in = data_out, "Scalar Divider");
-
-  Put(float'Image(data_out));
-
-  New_Line;
-
-end peripheral_test;
+   Verify_Read (Reg_Node_Info, 16#0002_0200#);
+   Write_Word (96 + Reg_IRQ_Enable, 1);
+   Write_Word (Reg_TX_Data, 16#C0DE_0123#);
+   Write_Word (Reg_TX_Destination, 3);
+   Write_Word (Reg_Command, 1);
+   for Cycle in 1 .. 6 loop
+      Step ((others => <>));
+   end loop;
+   Require (Peer.IRQ, "packet arrived at the enabled tile");
+   Verify_Read (96 + Reg_RX_Source, 0);
+   Verify_Read (96 + Reg_RX_Data, 16#C0DE_0123#);
+   Verify_Read (96 + Reg_Status, 1);
+   Require (not Peer.IRQ, "mailbox read deasserts interrupt");
+   Ada.Text_IO.Put_Line ("NoC AXI4 tests passed");
+end Peripheral_Test;

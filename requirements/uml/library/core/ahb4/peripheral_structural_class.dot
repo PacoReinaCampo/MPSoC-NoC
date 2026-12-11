@@ -1,24 +1,31 @@
-digraph structural_class_ahb4 {
-  // ahb4 bus node
-  ahb4_bus [label="{ahb4 bus|+ ClockFrequency : int|+ DataWidth : int|+ SupportsBurst : bool|+ SupportsMultiMaster : bool|+ SupportsProtocols : bool}" shape=record];
-  
-  // ahb4 Master node
-  ahb4Master [label="{ahb4Master|+ ID : int|+ Priority : int}" shape=record];
-  
-  // ahb4 Slave node
-  ahb4Slave [label="{ahb4Slave|+ ID : int}" shape=record];
-  
-  // ahb4 bus to ahb4 Master relationship
-  ahb4_bus -> ahb4Master [label="Controls"];
-  
-  // ahb4 bus to ahb4 Slave relationship
-  ahb4_bus -> ahb4Slave [label="Connected to"];
-  
-  // Additional attributes for ahb4 Master
-  ahb4Master -> ahb4_Arbitration [label="Uses"];
-  ahb4_Arbitration [label="{ahb4_Arbitration|+ ArbitrationType : string}" shape=record];
-  
-  // Additional attributes for ahb4 Slave
-  ahb4Slave -> ahb4_Protocol [label="Uses"];
-  ahb4_Protocol [label="{ahb4_Protocol|+ ProtocolVersion : string}" shape=record];
+digraph "AHB4_NoC_Class_diagram" {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.42, ranksep=0.66, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="AHB4 NoC | Class diagram", splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#40566D", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.09"];
+ edge [color="#506477", fontname="DejaVu Sans", fontsize=9, arrowsize=0.75];
+mesh [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>Mesh2D</B></TD></TR><TR><TD ALIGN="LEFT">X,Y : Integer = 2<BR/>FLIT_WIDTH : Integer = 32<BR/>CHANNELS : Integer = 1</TD></TR><TR><TD ALIGN="LEFT">+ tick()<BR/>+ connectNeighbors()</TD></TR></TABLE>>];
+ni [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>NetworkInterface</B></TD></TR><TR><TD ALIGN="LEFT">coord : Coordinate<BR/>expectHeader : Boolean<BR/>txStage : Flit</TD></TR><TR><TD ALIGN="LEFT">+ push() : Result<BR/>+ peek() : Flit<BR/>+ pop() : Result</TD></TR></TABLE>>];
+bus [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>MMIOTarget</B></TD></TR><TR><TD ALIGN="LEFT">base : Address<BR/>dataWidth : Integer</TD></TR><TR><TD ALIGN="LEFT">+ read(offset)<BR/>+ write(offset,data,mask)</TD></TR></TABLE>>];
+specific [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>AHB4Target</B></TD></TR><TR><TD ALIGN="LEFT">protocol : AMBA AHB-Lite<BR/>32-bit aligned MMIO; byte strobes on staging registers</TD></TR><TR><TD ALIGN="LEFT">+ acceptRequest()<BR/>+ completeResponse()</TD></TR></TABLE>>];
+router [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>Router</B></TD></TR><TR><TD ALIGN="LEFT">coord : Coordinate<BR/>ports : N,S,E,W,L</TD></TR><TR><TD ALIGN="LEFT">+ routeXY(header) : Port<BR/>+ tick()</TD></TR></TABLE>>];
+fifo [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>FlitFIFO</B></TD></TR><TR><TD ALIGN="LEFT">depth : Integer = 4<BR/>count : Integer</TD></TR><TR><TD ALIGN="LEFT">+ enqueue(flit)<BR/>+ dequeue()<BR/>+ peek()</TD></TR></TABLE>>];
+arb [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>RoundRobinArbiter</B></TD></TR><TR><TD ALIGN="LEFT">owner : Optional Port<BR/>next : Port</TD></TR><TR><TD ALIGN="LEFT">+ select(requests)<BR/>+ releaseOnTail()</TD></TR></TABLE>>];
+flit [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>Flit</B></TD></TR><TR><TD ALIGN="LEFT">data : UInt32<BR/>last : Boolean</TD></TR><TR><TD ALIGN="LEFT">+ destination() : Coordinate</TD></TR></TABLE>>];
+irq [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>InterruptController</B></TD></TR><TR><TD ALIGN="LEFT">enable : UInt2<BR/>error : Boolean</TD></TR><TR><TD ALIGN="LEFT">+ setError()<BR/>+ clearW1C()<BR/>+ irq() : Boolean</TD></TR></TABLE>>];
+link [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>ReadyValidLink</B></TD></TR><TR><TD ALIGN="LEFT">valid,ready,last : Boolean<BR/>data : UInt32</TD></TR><TR><TD ALIGN="LEFT">+ transfer() : Boolean</TD></TR></TABLE>>];
+specific -> bus [label="generalization", arrowhead=empty];
+mesh -> router [label="X*Y", dir=both, arrowtail=diamond, arrowhead=none];
+mesh -> ni [label="X*Y", dir=both,arrowtail=diamond,arrowhead=none];
+ni -> bus [label="1", dir=both,arrowtail=diamond,arrowhead=none];
+ni -> fifo [label="2", dir=both,arrowtail=diamond,arrowhead=none];
+ni -> irq [label="1", dir=both,arrowtail=diamond,arrowhead=none];
+router -> fifo [label="input ports", dir=both,arrowtail=diamond,arrowhead=none];
+router -> arb [label="output ports", dir=both,arrowtail=diamond,arrowhead=none];
+fifo -> flit [label="0..depth", arrowhead=none];
+router -> link [label="1..5", arrowhead=none];
+contract [label="{output reservation held until tail handshake}\n{valid && !ready implies payload stable}\n{X,Y in 1..255; destination inside mesh}", shape=note, style=filled, fillcolor="#FFF5DB"];
+contract -> router [label="", style=dashed,arrowhead=none];
+map [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>Register</B></TD><TD BGCOLOR="#DCE8F3"><B>Offset</B></TD><TD BGCOLOR="#DCE8F3"><B>Access</B></TD><TD BGCOLOR="#DCE8F3"><B>Meaning</B></TD></TR><TR><TD ALIGN="LEFT">TX_DATA</TD><TD ALIGN="LEFT">0x00</TD><TD ALIGN="LEFT">RW</TD><TD ALIGN="LEFT">Staging word, byte masked</TD></TR><TR><TD ALIGN="LEFT">TX_META</TD><TD ALIGN="LEFT">0x04</TD><TD ALIGN="LEFT">RW</TD><TD ALIGN="LEFT">bit 0 = LAST</TD></TR><TR><TD ALIGN="LEFT">TX_PUSH</TD><TD ALIGN="LEFT">0x08</TD><TD ALIGN="LEFT">WO</TD><TD ALIGN="LEFT">bit 0 = enqueue staged flit</TD></TR><TR><TD ALIGN="LEFT">RX_DATA</TD><TD ALIGN="LEFT">0x0C</TD><TD ALIGN="LEFT">RO</TD><TD ALIGN="LEFT">Peek head data, no pop</TD></TR><TR><TD ALIGN="LEFT">RX_META</TD><TD ALIGN="LEFT">0x10</TD><TD ALIGN="LEFT">RO</TD><TD ALIGN="LEFT">bit 0 = head LAST</TD></TR><TR><TD ALIGN="LEFT">RX_POP</TD><TD ALIGN="LEFT">0x14</TD><TD ALIGN="LEFT">WO</TD><TD ALIGN="LEFT">bit 0 = remove head</TD></TR><TR><TD ALIGN="LEFT">STATUS</TD><TD ALIGN="LEFT">0x18</TD><TD ALIGN="LEFT">RO</TD><TD ALIGN="LEFT">bit 0 TX_FULL; bit 1 RX_EMPTY</TD></TR><TR><TD ALIGN="LEFT">IRQ_ENABLE</TD><TD ALIGN="LEFT">0x1C</TD><TD ALIGN="LEFT">RW</TD><TD ALIGN="LEFT">bit 0 RX_AVAILABLE; bit 1 ERROR</TD></TR><TR><TD ALIGN="LEFT">IRQ_STATUS</TD><TD ALIGN="LEFT">0x20</TD><TD ALIGN="LEFT">R/W1C*</TD><TD ALIGN="LEFT">bit 0 live RX_AVAILABLE; bit 1 sticky ERROR (W1C)</TD></TR><TR><TD ALIGN="LEFT">NODE_ID</TD><TD ALIGN="LEFT">0x24</TD><TD ALIGN="LEFT">RO</TD><TD ALIGN="LEFT">x[7:0], y[15:8]</TD></TR><TR><TD ALIGN="LEFT">MESH_CFG</TD><TD ALIGN="LEFT">0x28</TD><TD ALIGN="LEFT">RO</TD><TD ALIGN="LEFT">X[7:0], Y[15:8]</TD></TR></TABLE>>];
+mmio_rules [label="Commands use bit 0 and require its byte lane enabled.\nFull PUSH / empty POP / invalid header: no FIFO mutation; set ERROR.\nRX_DATA and RX_META return zero on empty; read has no side effect.\nRX_AVAILABLE is live; only ERROR is W1C; new error dominates clear.\nHeader: x[7:0], y[15:8], upper bits reserved zero.\n32-bit aligned MMIO; byte strobes on staging registers; Two-cycle ERROR: HREADYOUT=0 then 1", shape=note, style=filled, fillcolor="#FFF5DB"];
+map -> mmio_rules [label="", style=invis];
+bus -> map [label="register contract", style=dashed,arrowhead=none];
 }

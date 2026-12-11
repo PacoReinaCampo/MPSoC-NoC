@@ -1,21 +1,3 @@
------------------------------------------------------------------------------------
---                                            __ _      _     _                  --
---                                           / _(_)    | |   | |                 --
---                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 --
---               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 --
---              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 --
---               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 --
---                  | |                                                          --
---                  |_|                                                          --
---                                                                               --
---                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
---                                                                               --
------------------------------------------------------------------------------------
-
------------------------------------------------------------------------------------
---                                                                               --
 -- Copyright (c) 2020-2024 by the author(s)                                      --
 --                                                                               --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy  --
@@ -40,39 +22,95 @@
 -- Author(s):                                                                    --
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           --
 --                                                                               --
------------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Interfaces;
 
-package peripheral_design is
+package Peripheral_Design is
+   subtype Word is Interfaces.Unsigned_32;
+   use type Word;
 
-  procedure peripheral_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+   Reg_TX_Data : constant Word := 0;
+   Reg_TX_Destination : constant Word := 4;
+   Reg_Command : constant Word := 8;
+   Reg_RX_Data : constant Word := 12;
+   Reg_RX_Source : constant Word := 16;
+   Reg_Status : constant Word := 20;
+   Reg_IRQ_Enable : constant Word := 24;
+   Reg_Node_Info : constant Word := 28;
 
-  procedure peripheral_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+   Decode_Error : exception;
+   Access_Error : exception;
 
-  procedure peripheral_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+   type Configuration is record
+      Base_Address : Word := 0;
+      Wait_States : Natural := 0;
 
-  procedure peripheral_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+      Mesh_X, Mesh_Y : Positive range 1 .. 16 := 2;
+   end record;
 
-end peripheral_design;
+   type Bus_Input is record
+      Hsel, Hwrite, Hmastlock : Boolean := False;
+      Hready, Hresetn : Boolean := True;
+      Haddr, Hwdata : Word := 0;
+      Htrans, Hburst, Hprot : Natural := 0;
+      Hsize : Natural := 2;
+   end record;
+
+   type Bus_Output is record
+      Hreadyout : Boolean := True;
+      Hresp : Boolean := False;
+      Hrdata : Word := 0;
+   end record;
+
+   type Core_Output is record
+      IRQ : Boolean := False;
+   end record;
+
+   type Model is private;
+
+   --  Configure a fresh device and validate the address window.
+   procedure Initialize (Device : in out Model; Config : Configuration := (others => <>));
+
+   --  Return sampled bus and peripheral outputs, then advance one clock edge.
+   procedure Tick
+     (Device  : in out Model;
+      Signals : Bus_Input;
+      Reply   : out Bus_Output;
+      Outputs : out Core_Output);
+
+private
+   subtype Tile_Index is Natural range 0 .. 255;
+   type Direction is (Local, East, West, North, South);
+   type Packet is record
+      Valid : Boolean := False;
+      Source, Destination : Tile_Index := 0;
+      Data : Word := 0;
+   end record;
+   type Router_Inputs is array (Direction) of Packet;
+   type Tile_State is record
+      Inputs : Router_Inputs;
+      Inbox : Packet;
+      Staged_Data, RX_High : Word := 0;
+      Staged_Destination : Tile_Index := 0;
+      IRQ_Enabled : Boolean := False;
+      First_Grant : Direction := Local;
+   end record;
+   type Tile_Array is array (Tile_Index) of Tile_State;
+
+   type Port_State is record
+      Saved : Bus_Input;
+      Pending, Error_Phase : Boolean := False;
+      Delay_Left : Natural := 0;
+   end record;
+
+   type Core_State is record
+      Tiles : Tile_Array;
+   end record;
+
+   type Model is record
+      Config : Configuration;
+      Window : Interfaces.Unsigned_64 := 0;
+      Port : Port_State;
+      Core : Core_State;
+   end record;
+end Peripheral_Design;

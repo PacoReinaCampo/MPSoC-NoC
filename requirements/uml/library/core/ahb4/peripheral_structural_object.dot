@@ -1,22 +1,26 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "AHB4_NoC_Object_diagram" {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.42, ranksep=0.66, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="AHB4 NoC | Object diagram", splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#40566D", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.09"];
+ edge [color="#506477", fontname="DejaVu Sans", fontsize=9, arrowsize=0.75];
+mesh [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>mesh0 : Mesh2D</B></TD></TR><TR><TD ALIGN="LEFT">X=2; Y=2; FLIT_WIDTH=32; CHANNELS=1</TD></TR></TABLE>>];
+source [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>ni00 : NetworkInterface</B></TD></TR><TR><TD ALIGN="LEFT">coord=(0,0); TX count=0; expectHeader=true</TD></TR><TR><TD ALIGN="LEFT">TX_DATA=0x000000A5; TX_META.LAST=1</TD></TR></TABLE>>];
+r00 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>r00 : Router</B></TD></TR><TR><TD ALIGN="LEFT">coord=(0,0); east owner=FREE</TD></TR></TABLE>>];
+r10 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>r10 : Router</B></TD></TR><TR><TD ALIGN="LEFT">coord=(1,0); south owner=WEST</TD></TR><TR><TD ALIGN="LEFT">west FIFO=[tail]; count=1</TD></TR></TABLE>>];
+r11 [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>r11 : Router</B></TD></TR><TR><TD ALIGN="LEFT">coord=(1,1); local owner=NORTH</TD></TR></TABLE>>];
+dest [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>ni11 : NetworkInterface</B></TD></TR><TR><TD ALIGN="LEFT">coord=(1,1); RX count=1</TD></TR><TR><TD ALIGN="LEFT">RX_DATA=0x00000101; RX_META.LAST=0</TD></TR><TR><TD ALIGN="LEFT">IRQ_ENABLE=1; IRQ_STATUS=1; IRQ=1</TD></TR></TABLE>>];
+tail [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>tail : Flit</B></TD></TR><TR><TD ALIGN="LEFT">data=0x000000A5; last=1</TD></TR></TABLE>>];
+hdr [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>header : Flit</B></TD></TR><TR><TD ALIGN="LEFT">data=0x00000101; last=0; dest=(1,1)</TD></TR></TABLE>>];
+target [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>target00 : AHB4Target</B></TD></TR><TR><TD ALIGN="LEFT">AMBA AHB-Lite; width=32</TD></TR><TR><TD ALIGN="LEFT">state=IDLE; no pending response</TD></TR></TABLE>>];
+mesh -> source [label="contains", dir=none];
+mesh -> r00 [label="contains", dir=none];
+mesh -> r10 [label="contains", dir=none];
+mesh -> r11 [label="contains", dir=none];
+source -> target [label="MMIO", dir=none];
+r00 -> r10 [label="east/west", dir=none];
+r10 -> r11 [label="south/north", dir=none];
+r11 -> dest [label="local", dir=none];
+r10 -> tail [label="west FIFO head", dir=none];
+dest -> hdr [label="RX FIFO head", dir=none];
+snapshot [label="Illustrative snapshot: header delivered; tail waiting at (1,0).\nNo host POP yet; router (0,0) has already forwarded tail.", shape=note, style=filled, fillcolor="#FFF5DB"];
+snapshot -> r10 [label="", style=dashed,arrowhead=none];
 }

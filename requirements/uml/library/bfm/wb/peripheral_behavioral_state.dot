@@ -1,64 +1,41 @@
-digraph behavioral_state_wb {
-  node [shape = circle, style=filled, fillcolor=lightblue];
-  
-  // Estados
-  IDLE [label="IDLE"];
-  ADDRESS_PHASE [label="ADDRESSESS\nPHASE"];
-  DATA_PHASE [label="DATA\nPHASE"];
-  ACK_PHASE [label="ACKNOWLEDGE\nPHASE"];
-  ERROR [label="ERROR"];
-
-  // Transiciones
-  IDLE -> ADDRESS_PHASE [label="Address\nRequest"];
-  ADDRESS_PHASE -> DATA_PHASE [label="Address\nAcknowledge"];
-  ADDRESS_PHASE -> ERROR [label="Address\nError"];
-  DATA_PHASE -> ACK_PHASE [label="Data\nAcknowledge"];
-  DATA_PHASE -> ERROR [label="Data\nError"];
-  ACK_PHASE -> IDLE [label="ACK"];
-  ACK_PHASE -> ERROR [label="ACK\nError"];
-  ERROR -> IDLE [label="Reset"];
-
-  // Subestados de la fase de datos
-  subgraph cluster_data_phase {
-    label = " DATA PHASE";
-    style = rounded;
-    color = lightgrey;
-    node [shape=ellipse, style=filled, fillcolor=lightgrey];
-    WAIT [label="WAIT"];
-    WRITE [label="WRITE"];
-    READ [label="READ"];
-    ERROR -> WAIT [label="Reset"];
-    DATA_PHASE -> WAIT [label="Start"];
-    WAIT -> WRITE [label="Write\nRequest"];
-    WAIT -> READ [label="Read\nRequest"];
-    WRITE -> WAIT [label="Write\nAcknowledge"];
-    READ -> WAIT [label="Read\nAcknowledge"];
-  }
-
-  // Subestados de la fase de dirección
-  subgraph cluster_address_phase {
-    label = " ADDRESS PHASE";
-    style = rounded;
-    color = lightgrey;
-    node [shape=ellipse, style=filled, fillcolor=lightgrey];
-    WAIT_ADDRESS [label="WAIT"];
-    ADDRESS [label="ADDRESSESS"];
-    ERROR -> WAIT_ADDRESS [label="Reset"];
-    ADDRESS_PHASE -> WAIT_ADDRESS [label="Start"];
-    WAIT_ADDRESS -> ADDRESS [label="Address\nRequest"];
-    ADDRESS -> ADDRESS_PHASE [label="Address\nAcknowledge"];
-  }
-
-  // Subestados de la fase de ACK
-  subgraph cluster_ack_phase {
-    label = " DATA PHASE";
-    style = rounded;
-    color = lightgrey;
-    node [shape=ellipse, style=filled, fillcolor=lightgrey];
-    WAIT_ACK [label="WAIT"];
-    ACK [label="ACKNOWLEDGE"];
-    ERROR -> WAIT_ACK [label="Reset"];
-    ACK_PHASE -> WAIT_ACK [label="Start"];
-    WAIT_ACK -> ACK [label="ACK"];
-  }
+digraph "WB_NoC_State_machine_diagram" {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.42, ranksep=0.66, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="WB NoC | State machine diagram", splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#40566D", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.09"];
+ edge [color="#506477", fontname="DejaVu Sans", fontsize=9, arrowsize=0.75];
+subgraph cluster_bus { label="Wishbone B4 Classic target state machine"; color="#AABBCD"; style=rounded;
+idle [label="IDLE"];
+access [label="ACCESS"];
+idle -> access [label="CYC & STB"];
+access -> access [label="!ACK & !ERR; request stable"];
+access -> idle [label="ACK or ERR; complete"];
+}
+subgraph cluster_inj { label="Source NI packet admission"; color="#AABBCD"; style=rounded;
+head [label="EXPECT_HEADER"];
+body [label="EXPECT_BODY"];
+head -> body [label="PUSH valid header; LAST=0"];
+head -> head [label="Valid header with LAST=1 or rejected PUSH"];
+body -> body [label="Accepted body LAST=0 or full rejection"];
+body -> head [label="Accepted LAST=1"];
+}
+subgraph cluster_port { label="Per-output router state machine"; color="#AABBCD"; style=rounded;
+free [label="FREE"];
+locked [label="RESERVED(input)"];
+stall [label="HOLD_FLIT"];
+free -> locked [label="RR selects eligible header; reserve"];
+locked -> stall [label="valid & !ready; hold owner/data/LAST"];
+stall -> stall [label="!ready"];
+stall -> locked [label="handshake & !LAST"];
+locked -> locked [label="Body handshake or wait for next flit"];
+locked -> free [label="LAST handshake; update RR"];
+stall -> free [label="LAST handshake; update RR"];
+}
+subgraph cluster_rx { label="Destination NI FIFO / interrupt"; color="#AABBCD"; style=rounded;
+empty [label="EMPTY"];
+nonempty [label="NONEMPTY"];
+empty -> nonempty [label="Enqueue; RX_AVAILABLE=1"];
+nonempty -> nonempty [label="Enqueue or POP with data remaining"];
+nonempty -> empty [label="POP final entry; no concurrent enqueue"];
+}
+reset [label="Reset: all FIFOs empty, reservations free, source expects header.\nReset is global and quiescent; in-flight packets discarded.\nSticky ERROR set dominates W1C; RX_AVAILABLE is live.", shape=note, style=filled, fillcolor="#FFF5DB"];
+reset -> head [label="", style=dashed,arrowhead=none];
 }

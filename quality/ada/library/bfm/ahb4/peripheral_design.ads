@@ -1,21 +1,3 @@
------------------------------------------------------------------------------------
---                                            __ _      _     _                  --
---                                           / _(_)    | |   | |                 --
---                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 --
---               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 --
---              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 --
---               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 --
---                  | |                                                          --
---                  |_|                                                          --
---                                                                               --
---                                                                               --
---              Peripheral-NTM for MPSoC                                         --
---              Neural Turing Machine for MPSoC                                  --
---                                                                               --
------------------------------------------------------------------------------------
-
------------------------------------------------------------------------------------
---                                                                               --
 -- Copyright (c) 2020-2024 by the author(s)                                      --
 --                                                                               --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy  --
@@ -39,40 +21,104 @@
 -- ============================================================================= --
 -- Author(s):                                                                    --
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>                           --
---                                                                               --
------------------------------------------------------------------------------------
 
-with Ada.Text_IO;
-use Ada.Text_IO;
+with Interfaces;
+with Ada.Unchecked_Conversion;
 
-package peripheral_design is
+package Peripheral_Design is
+   subtype Word is Interfaces.Unsigned_32;
+   use type Word;
 
-  procedure peripheral_scalar_adder (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+   Reg_Operand_A : constant Word := 0;
+   Reg_Operand_B : constant Word := 4;
+   Reg_Command : constant Word := 8;
+   Reg_Result : constant Word := 12;
 
-  procedure peripheral_scalar_substractor (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+   Decode_Error : exception;
+   Access_Error : exception;
 
-  procedure peripheral_scalar_multiplier (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+   type Configuration is record
+      Base_Address : Word := 0;
+      Wait_States : Natural := 0;
 
-  procedure peripheral_scalar_divider (
-    data_a_in : in float;
-    data_b_in : in float;
-    
-    data_out : out float
-  );
+   end record;
 
-end peripheral_design;
+   type Bus_Input is record
+      Hsel, Hwrite, Hmastlock : Boolean := False;
+      Hready, Hresetn : Boolean := True;
+      Haddr, Hwdata : Word := 0;
+      Htrans, Hburst, Hprot : Natural := 0;
+      Hsize : Natural := 2;
+   end record;
+
+   type Bus_Output is record
+      Hreadyout : Boolean := True;
+      Hresp : Boolean := False;
+      Hrdata : Word := 0;
+   end record;
+
+   type Model is private;
+
+   --  Configure a fresh device and validate the address window.
+   procedure Initialize (Device : in out Model; Config : Configuration := (others => <>));
+
+   --  Return sampled bus and peripheral outputs, then advance one clock edge.
+   procedure Tick
+     (Device : in out Model;
+      Signals : Bus_Input;
+      Reply : out Bus_Output);
+
+   --  Drive a bounded, single-word bus transaction using the supplied clock.
+   --  Clock must sample the target response and advance one rising edge.
+   procedure Transfer
+     (Clock : not null access procedure (Signals : Bus_Input; Reply : out Bus_Output);
+      Address : Word; Writing : Boolean; Data, Byte_Enable : Word; Result : out Word;
+      Timeout : Positive := 64);
+
+   --  The scalar reference uses the native 32-bit Float representation on the bus.
+   function Encode is new Ada.Unchecked_Conversion (Float, Word);
+   function Decode_Result is new Ada.Unchecked_Conversion (Word, Float);
+
+   --  Add the operands.
+   procedure Peripheral_Scalar_Adder
+     (Data_A_In : Float;
+      Data_B_In : Float;
+      Data_Out  : out Float);
+
+   --  Subtract the second operand from the first.
+   procedure Peripheral_Scalar_Substractor
+     (Data_A_In : Float;
+      Data_B_In : Float;
+      Data_Out  : out Float);
+
+   --  Multiply the operands.
+   procedure Peripheral_Scalar_Multiplier
+     (Data_A_In : Float;
+      Data_B_In : Float;
+      Data_Out  : out Float);
+
+   --  Divide the first operand by the second.
+   procedure Peripheral_Scalar_Divider
+     (Data_A_In : Float;
+      Data_B_In : Float;
+      Data_Out  : out Float);
+
+private
+
+   type Port_State is record
+      Saved : Bus_Input;
+      Pending, Error_Phase : Boolean := False;
+      Delay_Left : Natural := 0;
+   end record;
+
+   type Core_State is record
+      Operand_A, Operand_B, Result : Word := 0;
+   end record;
+
+   type Model is record
+      Config : Configuration;
+      Window : Interfaces.Unsigned_64 := 0;
+      Port : Port_State;
+      Core : Core_State;
+   end record;
+end Peripheral_Design;

@@ -1,22 +1,30 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "AXI4_NoC_Interaction_overview_diagram" {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.42, ranksep=0.66, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="AXI4 NoC | Interaction overview diagram", splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#40566D", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.09"];
+ edge [color="#506477", fontname="DejaVu Sans", fontsize=9, arrowsize=0.75];
+start [label="", shape=circle, width=.18, fixedsize=true, fillcolor="#40566D"];
+cfg [label="«ref» Initialize endpoint\nRead NODE_ID/MESH_CFG; enable IRQ"];
+fork [label="", shape=box, fixedsize=true, width=3.3,height=.08,fillcolor="#40566D"];
+tx [label="«ref» Host injection\nStage -> PUSH -> next flit"];
+net [label="«ref» Concurrent routing\nXY + arbitration + flow control"];
+rx [label="«ref» Host reception\nIRQ or poll -> peek -> POP"];
+join [label="", shape=box, fixedsize=true,width=3.3,height=.08,fillcolor="#40566D"];
+verify [label="Packet tail consumed?", shape=diamond];
+error [label="«ref» Service sticky ERROR\nClear W1C; retry rejected command"];
+finish [label="", shape=doublecircle,width=.2,fixedsize=true,fillcolor="#40566D"];
+start -> cfg [label=""];
+cfg -> fork [label=""];
+fork -> tx [label=""];
+fork -> net [label=""];
+fork -> rx [label=""];
+tx -> join [label="tail enqueued"];
+net -> join [label="tail delivered"];
+rx -> join [label="tail popped"];
+join -> verify [label=""];
+verify -> finish [label="yes"];
+verify -> finish [label="no: scenario failed"];
+tx -> error [label="rejected command"];
+error -> tx [label="retry or report failure"];
+bus [label="AMBA AXI4 endpoint\nSLVERR for unsupported or invalid access; drain rejected write burst; return requested read beat count\nThe join is a test scenario, not a hardware barrier.", shape=note, style=filled, fillcolor="#FFF5DB"];
+bus -> cfg [label="", style=dashed, arrowhead=none];
 }

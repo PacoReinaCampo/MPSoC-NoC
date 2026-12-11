@@ -1,22 +1,12 @@
-digraph finite_state_machine {
-	fontname="Helvetica,Arial,sans-serif"
-	node [fontname="Helvetica,Arial,sans-serif"]
-	edge [fontname="Helvetica,Arial,sans-serif"]
-	rankdir=LR;
-	node [shape = doublecircle]; 0 3 4 8;
-	node [shape = circle];
-	0 -> 2 [label = "SS(B)"];
-	0 -> 1 [label = "SS(S)"];
-	1 -> 3 [label = "S($end)"];
-	2 -> 6 [label = "SS(b)"];
-	2 -> 5 [label = "SS(a)"];
-	2 -> 4 [label = "S(A)"];
-	5 -> 7 [label = "S(b)"];
-	5 -> 5 [label = "S(a)"];
-	6 -> 6 [label = "S(b)"];
-	6 -> 5 [label = "S(a)"];
-	7 -> 8 [label = "S(b)"];
-	7 -> 5 [label = "S(a)"];
-	8 -> 6 [label = "S(b)"];
-	8 -> 5 [label = "S(a)"];
+digraph "TL_NoC_Timing_diagram" {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.42, ranksep=0.66, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="TL NoC | Timing diagram", splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#40566D", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.09"];
+ edge [color="#506477", fontname="DejaVu Sans", fontsize=9, arrowsize=0.75];
+bus [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>Bus signal / event</B></TD><TD BGCOLOR="#DCE8F3"><B>C0</B></TD><TD BGCOLOR="#DCE8F3"><B>C1</B></TD><TD BGCOLOR="#DCE8F3"><B>C2</B></TD><TD BGCOLOR="#DCE8F3"><B>C3</B></TD><TD BGCOLOR="#DCE8F3"><B>C4</B></TD><TD BGCOLOR="#DCE8F3"><B>C5</B></TD></TR><TR><TD ALIGN="LEFT">a_valid</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD></TR><TR><TD ALIGN="LEFT">a_ready</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD></TR><TR><TD ALIGN="LEFT">a_opcode</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">PutFull</TD><TD ALIGN="LEFT">PutFull</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">a_address</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">TX_PUSH</TD><TD ALIGN="LEFT">TX_PUSH</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">a_data / mask</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">1 / F</TD><TD ALIGN="LEFT">1 / F</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">d_valid</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD></TR><TR><TD ALIGN="LEFT">d_ready</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD></TR><TR><TD ALIGN="LEFT">d_denied</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">MMIO commit</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">PUSH</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD></TR></TABLE>>];
+link [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>Link signal / event</B></TD><TD BGCOLOR="#DCE8F3"><B>C0</B></TD><TD BGCOLOR="#DCE8F3"><B>C1</B></TD><TD BGCOLOR="#DCE8F3"><B>C2</B></TD><TD BGCOLOR="#DCE8F3"><B>C3</B></TD><TD BGCOLOR="#DCE8F3"><B>C4</B></TD><TD BGCOLOR="#DCE8F3"><B>C5</B></TD><TD BGCOLOR="#DCE8F3"><B>C6</B></TD></TR><TR><TD ALIGN="LEFT">valid</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD></TR><TR><TD ALIGN="LEFT">ready</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD></TR><TR><TD ALIGN="LEFT">data</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">HDR</TD><TD ALIGN="LEFT">HDR</TD><TD ALIGN="LEFT">HDR</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">0xA5</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">last</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">reservation</TD><TD ALIGN="LEFT">FREE</TD><TD ALIGN="LEFT">OWNED</TD><TD ALIGN="LEFT">OWNED</TD><TD ALIGN="LEFT">OWNED</TD><TD ALIGN="LEFT">OWNED</TD><TD ALIGN="LEFT">OWNED</TD><TD ALIGN="LEFT">FREE</TD></TR><TR><TD ALIGN="LEFT">transfer</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">HDR</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">TAIL</TD><TD ALIGN="LEFT">-</TD></TR></TABLE>>];
+rx [shape=plain, label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="5" COLOR="#AABBCD"><TR><TD BGCOLOR="#DCE8F3"><B>RX endpoint event</B></TD><TD BGCOLOR="#DCE8F3"><B>C0</B></TD><TD BGCOLOR="#DCE8F3"><B>C1</B></TD><TD BGCOLOR="#DCE8F3"><B>C2</B></TD><TD BGCOLOR="#DCE8F3"><B>C3</B></TD><TD BGCOLOR="#DCE8F3"><B>C4</B></TD></TR><TR><TD ALIGN="LEFT">enqueue</TD><TD ALIGN="LEFT">HDR</TD><TD ALIGN="LEFT">TAIL</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">peek</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">HDR</TD><TD ALIGN="LEFT">TAIL</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">POP commit</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">-</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">-</TD></TR><TR><TD ALIGN="LEFT">occupancy before edge</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">2</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD></TR><TR><TD ALIGN="LEFT">RX_AVAILABLE before edge</TD><TD ALIGN="LEFT">0</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">1</TD><TD ALIGN="LEFT">0</TD></TR></TABLE>>];
+notes [label="Each column is sampled at its ending rising edge; independent illustrative windows.\nBus panel: successful TX_PUSH (staging performed earlier, except BB).\nLink panel: payload stable during backpressure; tail releases reservation.\nRX panel: peeks are nondestructive; POP is a separate command.\nNo fixed end-to-end latency is promised.", shape=note, style=filled, fillcolor="#FFF5DB"];
+bus -> link [label="", style=invis];
+link -> rx [label="", style=invis];
+rx -> notes [label="", style=invis];
 }

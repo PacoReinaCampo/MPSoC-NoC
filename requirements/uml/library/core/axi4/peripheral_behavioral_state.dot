@@ -1,78 +1,60 @@
-digraph behavioral_state_axi4 {
-  node [shape = circle, style=filled, fillcolor=lightblue];
-
-  // Estados
-  IDLE [label="IDLE"];
-  READ_ADDRESS_PHASE [label="READ ADDRESS\nPHASE"];
-  WRITE_ADDRESS_PHASE [label="WRITE ADDRESS\nPHASE"];
-  READ_DATA_PHASE [label="READ DATA\nPHASE"];
-  WRITE_DATA_PHASE [label="WRITE DATA\nPHASE"];
-  RESPONSE [label="RESPONSE"];
-  ERROR [label="ERROR"];
-
-  // Transiciones
-  IDLE -> READ_ADDRESS_PHASE [label="Read\nAddress\nRequest"];
-  IDLE -> WRITE_ADDRESS_PHASE [label="Write\nAddress\nRequest"];
-  READ_ADDRESS_PHASE -> READ_DATA_PHASE [label="Read\nAddress\nAcknowledge"];
-  READ_ADDRESS_PHASE -> ERROR [label="Read\nAddress\nError"];
-  WRITE_ADDRESS_PHASE -> WRITE_DATA_PHASE [label="Write\nAddress\nAcknowledge"];
-  WRITE_ADDRESS_PHASE -> ERROR [label="Write\nAddress\nError"];
-  READ_DATA_PHASE -> RESPONSE [label="Read\nAcknowledge"];
-  READ_DATA_PHASE -> ERROR [label="Read\nError"];
-  WRITE_DATA_PHASE -> RESPONSE [label="Write\nAcknowledge"];
-  WRITE_DATA_PHASE -> ERROR [label="Write\nError"];
-  RESPONSE -> IDLE [label="Reset"];
-  ERROR -> IDLE [label="Reset"];
-
-  // Subestados de la fase de dirección de lectura
-  subgraph cluster_read_address_phase {
-    label = "READ ADDRESS PHASE";
-    style = rounded;
-    color = lightgrey;
-    node [shape=ellipse, style=filled, fillcolor=lightgrey];
-    WAIT_READ_ADDRESS [label="WAIT"];
-    READ_ADDRESS_REQUEST [label="READ ADDRESS\nREQUEST"];
-    WAIT_READ_ADDRESS -> READ_ADDRESS_REQUEST [label="Start"];
-    READ_ADDRESS_REQUEST -> READ_ADDRESS_PHASE [label="Address\nRequest"];
-    READ_ADDRESS_PHASE -> WAIT_READ_ADDRESS [label="Reset"];
-  }
-
-  // Subestados de la fase de dirección de escritura
-  subgraph cluster_write_address_phase {
-    label = "WRITE ADDRESS PHASE";
-    style = rounded;
-    color = lightgrey;
-    node [shape=ellipse, style=filled, fillcolor=lightgrey];
-    WAIT_WRITE_ADDRESS [label="WAIT"];
-    WRITE_ADDRESS_REQUEST [label="WRITE ADDRESS\nREQUEST"];
-    WAIT_WRITE_ADDRESS -> WRITE_ADDRESS_REQUEST [label="Start"];
-    WRITE_ADDRESS_REQUEST -> WRITE_ADDRESS_PHASE [label="Address\nRequest"];
-    WRITE_ADDRESS_PHASE -> WAIT_WRITE_ADDRESS [label="Reset"];
-  }
-
-  // Subestados de la fase de datos de lectura
-  subgraph cluster_read_data_phase {
-    label = "READ DATA PHASE";
-    style = rounded;
-    color = lightgrey;
-    node [shape=ellipse, style=filled, fillcolor=lightgrey];
-    WAIT_READ_DATA [label="WAIT"];
-    DATA_REQUEST [label="READ DATA\nREQUEST"];
-    WAIT_READ_DATA -> DATA_REQUEST [label="Start"];
-    DATA_REQUEST -> READ_DATA_PHASE [label="Data\nRequest"];
-    READ_DATA_PHASE -> WAIT_READ_DATA [label="Reset"];
-  }
-
-  // Subestados de la fase de datos de escritura
-  subgraph cluster_write_data_phase {
-    label = "WRITE DATA PHASE";
-    style = rounded;
-    color = lightgrey;
-    node [shape=ellipse, style=filled, fillcolor=lightgrey];
-    WAIT_WRITE_DATA [label="WAIT"];
-    DATA_RESPONSE [label="WRITE DATA\nREQUEST"];
-    WAIT_WRITE_DATA -> DATA_RESPONSE [label="Start"];
-    DATA_RESPONSE -> WRITE_DATA_PHASE [label="Data\nRequest"];
-    WRITE_DATA_PHASE -> WAIT_WRITE_DATA [label="Reset"];
-  }
+digraph "AXI4_NoC_State_machine_diagram" {
+ graph [rankdir=TB, bgcolor="white", pad=0.3, nodesep=0.42, ranksep=0.66, fontname="DejaVu Sans", fontsize=19, labelloc=t, label="AXI4 NoC | State machine diagram", splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#EFF5FA", color="#40566D", fontname="DejaVu Sans", fontsize=10, margin="0.14,0.09"];
+ edge [color="#506477", fontname="DejaVu Sans", fontsize=9, arrowsize=0.75];
+subgraph cluster_bus { label="AMBA AXI4 target state machine"; color="#AABBCD"; style=rounded;
+idle [label="IDLE"];
+capture [label="CAPTURE"];
+execute [label="EXECUTE"];
+reject [label="REJECT"];
+response [label="RESPONSE"];
+idle -> capture [label="AW or W handshake"];
+capture -> capture [label="Wait for missing AW/W"];
+capture -> execute [label="Both present; valid single beat"];
+capture -> reject [label="Unsupported burst or access"];
+execute -> response [label="Commit once; BVALID"];
+response -> response [label="BREADY=0; hold response"];
+response -> idle [label="BVALID & BREADY"];
+reject -> response [label="Drain to final W beat; SLVERR"];
+}
+subgraph cluster_ar { label="Independent AXI read path"; color="#AABBCD"; style=rounded;
+aridle [label="AR_IDLE"];
+arresp [label="R_RESPONSE"];
+arerr [label="R_REJECT"];
+aridle -> arresp [label="AR handshake; valid single beat; snapshot read"];
+aridle -> arerr [label="Unsupported burst; capture ARLEN/ID"];
+arresp -> arresp [label="RREADY=0; hold payload"];
+arresp -> aridle [label="R handshake; RLAST=1"];
+arerr -> arerr [label="Return error beats; advance only on handshake"];
+arerr -> aridle [label="Final R handshake"];
+}
+subgraph cluster_inj { label="Source NI packet admission"; color="#AABBCD"; style=rounded;
+head [label="EXPECT_HEADER"];
+body [label="EXPECT_BODY"];
+head -> body [label="PUSH valid header; LAST=0"];
+head -> head [label="Valid header with LAST=1 or rejected PUSH"];
+body -> body [label="Accepted body LAST=0 or full rejection"];
+body -> head [label="Accepted LAST=1"];
+}
+subgraph cluster_port { label="Per-output router state machine"; color="#AABBCD"; style=rounded;
+free [label="FREE"];
+locked [label="RESERVED(input)"];
+stall [label="HOLD_FLIT"];
+free -> locked [label="RR selects eligible header; reserve"];
+locked -> stall [label="valid & !ready; hold owner/data/LAST"];
+stall -> stall [label="!ready"];
+stall -> locked [label="handshake & !LAST"];
+locked -> locked [label="Body handshake or wait for next flit"];
+locked -> free [label="LAST handshake; update RR"];
+stall -> free [label="LAST handshake; update RR"];
+}
+subgraph cluster_rx { label="Destination NI FIFO / interrupt"; color="#AABBCD"; style=rounded;
+empty [label="EMPTY"];
+nonempty [label="NONEMPTY"];
+empty -> nonempty [label="Enqueue; RX_AVAILABLE=1"];
+nonempty -> nonempty [label="Enqueue or POP with data remaining"];
+nonempty -> empty [label="POP final entry; no concurrent enqueue"];
+}
+reset [label="Reset: all FIFOs empty, reservations free, source expects header.\nReset is global and quiescent; in-flight packets discarded.\nSticky ERROR set dominates W1C; RX_AVAILABLE is live.", shape=note, style=filled, fillcolor="#FFF5DB"];
+reset -> head [label="", style=dashed,arrowhead=none];
 }
