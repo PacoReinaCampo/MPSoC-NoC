@@ -1,21 +1,4 @@
 ###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
-
-###################################################################################
-##                                                                               ##
 ## Copyright (c) 2022-2023 by the author(s)                                      ##
 ##                                                                               ##
 ## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
@@ -42,43 +25,610 @@
 ##                                                                               ##
 ###################################################################################
 
-import random
+"""Exercise the NoC tile bus, mesh, and receive interrupts over APB4."""
 
-from scalar import peripheral_scalar_adder as scalar_adder
-from scalar import peripheral_scalar_subtractor as scalar_subtractor
-from scalar import peripheral_scalar_multiplier as scalar_multiplier
-from scalar import peripheral_scalar_divider as scalar_divider
+from pathlib import Path
+import sys
 
-def test_scalar_adder():
-
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_adder.peripheral_scalar_adder(data_a_in, data_b_in) == data_a_in + data_b_in
-
-def test_scalar_subtractor():
-
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_subtractor.peripheral_scalar_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in
-
-def test_scalar_multiplier():
-  
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_multiplier.peripheral_scalar_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in
-
-def test_scalar_divider():
-  
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_divider.peripheral_scalar_divider(data_a_in, data_b_in) == data_a_in / data_b_in
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "library" / "core" / "apb4"))
+from peripheral_design import PeripheralDesign
 
 
-test_scalar_adder()
-test_scalar_subtractor()
-test_scalar_multiplier()
-test_scalar_divider()
+def run_case(model, cycles):
+    for cycle, (inputs, expected) in enumerate(cycles, 1):
+        actual = model.tick(**inputs)
+        for pin, value in expected.items():
+            assert actual[pin] == value, (
+                f"Cycle {cycle}, {pin}: expected {value}, got {actual[pin]}"
+            )
+    return len(cycles)
+
+
+def main():
+    total = 0
+
+    # 2 by 2 mesh.
+    model = PeripheralDesign(mesh_x=2, mesh_y=2)
+    cycles = [
+
+        # Reset and inspect the tile geometry and interrupt state.
+        (dict(presetn=0),
+         dict()),
+        (dict(presetn=0),
+         dict()),
+        (dict(),
+         dict(irq=0)),
+        (dict(psel=1, paddr=124),
+         dict(pready=0)),
+        (dict(psel=1, paddr=124, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x20203)),
+        (dict(psel=1, paddr=116),
+         dict(pready=0)),
+        (dict(psel=1, paddr=116, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+        (dict(psel=1, paddr=120, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=120, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+
+        # Fill the diagonal path and reject injection while the source is busy.
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x9abcdef0, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x9abcdef0, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x76543210, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x76543210, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xdeadbeef, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xdeadbeef, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=3, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x1357ace0, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x1357ace0, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=20),
+         dict(pready=0)),
+        (dict(psel=1, paddr=20, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=1)),
+
+        # Drain the destination mailbox and verify ordering, source, and IRQ.
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(psel=1, paddr=116),
+         dict(pready=0)),
+        (dict(psel=1, paddr=116, penable=1),
+         dict(pready=1, pslverr=0, prdata=3)),
+        (dict(psel=1, paddr=112),
+         dict(pready=0)),
+        (dict(psel=1, paddr=112, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=108),
+         dict(pready=0)),
+        (dict(psel=1, paddr=108, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x9abcdef0)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(psel=1, paddr=116),
+         dict(pready=0)),
+        (dict(psel=1, paddr=116, penable=1),
+         dict(pready=1, pslverr=0, prdata=3)),
+        (dict(psel=1, paddr=112),
+         dict(pready=0)),
+        (dict(psel=1, paddr=112, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=108),
+         dict(pready=0)),
+        (dict(psel=1, paddr=108, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x76543210)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(psel=1, paddr=116),
+         dict(pready=0)),
+        (dict(psel=1, paddr=116, penable=1),
+         dict(pready=1, pslverr=0, prdata=3)),
+        (dict(psel=1, paddr=112),
+         dict(pready=0)),
+        (dict(psel=1, paddr=112, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=108),
+         dict(pready=0)),
+        (dict(psel=1, paddr=108, penable=1),
+         dict(pready=1, pslverr=0, prdata=0xdeadbeef)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(psel=1, paddr=116),
+         dict(pready=0)),
+        (dict(psel=1, paddr=116, penable=1),
+         dict(pready=1, pslverr=0, prdata=3)),
+        (dict(psel=1, paddr=112),
+         dict(pready=0)),
+        (dict(psel=1, paddr=112, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=108),
+         dict(pready=0)),
+        (dict(psel=1, paddr=108, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x1357ace0)),
+        (dict(),
+         dict(irq=0)),
+        (dict(psel=1, paddr=108),
+         dict(pready=0)),
+        (dict(psel=1, paddr=108, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+
+        # Report invalid destinations, read-only registers, and unmapped addresses.
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=4, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=4, pstrb=15, penable=1),
+         dict(pready=1, pslverr=1)),
+        (dict(psel=1, paddr=4),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, penable=1),
+         dict(pready=1, pslverr=0, prdata=3)),
+        (dict(psel=1, paddr=20, pwrite=1, pwdata=3, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=20, pwrite=1, pwdata=3, pstrb=15, penable=1),
+         dict(pready=1, pslverr=1)),
+        (dict(psel=1, paddr=128),
+         dict(pready=0)),
+        (dict(psel=1, paddr=128, penable=1),
+         dict(pready=1, pslverr=1, prdata=0)),
+
+        # Send in the reverse direction and deliver a local flit.
+        (dict(psel=1, paddr=100, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=100, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=96, pwrite=1, pwdata=0xa5bad00d, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=96, pwrite=1, pwdata=0xa5bad00d, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=104, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=104, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(psel=1, paddr=16),
+         dict(pready=0)),
+        (dict(psel=1, paddr=16, penable=1),
+         dict(pready=1, pslverr=0, prdata=3)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0xa5bad00d)),
+        (dict(psel=1, paddr=36, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=36, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=32, pwrite=1, pwdata=0x55aa1122, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=32, pwrite=1, pwdata=0x55aa1122, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=40, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=40, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=48),
+         dict(pready=0)),
+        (dict(psel=1, paddr=48, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+        (dict(psel=1, paddr=44),
+         dict(pready=0)),
+        (dict(psel=1, paddr=44, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x55aa1122)),
+
+        # Route three contenders to one destination and release the blocked mailboxes.
+        (dict(psel=1, paddr=4, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x10001000, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0x10001000, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=36, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=36, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=32, pwrite=1, pwdata=0x20002000, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=32, pwrite=1, pwdata=0x20002000, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=40, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=40, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=68, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=68, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=64, pwrite=1, pwdata=0x30003000, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=64, pwrite=1, pwdata=0x30003000, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=72, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=72, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(psel=1, paddr=16),
+         dict(pready=0)),
+        (dict(psel=1, paddr=16, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x10001000)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(psel=1, paddr=16),
+         dict(pready=0)),
+        (dict(psel=1, paddr=16, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x20002000)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(psel=1, paddr=16),
+         dict(pready=0)),
+        (dict(psel=1, paddr=16, penable=1),
+         dict(pready=1, pslverr=0, prdata=2)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x30003000)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+
+        # Reset with traffic in flight.
+        (dict(psel=1, paddr=68, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=68, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=64, pwrite=1, pwdata=0xaaaaaaaa, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=64, pwrite=1, pwdata=0xaaaaaaaa, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=72, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=72, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(presetn=0),
+         dict()),
+        (dict(psel=1, paddr=20),
+         dict(pready=0)),
+        (dict(psel=1, paddr=20, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=64),
+         dict(pready=0)),
+        (dict(psel=1, paddr=64, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+    ]
+    total += run_case(model, cycles)
+
+    # 3 by 2 mesh.
+    model = PeripheralDesign(mesh_x=3, mesh_y=2)
+    cycles = [
+
+        # Discover the configured mesh and enable the far endpoint interrupt.
+        (dict(presetn=0),
+         dict(irq=0)),
+        (dict(psel=1, paddr=188),
+         dict(pready=0)),
+        (dict(psel=1, paddr=188, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x20305)),
+        (dict(psel=1, paddr=184, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=184, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=180),
+         dict(pready=0)),
+        (dict(psel=1, paddr=180, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+
+        # Send from the origin and verify the endpoint mailbox and interrupt.
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=5, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=5, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xfedc1234, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xfedc1234, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(psel=1, paddr=176),
+         dict(pready=0)),
+        (dict(psel=1, paddr=176, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=172),
+         dict(pready=0)),
+        (dict(psel=1, paddr=172, penable=1),
+         dict(pready=1, pslverr=0, prdata=0xfedc1234)),
+        (dict(),
+         dict(irq=0)),
+
+        # Route back to the origin and check the edge of the register window.
+        (dict(psel=1, paddr=164, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=164, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=160, pwrite=1, pwdata=0xaabbccdd, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=160, pwrite=1, pwdata=0xaabbccdd, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=168, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=168, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(psel=1, paddr=16),
+         dict(pready=0)),
+        (dict(psel=1, paddr=16, penable=1),
+         dict(pready=1, pslverr=0, prdata=5)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0xaabbccdd)),
+        (dict(psel=1, paddr=20),
+         dict(pready=0)),
+        (dict(psel=1, paddr=20, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=6, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=6, pstrb=15, penable=1),
+         dict(pready=1, pslverr=1)),
+        (dict(psel=1, paddr=220),
+         dict(pready=0)),
+        (dict(psel=1, paddr=220, penable=1),
+         dict(pready=1, pslverr=1, prdata=0)),
+    ]
+    total += run_case(model, cycles)
+
+    # 1 by 1 mesh.
+    model = PeripheralDesign(mesh_x=1, mesh_y=1)
+    cycles = [
+
+        # Discover the configured mesh and enable the far endpoint interrupt.
+        (dict(presetn=0),
+         dict(irq=0)),
+        (dict(psel=1, paddr=28),
+         dict(pready=0)),
+        (dict(psel=1, paddr=28, penable=1),
+         dict(pready=1, pslverr=0, prdata=0x10100)),
+        (dict(psel=1, paddr=24, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=24, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=20),
+         dict(pready=0)),
+        (dict(psel=1, paddr=20, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+
+        # Send from the origin and verify the endpoint mailbox and interrupt.
+        (dict(psel=1, paddr=4, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xfedc1234, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xfedc1234, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(psel=1, paddr=16),
+         dict(pready=0)),
+        (dict(psel=1, paddr=16, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0xfedc1234)),
+        (dict(),
+         dict(irq=0)),
+
+        # Route back to the origin and check the edge of the register window.
+        (dict(psel=1, paddr=4, pwrite=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xaabbccdd, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, pwrite=1, pwdata=0xaabbccdd, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=8, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=0)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(psel=1, paddr=16),
+         dict(pready=0)),
+        (dict(psel=1, paddr=16, penable=1),
+         dict(pready=1, pslverr=0, prdata=0)),
+        (dict(psel=1, paddr=12),
+         dict(pready=0)),
+        (dict(psel=1, paddr=12, penable=1),
+         dict(pready=1, pslverr=0, prdata=0xaabbccdd)),
+        (dict(psel=1, paddr=20),
+         dict(pready=0)),
+        (dict(psel=1, paddr=20, penable=1),
+         dict(pready=1, pslverr=0, prdata=1)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=1, pstrb=15),
+         dict(pready=0)),
+        (dict(psel=1, paddr=4, pwrite=1, pwdata=1, pstrb=15, penable=1),
+         dict(pready=1, pslverr=1)),
+        (dict(psel=1, paddr=60),
+         dict(pready=0)),
+        (dict(psel=1, paddr=60, penable=1),
+         dict(pready=1, pslverr=1, prdata=0)),
+    ]
+    total += run_case(model, cycles)
+
+    print(f"APB4 NoC passed {total} cycles.")
+
+
+if __name__ == "__main__":
+    main()

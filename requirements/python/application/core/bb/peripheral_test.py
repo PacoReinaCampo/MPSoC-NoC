@@ -1,21 +1,4 @@
 ###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
-
-###################################################################################
-##                                                                               ##
 ## Copyright (c) 2022-2023 by the author(s)                                      ##
 ##                                                                               ##
 ## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
@@ -42,43 +25,610 @@
 ##                                                                               ##
 ###################################################################################
 
-import random
+"""Exercise the NoC tile bus, mesh, and receive interrupts over BackBone."""
 
-from scalar import peripheral_scalar_adder as scalar_adder
-from scalar import peripheral_scalar_subtractor as scalar_subtractor
-from scalar import peripheral_scalar_multiplier as scalar_multiplier
-from scalar import peripheral_scalar_divider as scalar_divider
+from pathlib import Path
+import sys
 
-def test_scalar_adder():
-
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_adder.peripheral_scalar_adder(data_a_in, data_b_in) == data_a_in + data_b_in
-
-def test_scalar_subtractor():
-
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_subtractor.peripheral_scalar_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in
-
-def test_scalar_multiplier():
-  
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_multiplier.peripheral_scalar_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in
-
-def test_scalar_divider():
-  
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_divider.peripheral_scalar_divider(data_a_in, data_b_in) == data_a_in / data_b_in
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "library" / "core" / "bb"))
+from peripheral_design import PeripheralDesign
 
 
-test_scalar_adder()
-test_scalar_subtractor()
-test_scalar_multiplier()
-test_scalar_divider()
+def run_case(model, cycles):
+    for cycle, (inputs, expected) in enumerate(cycles, 1):
+        actual = model.tick(**inputs)
+        for pin, value in expected.items():
+            assert actual[pin] == value, (
+                f"Cycle {cycle}, {pin}: expected {value}, got {actual[pin]}"
+            )
+    return len(cycles)
+
+
+def main():
+    total = 0
+
+    # 2 by 2 mesh.
+    model = PeripheralDesign(mesh_x=2, mesh_y=2)
+    cycles = [
+
+        # Reset and inspect the tile geometry and interrupt state.
+        (dict(puc_rst=1),
+         dict()),
+        (dict(puc_rst=1),
+         dict()),
+        (dict(),
+         dict(irq=0)),
+        (dict(per_en=1, per_addr=254),
+         dict(per_dout=0x203)),
+        (dict(per_en=1, per_addr=255),
+         dict(per_dout=2)),
+        (dict(per_en=1, per_addr=250),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=251),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=252, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=253, per_we=3),
+         dict()),
+
+        # Fill the diagonal path and reject injection while the source is busy.
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=3),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0xdef0),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0x9abc),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=3),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0x3210),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0x7654),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=3),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0xbeef),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0xdead),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=3),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0xace0),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0x1357),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=202),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=203),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+
+        # Drain the destination mailbox and verify ordering, source, and IRQ.
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(per_en=1, per_addr=250),
+         dict(per_dout=3)),
+        (dict(per_en=1, per_addr=251),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=248),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=249),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=246),
+         dict(per_dout=0xdef0)),
+        (dict(per_en=1, per_addr=247),
+         dict(per_dout=0x9abc)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(per_en=1, per_addr=250),
+         dict(per_dout=3)),
+        (dict(per_en=1, per_addr=251),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=248),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=249),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=246),
+         dict(per_dout=0x3210)),
+        (dict(per_en=1, per_addr=247),
+         dict(per_dout=0x7654)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(per_en=1, per_addr=250),
+         dict(per_dout=3)),
+        (dict(per_en=1, per_addr=251),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=248),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=249),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=246),
+         dict(per_dout=0xbeef)),
+        (dict(per_en=1, per_addr=247),
+         dict(per_dout=0xdead)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(per_en=1, per_addr=250),
+         dict(per_dout=3)),
+        (dict(per_en=1, per_addr=251),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=248),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=249),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=246),
+         dict(per_dout=0xace0)),
+        (dict(per_en=1, per_addr=247),
+         dict(per_dout=0x1357)),
+        (dict(),
+         dict(irq=0)),
+        (dict(per_en=1, per_addr=246),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=247),
+         dict(per_dout=0)),
+
+        # Report invalid destinations, read-only registers, and unmapped addresses.
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=4),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=194),
+         dict(per_dout=3)),
+        (dict(per_en=1, per_addr=195),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=202, per_we=3, per_din=3),
+         dict()),
+        (dict(per_en=1, per_addr=203, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=0x100),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=0x101),
+         dict(per_dout=0)),
+
+        # Send in the reverse direction and deliver a local flit.
+        (dict(per_en=1, per_addr=242, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=243, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=240, per_we=3, per_din=0xd00d),
+         dict()),
+        (dict(per_en=1, per_addr=241, per_we=3, per_din=0xa5ba),
+         dict()),
+        (dict(per_en=1, per_addr=244, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=245, per_we=3),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(per_en=1, per_addr=200),
+         dict(per_dout=3)),
+        (dict(per_en=1, per_addr=201),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0xd00d)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0xa5ba)),
+        (dict(per_en=1, per_addr=210, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=211, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=208, per_we=3, per_din=0x1122),
+         dict()),
+        (dict(per_en=1, per_addr=209, per_we=3, per_din=0x55aa),
+         dict()),
+        (dict(per_en=1, per_addr=212, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=213, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=216),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=217),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=214),
+         dict(per_dout=0x1122)),
+        (dict(per_en=1, per_addr=215),
+         dict(per_dout=0x55aa)),
+
+        # Route three contenders to one destination and release the blocked mailboxes.
+        (dict(per_en=1, per_addr=194, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0x1000),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0x1000),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=210, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=211, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=208, per_we=3, per_din=0x2000),
+         dict()),
+        (dict(per_en=1, per_addr=209, per_we=3, per_din=0x2000),
+         dict()),
+        (dict(per_en=1, per_addr=212, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=213, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=226, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=227, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=224, per_we=3, per_din=0x3000),
+         dict()),
+        (dict(per_en=1, per_addr=225, per_we=3, per_din=0x3000),
+         dict()),
+        (dict(per_en=1, per_addr=228, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=229, per_we=3),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(per_en=1, per_addr=200),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=201),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0x1000)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0x1000)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(per_en=1, per_addr=200),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=201),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0x2000)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0x2000)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(per_en=1, per_addr=200),
+         dict(per_dout=2)),
+        (dict(per_en=1, per_addr=201),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0x3000)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0x3000)),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+
+        # Reset with traffic in flight.
+        (dict(per_en=1, per_addr=226, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=227, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=224, per_we=3, per_din=0xaaaa),
+         dict()),
+        (dict(per_en=1, per_addr=225, per_we=3, per_din=0xaaaa),
+         dict()),
+        (dict(per_en=1, per_addr=228, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=229, per_we=3),
+         dict()),
+        (dict(puc_rst=1),
+         dict()),
+        (dict(per_en=1, per_addr=202),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=203),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=224),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=225),
+         dict(per_dout=0)),
+    ]
+    total += run_case(model, cycles)
+
+    # 3 by 2 mesh.
+    model = PeripheralDesign(mesh_x=3, mesh_y=2)
+    cycles = [
+
+        # Discover the configured mesh and enable the far endpoint interrupt.
+        (dict(puc_rst=1),
+         dict(irq=0)),
+        (dict(per_en=1, per_addr=0x11e),
+         dict(per_dout=0x305)),
+        (dict(per_en=1, per_addr=0x11f),
+         dict(per_dout=2)),
+        (dict(per_en=1, per_addr=0x11c, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=0x11d, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=0x11a),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=0x11b),
+         dict(per_dout=0)),
+
+        # Send from the origin and verify the endpoint mailbox and interrupt.
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=5),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0x1234),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0xfedc),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(per_en=1, per_addr=0x118),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=0x119),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=0x116),
+         dict(per_dout=0x1234)),
+        (dict(per_en=1, per_addr=0x117),
+         dict(per_dout=0xfedc)),
+        (dict(),
+         dict(irq=0)),
+
+        # Route back to the origin and check the edge of the register window.
+        (dict(per_en=1, per_addr=0x112, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=0x113, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=0x110, per_we=3, per_din=0xccdd),
+         dict()),
+        (dict(per_en=1, per_addr=0x111, per_we=3, per_din=0xaabb),
+         dict()),
+        (dict(per_en=1, per_addr=0x114, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=0x115, per_we=3),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(per_en=1, per_addr=200),
+         dict(per_dout=5)),
+        (dict(per_en=1, per_addr=201),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0xccdd)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0xaabb)),
+        (dict(per_en=1, per_addr=202),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=203),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=6),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=0x12e),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=0x12f),
+         dict(per_dout=0)),
+    ]
+    total += run_case(model, cycles)
+
+    # 1 by 1 mesh.
+    model = PeripheralDesign(mesh_x=1, mesh_y=1)
+    cycles = [
+
+        # Discover the configured mesh and enable the far endpoint interrupt.
+        (dict(puc_rst=1),
+         dict(irq=0)),
+        (dict(per_en=1, per_addr=206),
+         dict(per_dout=0x100)),
+        (dict(per_en=1, per_addr=207),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=204, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=205, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=202),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=203),
+         dict(per_dout=0)),
+
+        # Send from the origin and verify the endpoint mailbox and interrupt.
+        (dict(per_en=1, per_addr=194, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0x1234),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0xfedc),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict(irq=1)),
+        (dict(per_en=1, per_addr=200),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=201),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0x1234)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0xfedc)),
+        (dict(),
+         dict(irq=0)),
+
+        # Route back to the origin and check the edge of the register window.
+        (dict(per_en=1, per_addr=194, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=192, per_we=3, per_din=0xccdd),
+         dict()),
+        (dict(per_en=1, per_addr=193, per_we=3, per_din=0xaabb),
+         dict()),
+        (dict(per_en=1, per_addr=196, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=197, per_we=3),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(),
+         dict()),
+        (dict(per_en=1, per_addr=200),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=201),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=198),
+         dict(per_dout=0xccdd)),
+        (dict(per_en=1, per_addr=199),
+         dict(per_dout=0xaabb)),
+        (dict(per_en=1, per_addr=202),
+         dict(per_dout=1)),
+        (dict(per_en=1, per_addr=203),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=194, per_we=3, per_din=1),
+         dict()),
+        (dict(per_en=1, per_addr=195, per_we=3),
+         dict()),
+        (dict(per_en=1, per_addr=222),
+         dict(per_dout=0)),
+        (dict(per_en=1, per_addr=223),
+         dict(per_dout=0)),
+    ]
+    total += run_case(model, cycles)
+
+    print(f"BackBone NoC passed {total} cycles.")
+
+
+if __name__ == "__main__":
+    main()

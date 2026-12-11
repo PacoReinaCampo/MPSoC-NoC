@@ -1,0 +1,418 @@
+-- Cycle-based 2D mesh with memory-mapped endpoints on BackBone.
+-- Each single-flit packet carries a 32-bit payload and source and destination tile IDs.
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity peripheral_noc_bb is
+  generic (
+    MESH_X        : positive              := 2;
+    MESH_Y        : positive              := 2;
+    BASE_ADDR     : unsigned(31 downto 0) := x"00000180"
+  );
+  port (
+    mclk     : in  std_logic;
+    puc_rst  : in  std_logic;
+
+    -- Level interrupt from any enabled receive mailbox.
+    irq      : out std_logic;
+
+    -- BackBone bus interface.
+    per_addr : in  std_logic_vector(13 downto 0);
+    per_en   : in  std_logic;
+    per_we   : in  std_logic_vector(1 downto 0);
+    per_din  : in  std_logic_vector(15 downto 0);
+    per_dout : out std_logic_vector(15 downto 0)
+  );
+end entity;
+
+architecture rtl of peripheral_noc_bb is
+  subtype word_t is unsigned(31 downto 0);
+
+  constant NODES       : positive := MESH_X * MESH_Y;
+  constant TILE_STRIDE : positive := 32;
+  constant WINDOW_SIZE : positive := NODES * TILE_STRIDE;
+
+  -- Each tile occupies 32 bytes at BASE_ADDR + 32 * (x + y * MESH_X).
+  -- Write TX_DATA and TX_DEST, then write one to COMMAND bit 0 to inject.
+  -- Poll STATUS or enable the receive interrupt. Read RX_SOURCE before RX_DATA.
+  -- An invalid destination or a command issued while TX is busy is rejected.
+  constant REG_TX_DATA    : integer :=  0;  -- R/W: staged 32-bit payload.
+  constant REG_TX_DEST    : integer :=  4;  -- R/W: destination tile number.
+  constant REG_COMMAND    : integer :=  8;  -- W: bit 0 injects; reads return zero.
+  constant REG_RX_DATA    : integer := 12;  -- R: consumes the receive mailbox.
+  constant REG_RX_SOURCE  : integer := 16;  -- R: source tile of the last arrival.
+  constant REG_STATUS     : integer := 20;  -- R: bit 0 TX ready, bit 1 RX valid.
+  constant REG_IRQ_ENABLE : integer := 24;  -- R/W: bit 0 enables RX valid interrupt.
+  constant REG_NODE_INFO  : integer := 28;  -- R: tile, X size, Y size in bytes 0, 1, 2.
+
+  constant RESP_OKAY   : integer := 0;
+  constant RESP_SLVERR : integer := 2;
+  constant RESP_DECERR : integer := 3;
+
+  -- One input slot per direction of travel, plus a local injection slot.
+  constant LOCAL : integer := 0;
+  constant EAST  : integer := 1;
+  constant WEST  : integer := 2;
+  constant NORTH : integer := 3;
+  constant SOUTH : integer := 4;
+  constant PORTS : integer := 5;
+
+  type packet_t is record
+    valid       : boolean;
+    source      : natural range 0 to NODES - 1;
+    destination : natural range 0 to NODES - 1;
+    data        : word_t;
+  end record;
+
+  type endpoint_t is record
+    tx_data     : word_t;
+    tx_dest     : natural range 0 to NODES - 1;
+    irq_enable  : boolean;
+    grant_start : natural range 0 to PORTS - 1;
+    rx          : packet_t;
+    rx_high     : natural range 0 to 65535;
+  end record;
+
+  constant EMPTY_PACKET : packet_t := (false, 0, 0, (others => '0'));
+  constant EMPTY_ENDPOINT : endpoint_t := (
+    tx_data => (others => '0'), tx_dest => 0, irq_enable => false,
+    grant_start => 0, rx => EMPTY_PACKET, rx_high => 0
+  );
+
+  type input_array_t is array (0 to NODES - 1, 0 to PORTS - 1) of packet_t;
+  type endpoint_array_t is array (0 to NODES - 1) of endpoint_t;
+
+  type state_t is record
+    inputs   : input_array_t;
+    endpoint : endpoint_array_t;
+  end record;
+
+  type result_t is record
+    data : word_t;
+    err  : integer;
+  end record;
+
+  function word(n : integer) return word_t is
+  begin
+    return to_unsigned(n, 32);
+  end function;
+
+  function shl(v : word_t; n : integer) return word_t is
+  begin
+    return shift_left(v, n);
+  end function;
+
+  function pow2(n : integer) return integer is
+  begin
+    return to_integer(shift_left(to_unsigned(1, 32), n));
+  end function;
+
+  function field(v : word_t; lo, width : integer) return integer is
+  begin
+    return to_integer(shift_right(v, lo) and to_unsigned(pow2(width) - 1, 32));
+  end function;
+
+  function bitval(n, k : integer) return integer is
+  begin
+    return to_integer(shift_right(to_unsigned(n, 32), k) and to_unsigned(1, 32));
+  end function;
+
+  function has(n, k : integer) return boolean is
+  begin
+    return bitval(n, k) = 1;
+  end function;
+
+  function byte_mask(m : integer) return word_t is
+    variable v : word_t;
+  begin
+    v := word(0);
+    for k in 0 to 4 - 1 loop
+      if has(m, k) then
+        v := (v or shl(word(255), (8 * k)));
+      end if;
+    end loop;
+    return v;
+  end function;
+
+  function bit_in(v : std_logic) return integer is
+  begin
+    if v = '1' then
+      return 1;
+    end if;
+    return 0;
+  end function;
+
+  function bit_out(v : integer) return std_logic is
+  begin
+    if v /= 0 then
+      return '1';
+    end if;
+    return '0';
+  end function;
+
+  -- Return a byte displacement only for addresses inside the complete tile window.
+  function decode(addr : word_t) return integer is
+    variable delta : word_t;
+  begin
+    delta := addr - BASE_ADDR;
+    if delta >= word(WINDOW_SIZE) then
+      return -1;
+    end if;
+    return to_integer(delta);
+  end function;
+
+  function irq_active(s : state_t) return boolean is
+  begin
+    for tile in 0 to NODES - 1 loop
+      if s.endpoint(tile).irq_enable and s.endpoint(tile).rx.valid then
+        return true;
+      end if;
+    end loop;
+    return false;
+  end function;
+
+  -- Inspect a register without consuming a receive mailbox.
+  function peek_reg(s : state_t; tile, addr : integer) return word_t is
+    variable value : word_t;
+  begin
+    case addr is
+      when REG_TX_DATA =>
+        return s.endpoint(tile).tx_data;
+      when REG_TX_DEST =>
+        return word(s.endpoint(tile).tx_dest);
+      when REG_RX_DATA =>
+        if s.endpoint(tile).rx.valid then
+          return s.endpoint(tile).rx.data;
+        end if;
+        return word(0);
+      when REG_RX_SOURCE =>
+        return word(s.endpoint(tile).rx.source);
+      when REG_STATUS =>
+        value := word(0);
+        if not s.inputs(tile, LOCAL).valid then
+          value(0) := '1';
+        end if;
+        if s.endpoint(tile).rx.valid then
+          value(1) := '1';
+        end if;
+        return value;
+      when REG_IRQ_ENABLE =>
+        return word(boolean'pos(s.endpoint(tile).irq_enable));
+      when REG_NODE_INFO =>
+        return word(tile + MESH_X * 256 + MESH_Y * 65536);
+      when others =>
+        return word(0);
+    end case;
+  end function;
+
+  -- Apply one register access. Rejected writes leave the endpoint unchanged.
+  procedure access_reg(
+    variable s : inout state_t;
+    addr : in word_t;
+    wr : in integer;
+    data : in word_t;
+    mask : in integer;
+    variable result : out result_t
+  ) is
+    variable delta, tile, offset : integer;
+    variable enabled, value : word_t;
+  begin
+    result := (data => word(0), err => RESP_OKAY);
+    delta := decode(addr);
+    if delta < 0 then
+      result.err := RESP_DECERR;
+      return;
+    end if;
+    tile := delta / TILE_STRIDE;
+    offset := ((delta mod TILE_STRIDE) / 4) * 4;
+    enabled := byte_mask(mask);
+
+    if wr = 0 then
+      result.data := peek_reg(s, tile, offset) and enabled;
+      if offset = REG_RX_DATA and mask /= 0 then
+        s.endpoint(tile).rx.valid := false;
+      end if;
+      return;
+    end if;
+    if mask = 0 then
+      return;
+    end if;
+
+    value := (peek_reg(s, tile, offset) and not enabled) or (data and enabled);
+    case offset is
+      when REG_TX_DATA =>
+        s.endpoint(tile).tx_data := value;
+      when REG_TX_DEST =>
+        if value >= word(NODES) then
+          result.err := RESP_SLVERR;
+        else
+          s.endpoint(tile).tx_dest := to_integer(value);
+        end if;
+      when REG_COMMAND =>
+        if value(0) = '1' then
+          if s.inputs(tile, LOCAL).valid then
+            result.err := RESP_SLVERR;
+          else
+            s.inputs(tile, LOCAL) := (valid => true, source => tile,
+              destination => s.endpoint(tile).tx_dest, data => s.endpoint(tile).tx_data);
+          end if;
+        end if;
+      when REG_IRQ_ENABLE =>
+        s.endpoint(tile).irq_enable := value(0) = '1';
+      when others =>
+        result.err := RESP_SLVERR;
+    end case;
+  end procedure;
+
+  -- Route in X before Y. North increases Y in the mesh coordinate system.
+  function route(tile, destination : integer) return integer is
+  begin
+    if (destination mod MESH_X) > (tile mod MESH_X) then return EAST; end if;
+    if (destination mod MESH_X) < (tile mod MESH_X) then return WEST; end if;
+    if destination > tile then return NORTH; end if;
+    if destination < tile then return SOUTH; end if;
+    return LOCAL;
+  end function;
+
+  -- Each router grants at most one eligible input per cycle in round-robin order.
+  -- Read slot availability after MMIO and before routing so a packet moves at most one hop.
+  procedure tick_mesh(variable s : inout state_t) is
+    variable current : state_t;
+    variable port_id, direction, neighbor : integer;
+    variable packet : packet_t;
+    variable granted : boolean;
+  begin
+    current := s;
+    for tile in 0 to NODES - 1 loop
+      granted := false;
+      for choice in 0 to PORTS - 1 loop
+        port_id := (current.endpoint(tile).grant_start + choice) mod PORTS;
+        packet := current.inputs(tile, port_id);
+        if not granted and packet.valid then
+          direction := route(tile, packet.destination);
+          case direction is
+            when EAST   => neighbor := tile + 1;
+            when WEST   => neighbor := tile - 1;
+            when NORTH  => neighbor := tile + MESH_X;
+            when SOUTH  => neighbor := tile - MESH_X;
+            when others => neighbor := tile;
+          end case;
+
+          -- Each direction slot has exactly one upstream writer.
+          if direction = LOCAL then
+            if not current.endpoint(tile).rx.valid then
+              s.endpoint(tile).rx := packet;
+              granted := true;
+            end if;
+          elsif not current.inputs(neighbor, direction).valid then
+            s.inputs(neighbor, direction) := packet;
+            granted := true;
+          end if;
+          if granted then
+            s.inputs(tile, port_id).valid := false;
+            s.endpoint(tile).grant_start := (port_id + 1) mod PORTS;
+          end if;
+        end if;
+      end loop;
+    end loop;
+  end procedure;
+
+  function reset_state return state_t is
+    variable s : state_t;
+  begin
+    s.inputs   := (others => (others => EMPTY_PACKET));
+    s.endpoint := (others => EMPTY_ENDPOINT);
+    return s;
+  end function;
+
+  signal q, next_state : state_t := reset_state;
+begin
+
+  -- Validate the mesh geometry and the complete MMIO window.
+  assert MESH_X >= 1 and MESH_X <= 16 and MESH_Y >= 1 and MESH_Y <= 16
+    report "Mesh dimensions must be between 1 and 16" severity failure;
+  assert BASE_ADDR(1 downto 0) = "00"
+    report "BASE_ADDR must be word aligned" severity failure;
+  assert BASE_ADDR <= unsigned'(x"FFFFFFFF") - word(WINDOW_SIZE - 1)
+    report "Mesh register window exceeds the address space" severity failure;
+  assert BASE_ADDR <= word(32768 - WINDOW_SIZE)
+    report "Mesh register window exceeds the BackBone address space" severity failure;
+
+  -- Drive bus and interrupt outputs and compute the next state from the current clock cycle.
+  next_logic : process(all)
+    variable s          : state_t;
+    variable res        : result_t;
+    variable addr       : word_t;
+    variable offset     : integer;
+    variable high, tile : integer;
+    variable p_puc_rst  : integer;
+    variable p_irq      : integer;
+    variable p_per_addr : integer;
+    variable p_per_en   : integer;
+    variable p_per_we   : integer;
+    variable p_per_din  : integer;
+    variable p_per_dout : integer;
+  begin
+    p_puc_rst  := bit_in(puc_rst);
+    p_irq      := 0;
+    p_per_addr := to_integer(unsigned(per_addr));
+    p_per_en   := bit_in(per_en);
+    p_per_we   := to_integer(unsigned(per_we));
+    p_per_din  := to_integer(unsigned(per_din));
+    p_per_dout := 0;
+    s          := q;
+    res.data   := word(0);
+    res.err    := RESP_OKAY;
+    if (p_puc_rst = 1) then
+      s := reset_state;
+    else
+      p_irq := boolean'pos(irq_active(s));
+
+      -- BackBone addresses 16-bit words. Unselected devices drive zero.
+      -- The low-half RX_DATA read pops once and latches the high half for that tile.
+      addr := shl(word(p_per_addr), 1);
+      offset := decode(addr);
+      if p_per_en = 1 and offset >= 0 then
+        tile := offset / TILE_STRIDE;
+        high := field(word(offset), 1, 1);
+        offset := ((offset mod TILE_STRIDE) / 4) * 4;
+        if p_per_we = 0 then
+          if offset = REG_RX_DATA then
+            if high = 0 then
+              access_reg(s, addr, 0, word(0), 15, res);
+              p_per_dout := field(res.data, 0, 16);
+              s.endpoint(tile).rx_high := field(res.data, 16, 16);
+            else
+              p_per_dout := s.endpoint(tile).rx_high;
+            end if;
+          else
+            p_per_dout := field(peek_reg(s, tile, offset), 16 * high, 16);
+          end if;
+        else
+          -- BackBone has no error response. Poll TX ready before injecting.
+          access_reg(s, addr, 1, shl(word(p_per_din), 16 * high), p_per_we * pow2(2 * high), res);
+        end if;
+      end if;
+
+      -- Advance the mesh after applying any register access for this cycle.
+      tick_mesh(s);
+    end if;
+
+    -- Publish the updated state and interface outputs.
+    next_state <= s;
+    irq        <= bit_out(p_irq);
+    per_dout   <= std_logic_vector(to_unsigned(p_per_dout, 16));
+  end process;
+
+  -- Commit the next state on the clock edge and apply the interface reset.
+  registers : process(mclk, puc_rst)
+  begin
+    if puc_rst = '1' then
+      q <= reset_state;
+    elsif rising_edge(mclk) then
+      q <= next_state;
+    end if;
+  end process;
+end architecture;

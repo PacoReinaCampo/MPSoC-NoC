@@ -1,21 +1,4 @@
 ###################################################################################
-##                                            __ _      _     _                  ##
-##                                           / _(_)    | |   | |                 ##
-##                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 ##
-##               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 ##
-##              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 ##
-##               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 ##
-##                  | |                                                          ##
-##                  |_|                                                          ##
-##                                                                               ##
-##                                                                               ##
-##              Peripheral-NTM for MPSoC                                         ##
-##              Neural Turing Machine for MPSoC                                  ##
-##                                                                               ##
-###################################################################################
-
-###################################################################################
-##                                                                               ##
 ## Copyright (c) 2022-2023 by the author(s)                                      ##
 ##                                                                               ##
 ## Permission is hereby granted, free of charge, to any person obtaining a copy  ##
@@ -42,43 +25,70 @@
 ##                                                                               ##
 ###################################################################################
 
-import random
+"""Self-test for the TileLink UL bus functional model."""
 
-from scalar import peripheral_scalar_adder as scalar_adder
-from scalar import peripheral_scalar_subtractor as scalar_subtractor
-from scalar import peripheral_scalar_multiplier as scalar_multiplier
-from scalar import peripheral_scalar_divider as scalar_divider
+from pathlib import Path
+import sys
 
-def test_scalar_adder():
+# Load the matching library from the repository, independent of the current directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'library' / 'bfm' / 'tl'))
 
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_adder.peripheral_scalar_adder(data_a_in, data_b_in) == data_a_in + data_b_in
-
-def test_scalar_subtractor():
-
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_subtractor.peripheral_scalar_subtractor(data_a_in, data_b_in) == data_a_in - data_b_in
-
-def test_scalar_multiplier():
-  
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_multiplier.peripheral_scalar_multiplier(data_a_in, data_b_in) == data_a_in * data_b_in
-
-def test_scalar_divider():
-  
-  data_a_in = random.random()
-  data_b_in = random.random()
-
-  assert scalar_divider.peripheral_scalar_divider(data_a_in, data_b_in) == data_a_in / data_b_in
+from peripheral_design import BusAccessError, PeripheralDesign
 
 
-test_scalar_adder()
-test_scalar_subtractor()
-test_scalar_multiplier()
-test_scalar_divider()
+def self_test():
+    bus = PeripheralDesign(base_addr=256, timeout=8)
+    bus.reset()
+    assert bus.read(0) == 0
+
+    # Check word transfers, natural byte lanes, halfwords, and neighboring registers.
+    bus.write(0, 0x12345678)
+    bus.write(4, 0xDEADBEEF)
+    bus.write(1, 0xAB, size=1)
+    bus.write(2, 0xCDEF, size=2)
+    assert bus.read(0) == 0xCDEFAB78
+    assert bus.read(1, size=1) == 0xAB
+    assert bus.read(2, size=2) == 0xCDEF
+    assert bus.read(4) == 0xDEADBEEF
+
+    # Reject misalignment before driving the bus.
+    cycle = bus.cycle
+    try:
+        bus.read(1, size=2)
+    except BusAccessError:
+        pass
+    else:
+        raise AssertionError('Misaligned read was accepted')
+    assert bus.cycle == cycle
+
+    # The local target reports an unmapped bus access.
+    try:
+        bus.read(32)
+    except BusAccessError:
+        pass
+    else:
+        raise AssertionError('Unmapped read was accepted')
+
+    # Hold the response and check that source and data survive backpressure.
+    assert bus.tick(a_valid=True, a_address=bus.base_addr, a_source=3)['a_ready']
+    response = bus.tick()
+    assert response['d_valid'] and response['d_source'] == 3 and response['d_data'] == 0xCDEFAB78
+    assert bus.tick(d_ready=True) == response
+
+    # A stalled external target reaches the configured timeout.
+    bus.bind(lambda signals: {'a_ready': False})
+    try:
+        bus.read(0)
+    except TimeoutError:
+        pass
+    else:
+        raise AssertionError('A stalled read did not time out')
+    bus.bind()
+
+    bus.reset()
+    assert bus.read(0) == bus.read(4) == 0
+    print('TileLink UL BFM tests passed')
+
+
+if __name__ == '__main__':
+    self_test()
