@@ -1,21 +1,3 @@
-///////////////////////////////////////////////////////////////////////////////////
-//                                            __ _      _     _                  //
-//                                           / _(_)    | |   | |                 //
-//                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 //
-//               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 //
-//              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 //
-//               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 //
-//                  | |                                                          //
-//                  |_|                                                          //
-//                                                                               //
-//                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
-//                                                                               //
-///////////////////////////////////////////////////////////////////////////////////
-
-///////////////////////////////////////////////////////////////////////////////////
-//                                                                               //
 // Copyright (c) 2020-2024 by the author(s)                                      //
 //                                                                               //
 // Permission is hereby granted, free of charge, to any person obtaining a copy  //
@@ -42,20 +24,93 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-#include <iostream>
-#include <vector>
+#ifndef MPSOC_NOC_TL_PERIPHERAL_DESIGN_HPP
+#define MPSOC_NOC_TL_PERIPHERAL_DESIGN_HPP
+#include <cstddef>
+#include <cstdint>
+#include <memory>
 
-using namespace std;
+namespace mpsoc
+{
+namespace noc
+{
+namespace tl
+{
 
-double peripheral_scalar_adder(double, double);
-double peripheral_scalar_subtract(double, double);
-double peripheral_scalar_multiplier(double, double);
-double peripheral_scalar_divider(double, double);
-
-class ScalarArithmetic {
- public:
-  double peripheral_scalar_adder(double data_a_in, double data_b_in);
-  double peripheral_scalar_subtract(double data_a_in, double data_b_in);
-  double peripheral_scalar_multiplier(double data_a_in, double data_b_in);
-  double peripheral_scalar_divider(double data_a_in, double data_b_in);
+enum Status {
+    PERIPHERAL_OK = 0,
+    PERIPHERAL_ACCESS_ERROR = 2,
+    PERIPHERAL_DECODE_ERROR = 3,
+    PERIPHERAL_TIMEOUT = 4
 };
+
+/* Options supplied when allocating an independent model instance. */
+struct Config {
+    std::uint32_t base_addr{};
+    unsigned wait_states{}, id_width{}, timeout{};
+    bool word_addressed{};
+    unsigned mesh_x{}, mesh_y{};
+};
+
+/* A 32-byte register bank per mesh tile, in row-major order. */
+enum Register {
+    NOC_TILE_STRIDE = 32,
+    NOC_TX_DATA = 0,
+    NOC_TX_DEST = 4,
+    NOC_COMMAND = 8,
+    NOC_RX_DATA = 12,
+    NOC_RX_SOURCE = 16,
+    NOC_STATUS = 20,
+    NOC_IRQ_ENABLE = 24,
+    NOC_NODE_INFO = 28
+};
+
+/* TileLink UL A opcodes are 0 (PutFullData), 1 (PutPartialData) and 4 (Get). */
+struct Input {
+    bool reset{}, a_valid{}, a_corrupt{}, d_ready{};
+    std::uint32_t a_address{}, a_data{};
+    unsigned a_opcode{4}, a_param{}, a_size{2}, a_source{}, a_mask{15};
+};
+struct Output {
+    bool a_ready{}, d_valid{}, d_denied{}, d_corrupt{};
+    std::uint32_t d_data{};
+    unsigned d_opcode{}, d_param{}, d_size{}, d_source{}, d_sink{};
+
+    bool irq{};
+};
+
+namespace detail
+{
+struct ModelState;
+}
+
+/* An independently owned peripheral and its TL bus state. */
+class PeripheralDesign
+{
+  public:
+    static Config defaults() noexcept;
+
+    // Allocate the model and reject invalid configuration with std::invalid_argument.
+    explicit PeripheralDesign(const Config &config = defaults());
+    ~PeripheralDesign();
+
+    // Sample bus and peripheral outputs, then advance one clock.
+    Output tick(const Input &input = Input{});
+
+    // Drive a blocking 1-, 2- or 4-byte transfer with right-justified data.
+    // Call while the bus is idle. A failed read leaves value unchanged.
+    Status transfer(bool write, std::uint32_t offset, unsigned bytes, std::uint32_t &value);
+
+    // Inspect a word by absolute byte address without side effects or a clock edge.
+    Status peek(std::uint32_t address, std::uint32_t &value) const;
+    std::uint64_t cycle() const noexcept;
+
+  private:
+    std::unique_ptr<detail::ModelState> state_;
+};
+
+} // namespace tl
+} // namespace noc
+} // namespace mpsoc
+
+#endif // MPSOC_NOC_TL_PERIPHERAL_DESIGN_HPP

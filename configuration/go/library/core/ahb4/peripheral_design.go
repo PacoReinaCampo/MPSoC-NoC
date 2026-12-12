@@ -1,21 +1,3 @@
-///////////////////////////////////////////////////////////////////////////////////
-//                                            __ _      _     _                  //
-//                                           / _(_)    | |   | |                 //
-//                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |                 //
-//               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |                 //
-//              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |                 //
-//               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|                 //
-//                  | |                                                          //
-//                  |_|                                                          //
-//                                                                               //
-//                                                                               //
-//              Peripheral-NTM for MPSoC                                         //
-//              Neural Turing Machine for MPSoC                                  //
-//                                                                               //
-///////////////////////////////////////////////////////////////////////////////////
-
-///////////////////////////////////////////////////////////////////////////////////
-//                                                                               //
 // Copyright (c) 2020-2024 by the author(s)                                      //
 //                                                                               //
 // Permission is hereby granted, free of charge, to any person obtaining a copy  //
@@ -42,24 +24,499 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
+// Package peripheral_design models the NoC peripheral on AHB4.
 package peripheral_design
 
-// function to add the two float64 numbers
-func ScalarAdder(data_a_in, data_b_in float64) float64 {
-  return data_a_in + data_b_in
+import "fmt"
+
+// Status is the result of an MMIO or blocking bus transaction.
+type Status uint32
+
+const (
+	StatusOK          = 0
+	StatusAccessError = 2
+	StatusDecodeError = 3
+	StatusTimeout     = 4
+)
+
+// Config controls the address window, bus timing, and peripheral capacity.
+type Config struct {
+	BaseAddr      uint32
+	WaitStates    uint32
+	IDWidth       uint32
+	Timeout       uint32
+	WordAddressed bool
+	MeshX         uint32
+	MeshY         uint32
 }
 
-// function to substract the two float64 numbers
-func ScalarSubstractor(data_a_in, data_b_in float64) float64 {
-  return data_a_in - data_b_in
+// A 32-byte register bank per mesh tile, in row-major order.
+
+const (
+	NoCTileStride = 32
+	NoCTxData     = 0
+	NoCTxDest     = 4
+	NoCCommand    = 8
+	NoCRxData     = 12
+	NoCRxSource   = 16
+	NoCStatus     = 20
+	NoCIRQEnable  = 24
+	NoCNodeInfo   = 28
+)
+
+// Input models hTRANS values 2 and 3 select an active address phase.
+// Set HReadyValid when HREADY is explicitly driven low or high.
+type Input struct {
+	Reset       bool
+	HSel        bool
+	HWrite      bool
+	HReady      bool
+	HReadyValid bool
+	HMastLock   bool
+	HAddr       uint32
+	HWData      uint32
+	HTrans      uint32
+	HSize       uint32
+	HBurst      uint32
+	HProt       uint32
 }
 
-// function to multiply the two float64 numbers
-func ScalarMultiplier(data_a_in, data_b_in float64) float64 {
-  return data_a_in * data_b_in
+// Output contains the observed signals for a bus cycle.
+type Output struct {
+	HReadyOut bool
+	HResp     bool
+	HRData    uint32
+	IRQ       bool
 }
 
-// function to divide the two float64 numbers
-func ScalarDivider(data_a_in, data_b_in float64) float64 {
-  return data_a_in / data_b_in
+type busState struct {
+	pending    bool
+	write      bool
+	errorPhase bool
+	addr       uint32
+	size       uint32
+	wait       uint32
+}
+
+const (
+	LOCAL     = 0
+	EAST      = 1
+	WEST      = 2
+	NORTH     = 3
+	SOUTH     = 4
+	portCount = 5
+	maxTiles  = 256
+)
+
+type packet struct {
+	valid       bool
+	source      uint32
+	destination uint32
+	data        uint32
+}
+
+type tileState struct {
+	slots     [5]packet
+	txData    uint32
+	rxData    uint32
+	txDest    uint32
+	rxSource  uint32
+	grant     uint32
+	irqEnable bool
+	received  bool
+}
+
+type coreState struct {
+	tiles [256]tileState
+	count uint32
+}
+
+// Model holds the peripheral and bus state.
+type Model struct {
+	config Config
+	core   coreState
+	ports  []busState
+	cycle  uint64
+	window uint64
+}
+
+// Expand four byte enables to the corresponding little-endian data lanes.
+func byteMask(strobe uint32) uint32 {
+	var mask uint32
+	for lane := uint32(0); lane < 4; lane++ {
+		if strobe&(1<<lane) != 0 {
+			mask |= 0xff << (8 * lane)
+		}
+	}
+	return mask
+}
+
+// Convert a naturally aligned size code into a nonzero byte-lane mask.
+func lanes(address uint64, size uint32) uint32 {
+	if size > 2 || address > 0xffffffff {
+		return 0
+	}
+	var bytes uint32 = 1 << size
+	if address&uint64(bytes-1) != 0 {
+		return 0
+	}
+	return (1<<bytes - 1) << (address & 3)
+}
+
+func coreInit(m *Model) bool {
+	if m.config.MeshX == 0 || m.config.MeshX > 16 || m.config.MeshY == 0 || m.config.MeshY > 16 {
+		return false
+	}
+	m.core.count = m.config.MeshX * m.config.MeshY
+	m.window = uint64(m.core.count * NoCTileStride)
+	return true
+}
+
+func coreReset(m *Model) {
+	m.core.tiles = [256]tileState{}
+}
+
+func coreRead(m *Model, offset uint32, strobe uint32, commit bool, value *uint32) Status {
+	node := offset / NoCTileStride
+	t := &m.core.tiles[node]
+	switch offset % NoCTileStride {
+	case NoCTxData:
+		*value = t.txData
+	case NoCTxDest:
+		*value = t.txDest
+	case NoCCommand:
+		*value = 0
+	case NoCRxData:
+		if t.received {
+			*value = t.rxData
+		} else {
+			*value = 0
+		}
+		if commit && strobe != 0 {
+			t.received = false
+		}
+	case NoCRxSource:
+		*value = t.rxSource
+	case NoCStatus:
+		*value = uint32(int(bit(!t.slots[LOCAL].valid)) | int(bit(t.received))<<1)
+	case NoCIRQEnable:
+		*value = bit(t.irqEnable)
+	case NoCNodeInfo:
+		*value = node | m.config.MeshX<<8 | m.config.MeshY<<16
+	}
+	return StatusOK
+}
+
+func coreWrite(m *Model, offset uint32, strobe uint32, data uint32, commit bool) Status {
+	if strobe == 0 {
+		return StatusOK
+	}
+	node := offset / NoCTileStride
+	t := &m.core.tiles[node]
+	var old uint32
+	coreRead(m, offset, 15, false, &old)
+	mask := byteMask(strobe)
+	value := old&^mask | data&mask
+	switch offset % NoCTileStride {
+	case NoCTxData:
+		if commit {
+			t.txData = value
+		}
+	case NoCTxDest:
+		if value >= m.core.count {
+			return StatusAccessError
+		}
+		if commit {
+			t.txDest = value
+		}
+	case NoCCommand:
+		if value&1 != 0 {
+			if t.slots[LOCAL].valid {
+				return StatusAccessError
+			}
+			local := packet{valid: true, source: node, destination: t.txDest, data: t.txData}
+			if commit {
+				t.slots[LOCAL] = local
+			}
+		}
+	case NoCIRQEnable:
+		if commit {
+			t.irqEnable = value&1 != 0
+		}
+	default:
+		return StatusAccessError
+	}
+	return StatusOK
+}
+
+func coreBefore(m *Model, i *Input, o *Output) {
+	for node := uint32(0); node < m.core.count; node++ {
+		t := &m.core.tiles[node]
+		o.IRQ = o.IRQ || t.irqEnable && t.received
+	}
+}
+
+// Route along X before Y. Return the neighbor and its directional input slot.
+func route(width uint32, node uint32, dest uint32, direction *uint32) uint32 {
+	x := node % width
+	destX := dest % width
+	if destX > x {
+		*direction = EAST
+		return node + 1
+	}
+	if destX < x {
+		*direction = WEST
+		return node - 1
+	}
+	if dest > node {
+		*direction = NORTH
+		return node + width
+	}
+	if dest < node {
+		*direction = SOUTH
+		return node - width
+	}
+	*direction = LOCAL
+	return node
+}
+
+// Use one post-MMIO snapshot so a flit moves at most one hop per edge.
+func coreAfter(m *Model, i *Input, o *Output) {
+
+	var snapshot [256]tileState
+	count := m.core.count
+	copy(snapshot[:], m.core.tiles[:])
+	for node := uint32(0); node < count; node++ {
+		t := &m.core.tiles[node]
+		for offset := uint32(0); offset < portCount; offset++ {
+			port := (snapshot[node].grant + offset) % portCount
+			p := snapshot[node].slots[port]
+			if !p.valid {
+				continue
+			}
+			var direction uint32
+			neighbor := route(m.config.MeshX, node, p.destination, &direction)
+			if direction == LOCAL {
+				if snapshot[node].received {
+					continue
+				}
+				t.received = true
+				t.rxData = p.data
+				t.rxSource = p.source
+			} else {
+				if snapshot[neighbor].slots[direction].valid {
+					continue
+				}
+				m.core.tiles[neighbor].slots[direction] = p
+			}
+			t.slots[port].valid = false
+			t.grant = (port + 1) % portCount
+			break
+		}
+	}
+}
+
+// Retire the current data phase before accepting the next address phase.
+func busTick(m *Model, s *busState, i *Input, o *Output) {
+	o.HReadyOut = true
+	if i.Reset {
+		return
+	}
+	globalReady := !i.HReadyValid || i.HReady
+	if s.pending {
+		if s.errorPhase {
+			o.HResp = true
+		} else if s.wait != 0 {
+			s.wait--
+			o.HReadyOut = false
+		} else {
+			laneMask := lanes(uint64(s.addr), s.size)
+			var status Status = StatusOK
+			if laneMask == 0 || !inWindow(m, s.addr) {
+				status = StatusAccessError
+			} else if !s.write {
+				status = readWord(m, s.addr, laneMask, globalReady, &o.HRData)
+			} else {
+				status = accessWord(m, s.addr, laneMask, i.HWData, globalReady)
+			}
+			if status != StatusOK {
+				o.HResp = true
+				o.HReadyOut = false
+				s.errorPhase = true
+			}
+		}
+	}
+	if o.HReadyOut && globalReady {
+		s.pending = i.HSel && (i.HTrans == 2 || i.HTrans == 3)
+		s.errorPhase = false
+		if s.pending {
+			s.addr = i.HAddr
+			s.size = i.HSize
+			s.write = i.HWrite
+			s.wait = m.config.WaitStates
+		}
+	}
+}
+
+// DefaultConfig returns the reference configuration for this model.
+func DefaultConfig() Config {
+	var options Config
+	options.BaseAddr = 0
+	options.IDWidth = 4
+	options.Timeout = 32
+	options.MeshX = 2
+	options.MeshY = 2
+	return options
+}
+
+// Keep unmapped addresses distinct from access errors for protocols with both codes.
+func inWindow(m *Model, address uint32) bool {
+	return address >= m.config.BaseAddr && uint64(address-m.config.BaseAddr) < m.window
+}
+
+func readWord(m *Model, address uint32, strobe uint32, commit bool, value *uint32) Status {
+	*value = 0
+	if !inWindow(m, address) {
+		return StatusDecodeError
+	}
+	if strobe > 15 {
+		return StatusAccessError
+	}
+	offset := (address - m.config.BaseAddr) &^ uint32(0x3)
+	status := coreRead(m, offset, strobe, commit, value)
+	*value &= byteMask(strobe)
+	return status
+}
+
+func accessWord(m *Model, address uint32, strobe uint32, data uint32, commit bool) Status {
+	if !inWindow(m, address) {
+		return StatusDecodeError
+	}
+	if strobe > 15 {
+		return StatusAccessError
+	}
+	offset := (address - m.config.BaseAddr) &^ uint32(0x3)
+	return coreWrite(m, offset, strobe, data, commit)
+}
+
+// Cycle returns the number of completed model clocks.
+func (m *Model) Cycle() uint64 {
+	return m.cycle
+}
+
+// Tick samples the outputs for the current bus cycle and then advances one clock.
+func (m *Model) Tick(i Input) Output {
+	reset := i.Reset
+	s := &m.ports[0]
+	if reset {
+		for k := range m.ports {
+			m.ports[k] = busState{}
+		}
+		coreReset(m)
+	}
+	var o Output
+	coreBefore(m, &i, &o)
+	busTick(m, s, &i, &o)
+	if !reset {
+		coreAfter(m, &i, &o)
+	}
+	m.cycle++
+	return o
+}
+
+func (m *Model) transfer(write bool, offset uint32, bytes uint32, value *uint32) Status {
+	if m == nil || value == nil || bytes != 1 && bytes != 2 && bytes != 4 {
+		return StatusAccessError
+	}
+	address := uint64(m.config.BaseAddr) + uint64(offset)
+	var size uint32
+	if bytes == 4 {
+		size = 2
+	} else {
+		size = bytes - 1
+	}
+	mask := lanes(address, size)
+	if mask == 0 || write && bytes < 4 && *value > 1<<(8*bytes)-1 {
+		return StatusAccessError
+	}
+	shift := uint32(8 * (address & 3))
+	var data uint32
+	if write {
+		data = *value << shift
+	} else {
+		data = 0
+	}
+	status := driveTransfer(m, write, uint32(address), size, mask, &data)
+	if status == StatusOK && !write {
+		*value = data & byteMask(mask) >> shift
+	}
+	return status
+}
+
+func driveTransfer(m *Model, write bool, address uint32, size uint32, mask uint32, value *uint32) Status {
+	var i Input
+	i.HSel = true
+	i.HTrans = 2
+	i.HSize = size
+	i.HAddr = address
+	i.HWrite = write
+	m.Tick(i)
+	i.HSel = false
+	i.HTrans = 0
+	i.HWData = *value
+	for cycle := uint32(0); cycle < m.config.Timeout; cycle++ {
+		o := m.Tick(i)
+		if o.HReadyOut {
+			if !write {
+				*value = o.HRData
+			}
+			if o.HResp {
+				return StatusAccessError
+			}
+			return StatusOK
+		}
+	}
+	return StatusTimeout
+}
+
+const addressLimit = 1 << 32
+
+// New validates the configuration and creates an independent model.
+func New(c Config) (*Model, error) {
+	m := &Model{config: c}
+	if c.BaseAddr%4 != 0 || c.IDWidth < 1 || c.IDWidth > 16 || c.Timeout == 0 ||
+		!coreInit(m) || uint64(c.BaseAddr)+m.window > addressLimit {
+		return nil, fmt.Errorf("invalid NoC/AHB4 configuration")
+	}
+	m.ports = make([]busState, 1)
+	coreReset(m)
+	return m, nil
+}
+
+// Read performs a blocking bus transfer at a byte offset from the base address.
+// Drive the bus with Tick for cycle-level control. Read assumes an idle bus.
+func (m *Model) Read(offset uint32, bytes uint32) (uint32, Status) {
+	var value uint32
+	status := m.transfer(false, offset, bytes, &value)
+	return value, status
+}
+
+// Write performs a blocking bus transfer with right-justified data.
+func (m *Model) Write(offset uint32, bytes uint32, value uint32) Status {
+	return m.transfer(true, offset, bytes, &value)
+}
+
+// Peek inspects a full MMIO word without side effects or advancing the clock.
+func (m *Model) Peek(address uint32) (uint32, Status) {
+	var value uint32
+	status := readWord(m, address, 15, false, &value)
+	return value, status
+}
+
+// bit encodes a hardware flag in a register or signal word.
+func bit(value bool) uint32 {
+	if value {
+		return 1
+	}
+	return 0
 }

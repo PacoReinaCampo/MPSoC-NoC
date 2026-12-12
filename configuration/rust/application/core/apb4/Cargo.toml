@@ -5,5 +5,4 @@ authors = []
 edition = "2021"
 
 [dependencies]
-rand = "0.9.0"
 core_library_apb4 = { path = "../../../library/core/apb4" }
