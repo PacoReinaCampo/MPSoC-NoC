@@ -42,10 +42,22 @@
 //                                                                               //
 ///////////////////////////////////////////////////////////////////////////////////
 
-
+vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/core/vhdl_pkg.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_arbiter_rr.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_buffer.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_demux.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup_slice.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
 vhdl2008 work ../../../../../../../rtl/vhdl/code/pkg/peripheral/axi4/peripheral_axi4_pkg.vhd
+vhdl2008 work ../../../../../../../rtl/vhdl/code/peripheral/axi4/peripheral_noc_axi4.vhd
 vhdl2008 work ../../../../../../../verification/procedures/application/peripheral/axi4/peripheral_design.vhd
-
 vhdl2008 work ../../../../../../../verification/procedures/library/peripheral/axi4/peripheral_model.vhd
-
 vhdl2008 work ../../../../../../../verification/procedures/library/peripheral/axi4/peripheral_testbench.vhd

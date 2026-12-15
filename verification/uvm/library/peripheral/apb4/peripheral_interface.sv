@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Bus Interface                                  //
+//              UVM PERIPHERAL Design Interface                               //
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -41,15 +41,16 @@
 interface peripheral_design_if (
   input logic pclk
 );
-  logic                  presetn;
-  logic [PADDR_SIZE-1:0] paddr;
-  logic [           2:0] pprot;
-  logic                  psel;
-  logic                  penable;
-  logic                  pwrite;
-  logic [PDATA_SIZE-1:0] pwdata;
-  logic [PSTRB_SIZE-1:0] pstrb;
-  logic                  pready;
-  logic [PDATA_SIZE-1:0] prdata;
-  logic                  pslverr;
+  logic        presetn;
+  logic        irq;
+  logic        psel;
+  logic        penable;
+  logic [31:0] paddr;
+  logic        pwrite;
+  logic [ 2:0] pprot;
+  logic [31:0] pwdata;
+  logic [ 3:0] pstrb;
+  logic [31:0] prdata;
+  logic        pready;
+  logic        pslverr;
 endinterface

@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Tasks PERIPHERAL Testbench                                    //
-//              TileLink TL-UL Bus Interface                                  //
+//              TileLink (TL-UL) Bus Interface                                //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -49,9 +49,14 @@ module peripheral_testbench;
 
   peripheral_design_if vif (clk);
 
-  peripheral_design dut (
+  peripheral_design #(
+    .DIMENSIONS(2),
+    .MESH_X    (2),
+    .MESH_Y    (2)
+  ) dut (
     .clk      (vif.clk),
-    .rst_n    (vif.rst_n),
+    .rst      (vif.rst),
+    .irq      (vif.irq),
     .a_valid  (vif.a_valid),
     .a_ready  (vif.a_ready),
     .a_opcode (vif.a_opcode),
@@ -78,7 +83,7 @@ module peripheral_testbench;
     $dumpfile("dump.vcd");
     $dumpvars(0, peripheral_testbench);
     vif.run();
-    $display("Peripheral tasks TL template PASS");
+    $display("Peripheral tasks TL NoC PASS");
     $finish;
   end
 endmodule

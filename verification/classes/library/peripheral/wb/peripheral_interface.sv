@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              Classes PERIPHERAL Bus Interface                              //
-//              WishBone B4 Bus Interface                                     //
+//              Classes PERIPHERAL Design Interface                           //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -39,19 +39,17 @@
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 interface peripheral_design_if (
-  input logic wb_clk_i
+  input logic clk_i
 );
-  logic                     wb_rst_i;
-  logic [WB_ADDR_WIDTH-1:0] wb_adr_i;
-  logic [WB_DATA_WIDTH-1:0] wb_dat_i;
-  logic [ WB_SEL_WIDTH-1:0] wb_sel_i;
-  logic                     wb_we_i;
-  logic                     wb_cyc_i;
-  logic                     wb_stb_i;
-  logic [              2:0] wb_cti_i;
-  logic [              1:0] wb_bte_i;
-  logic [WB_DATA_WIDTH-1:0] wb_dat_o;
-  logic                     wb_ack_o;
-  logic                     wb_err_o;
-  logic                     wb_rty_o;
+  logic                     rst_i;
+  logic                     irq;
+  logic [WB_ADDR_WIDTH-1:0] adr_i;
+  logic [WB_DATA_WIDTH-1:0] dat_i;
+  logic [ WB_SEL_WIDTH-1:0] sel_i;
+  logic                     we_i;
+  logic                     cyc_i;
+  logic                     stb_i;
+  logic [WB_DATA_WIDTH-1:0] dat_o;
+  logic                     ack_o;
+  logic                     err_o;
 endinterface

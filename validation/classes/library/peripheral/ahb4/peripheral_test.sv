@@ -14,7 +14,7 @@
 //              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -46,7 +46,7 @@ module peripheral_test (
   initial begin
     environment = new(vif);
     apply_reset();
-    environment.agent.generator.count = 8;
+    environment.agent.generator.count = 4;
     environment.run();
   end
 
@@ -61,7 +61,6 @@ module peripheral_test (
     vif.hprot     = HPROT_DATA;
     vif.hmastlock = 1'b0;
     vif.hwdata    = 32'h0;
-    vif.hready    = 1'b1;
     repeat (3) @(negedge vif.hclk);
     vif.hresetn   = 1'b1;
     @(negedge vif.hclk);

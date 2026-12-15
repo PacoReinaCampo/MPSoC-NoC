@@ -14,7 +14,7 @@
 //              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -50,9 +50,14 @@ module peripheral_uvm_testbench;
 
   peripheral_design_if vif (hclk);
 
-  peripheral_design dut (
+  peripheral_design #(
+    .DIMENSIONS(2),
+    .MESH_X    (2),
+    .MESH_Y    (2)
+  ) dut (
     .hclk     (vif.hclk),
     .hresetn  (vif.hresetn),
+    .irq      (vif.irq),
     .hsel     (vif.hsel),
     .haddr    (vif.haddr),
     .htrans   (vif.htrans),
@@ -63,9 +68,9 @@ module peripheral_uvm_testbench;
     .hmastlock(vif.hmastlock),
     .hwdata   (vif.hwdata),
     .hready   (vif.hready),
+    .hrdata   (vif.hrdata),
     .hreadyout(vif.hreadyout),
-    .hresp    (vif.hresp),
-    .hrdata   (vif.hrdata)
+    .hresp    (vif.hresp)
   );
 
   initial begin

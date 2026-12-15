@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Bus Interface                                  //
-//              openMSP430 BackBone Bus Interface                             //
+//              UVM PERIPHERAL Design Interface                               //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -42,9 +42,10 @@ interface peripheral_design_if (
   input logic mclk
 );
   logic                     puc_rst;
+  logic                     irq;
   logic [BB_ADDR_WIDTH-1:0] per_addr;
-  logic [BB_DATA_WIDTH-1:0] per_din;
   logic                     per_en;
   logic [  BB_WE_WIDTH-1:0] per_we;
+  logic [BB_DATA_WIDTH-1:0] per_din;
   logic [BB_DATA_WIDTH-1:0] per_dout;
 endinterface

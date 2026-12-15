@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Driver Class                                   //
-//              openMSP430 BackBone Bus Interface                             //
+//              UVM PERIPHERAL Driver                                         //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -57,14 +57,15 @@ class peripheral_uvm_driver extends uvm_driver #(peripheral_uvm_sequence_item);
     forever begin
       seq_item_port.get_next_item(tr);
       @(negedge vif.mclk);
-      vif.per_addr = tr.addr;
-      vif.per_din  = tr.wdata;
+      vif.per_addr = tr.addr[14:1];
       vif.per_en   = 1'b1;
-      vif.per_we   = tr.is_write ? tr.strb : 2'b00;
+      vif.per_we   = tr.is_write ? tr.strb[1:0] : 2'b00;
+      vif.per_din  = tr.wdata[15:0];
       @(posedge vif.mclk);
       @(negedge vif.mclk);
       vif.per_en   = 1'b0;
       vif.per_we   = 2'b00;
+      repeat (tr.wait_cycles) @(posedge vif.mclk);
       seq_item_port.item_done();
     end
   endtask

@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Scoreboard Class                               //
-//              openMSP430 BackBone Bus Interface                             //
+//              UVM PERIPHERAL Scoreboard                                     //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -40,60 +40,137 @@
 
 class peripheral_uvm_scoreboard extends uvm_scoreboard;
   `uvm_component_utils(peripheral_uvm_scoreboard)
+
+  localparam logic [31:0] BASE_ADDR = 32'h0000_0180;
+  localparam int          NODES     = 4;
+
   uvm_analysis_imp #(peripheral_uvm_sequence_item, peripheral_uvm_scoreboard) item_collect_export;
-  logic [15:0] golden [0:3];
-  int compare_cnt;
-  int errors;
-  int expected_cnt;
+  int          compare_cnt;
+  int          expected_cnt;
+  int          errors;
+  logic [31:0] tx_data   [0:NODES-1];
+  logic [31:0] tx_dest   [0:NODES-1];
+  logic        irq_en    [0:NODES-1];
+  logic        rx_valid  [0:NODES-1];
+  logic [31:0] rx_source [0:NODES-1];
+  logic [31:0] rx_data   [0:NODES-1];
+  logic [15:0] rx_high   [0:NODES-1];
 
   function new(string name = "scoreboard", uvm_component parent = null);
     super.new(name, parent);
     item_collect_export = new("item_collect_export", this);
     compare_cnt  = 0;
+    expected_cnt = 0;
     errors       = 0;
-    expected_cnt = 17;
-    for (int i = 0; i < 4; i++) golden[i] = '0;
+    for (int i = 0; i < NODES; i++) begin
+      tx_data[i]   = 32'h0;
+      tx_dest[i]   = 32'h0;
+      irq_en[i]    = 1'b0;
+      rx_valid[i]  = 1'b0;
+      rx_source[i] = 32'h0;
+      rx_data[i]   = 32'h0;
+      rx_high[i]   = 16'h0;
+    end
+  endfunction
+
+  function bit calc_irq();
+    bit res = 1'b0;
+    for (int i = 0; i < NODES; i++) res |= (rx_valid[i] & irq_en[i]);
+    return res;
   endfunction
 
   function void write(peripheral_uvm_sequence_item tr);
-      begin
-        string msg;
-        bit selected;
-        logic [1:0] idx;
-        selected = (tr.addr[BB_ADDR_WIDTH-1:2] == BB_BASE_ADDR[14:3]);
-        idx      = tr.addr[1:0];
-        if (tr.is_write) begin
-          if (tr.rdata !== 16'h0000) begin
-            msg = $sformatf("BB write at %h drove non-zero per_dout=%h", tr.addr, tr.rdata);
-            errors++;
-            `uvm_error("SCOREBOARD", msg);
-          end
-          if (selected) begin
-            if (tr.strb[0]) golden[idx][ 7:0] = tr.wdata[ 7:0];
-            if (tr.strb[1]) golden[idx][15:8] = tr.wdata[15:8];
-          end
-        end else begin
-          logic [15:0] exp_val;
-          exp_val = selected ? golden[idx] : 16'h0000;
-          if (tr.rdata !== exp_val) begin
-            msg = $sformatf("BB read mismatch at %h: got %h expected %h", tr.addr, tr.rdata, exp_val);
-            errors++;
-            `uvm_error("SCOREBOARD", msg);
+    logic [31:0] rel;
+    bit          in_win;
+    int          tile;
+    logic [ 2:0] reg_id;
+    logic        hi_half;
+    logic [15:0] exp_r16;
+    logic [31:0] full_word;
+
+    rel     = tr.addr - BASE_ADDR;
+    in_win  = (tr.addr >= BASE_ADDR) && (rel < (NODES * 32));
+    tile    = int'(rel[31:5]);
+    reg_id  = rel[4:2];
+    hi_half = rel[1];
+
+    if (!in_win) begin
+      if (!tr.is_write && tr.rdata[15:0] !== 16'h0000) begin
+        errors++;
+        `uvm_error("SCOREBOARD", $sformatf("BB OOB read expected 0x0000, got %h", tr.rdata[15:0]))
+      end
+    end else if (tr.is_write) begin
+      case (reg_id)
+        3'd0: begin
+          if (!hi_half) begin
+            if (tr.strb[0]) tx_data[tile][ 7: 0] = tr.wdata[ 7: 0];
+            if (tr.strb[1]) tx_data[tile][15: 8] = tr.wdata[15: 8];
+          end else begin
+            if (tr.strb[0]) tx_data[tile][23:16] = tr.wdata[ 7: 0];
+            if (tr.strb[1]) tx_data[tile][31:24] = tr.wdata[15: 8];
           end
         end
-        compare_cnt++;
+        3'd1: begin
+          if (!hi_half && tr.strb[0] && (tr.wdata[7:0] < NODES))
+            tx_dest[tile] = {24'h0, tr.wdata[7:0]};
+        end
+        3'd2: begin
+          if (!hi_half && tr.strb[0] && tr.wdata[0]) begin
+            int dst = int'(tx_dest[tile]);
+            rx_valid[dst]  = 1'b1;
+            rx_source[dst] = tile[31:0];
+            rx_data[dst]   = tx_data[tile];
+          end
+        end
+        3'd6: begin
+          if (!hi_half && tr.strb[0]) irq_en[tile] = tr.wdata[0];
+        end
+        default: ;
+      endcase
+    end else begin
+      case (reg_id)
+        3'd0: full_word = tx_data[tile];
+        3'd1: full_word = tx_dest[tile];
+        3'd3: begin
+          if (!hi_half) begin
+            full_word      = rx_data[tile];
+            rx_high[tile]  = rx_data[tile][31:16];
+            rx_valid[tile] = 1'b0;
+          end else begin
+            full_word = {rx_high[tile], 16'h0};
+          end
+        end
+        3'd4: full_word = rx_source[tile];
+        3'd5: full_word = {30'h0, rx_valid[tile], 1'b1};
+        3'd6: full_word = {31'h0, irq_en[tile]};
+        3'd7: full_word = {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+        default: full_word = 32'h0;
+      endcase
+      exp_r16 = hi_half ? full_word[31:16] : full_word[15:0];
+      if (tr.rdata[15:0] !== exp_r16) begin
+        errors++;
+        `uvm_error("SCOREBOARD", $sformatf("BB read mismatch at %h: got %h exp %h", tr.addr, tr.rdata[15:0], exp_r16))
       end
+    end
+
+    if (!(in_win && tr.is_write && reg_id == 3'd2)) begin
+      if (tr.irq !== calc_irq()) begin
+        errors++;
+        `uvm_error("SCOREBOARD", $sformatf("BB IRQ mismatch at %h: got %b exp %b", tr.addr, tr.irq, calc_irq()))
+      end
+    end
+    compare_cnt++;
   endfunction
 
   function void check_phase(uvm_phase phase);
     super.check_phase(phase);
     if (errors != 0 || compare_cnt != expected_cnt)
-      `uvm_fatal(get_type_name(), $sformatf("UVM BB check failed: compared=%0d expected=%0d errors=%0d",
+      `uvm_fatal(get_type_name(), $sformatf("UVM BB NoC check failed: compared=%0d expected=%0d errors=%0d",
                                             compare_cnt, expected_cnt, errors))
   endfunction
 
   function void report_phase(uvm_phase phase);
     super.report_phase(phase);
-    $display("Peripheral uvm BB template PASS (%0d transactions)", compare_cnt);
+    $display("Peripheral uvm BB NoC PASS (%0d transactions)", compare_cnt);
   endfunction
 endclass

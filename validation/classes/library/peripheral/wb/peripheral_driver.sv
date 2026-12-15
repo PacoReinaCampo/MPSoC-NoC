@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Driver Class                               //
-//              WishBone B4 Bus Interface                                     //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -51,21 +51,20 @@ class peripheral_driver;
     peripheral_transaction tr;
     forever begin
       generator_to_driver.get(tr);
-      @(negedge vif.wb_clk_i);
-      vif.wb_adr_i = tr.addr;
-      vif.wb_dat_i = tr.wdata;
-      vif.wb_sel_i = tr.strb;
-      vif.wb_we_i  = tr.is_write;
-      vif.wb_cyc_i = 1'b1;
-      vif.wb_stb_i = 1'b1;
-      vif.wb_cti_i = CTI_CLASSIC;
-      vif.wb_bte_i = BTE_LINEAR;
-      @(posedge vif.wb_clk_i);
-      while (vif.wb_ack_o !== 1'b1 && vif.wb_err_o !== 1'b1) @(posedge vif.wb_clk_i);
-      @(negedge vif.wb_clk_i);
-      vif.wb_cyc_i = 1'b0;
-      vif.wb_stb_i = 1'b0;
-      @(posedge vif.wb_clk_i);
+      @(negedge vif.clk_i);
+      vif.adr_i = tr.addr;
+      vif.dat_i = tr.wdata;
+      vif.sel_i = tr.is_write ? tr.strb : 4'hF;
+      vif.we_i  = tr.is_write;
+      vif.cyc_i = 1'b1;
+      vif.stb_i = 1'b1;
+      do @(posedge vif.clk_i); while (!vif.ack_o && !vif.err_o);
+      @(negedge vif.clk_i);
+      vif.cyc_i = 1'b0;
+      vif.stb_i = 1'b0;
+      vif.we_i  = 1'b0;
+      vif.sel_i = 4'h0;
+      repeat (tr.wait_cycles) @(posedge vif.clk_i);
     end
   endtask
 endclass

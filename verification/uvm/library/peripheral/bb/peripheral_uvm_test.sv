@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Test Class                                     //
-//              openMSP430 BackBone Bus Interface                             //
+//              UVM PERIPHERAL Test                                           //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -58,9 +58,9 @@ class peripheral_uvm_test extends uvm_test;
   task apply_reset();
     vif.puc_rst  = 1'b1;
     vif.per_addr = '0;
-    vif.per_din  = '0;
     vif.per_en   = 1'b0;
     vif.per_we   = 2'b00;
+    vif.per_din  = 16'h0;
     repeat (3) @(negedge vif.mclk);
     vif.puc_rst  = 1'b0;
     @(negedge vif.mclk);
@@ -70,8 +70,8 @@ class peripheral_uvm_test extends uvm_test;
     phase.raise_objection(this);
     apply_reset();
     base_sequence = peripheral_uvm_sequence::type_id::create("base_sequence");
-    base_sequence.count = 8;
-    environment.scoreboard.expected_cnt = 2 * base_sequence.count + 1;
+    base_sequence.count = 4;
+    environment.scoreboard.expected_cnt = base_sequence.total_transactions();
     base_sequence.start(environment.agent.sequencer);
     repeat (4) @(posedge vif.mclk);
     phase.drop_objection(this);

@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Tasks PERIPHERAL Model Interface                              //
-//              openMSP430 BackBone Bus Interface                             //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -40,83 +40,176 @@
 
 import peripheral_bb_pkg::*;
 
-interface peripheral_design_if (
+interface peripheral_design_if #(
+  parameter logic [31:0] BASE_ADDR = 32'h0000_0180
+) (
   input logic mclk
 );
   logic                     puc_rst;
+  logic                     irq;
   logic [BB_ADDR_WIDTH-1:0] per_addr;
-  logic [BB_DATA_WIDTH-1:0] per_din;
   logic                     per_en;
   logic [  BB_WE_WIDTH-1:0] per_we;
+  logic [BB_DATA_WIDTH-1:0] per_din;
   logic [BB_DATA_WIDTH-1:0] per_dout;
+
+  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
+
+  function automatic logic [31:0] tile_addr(input int tile, input logic [31:0] reg_off);
+    return BASE_ADDR + (tile * 32) + reg_off;
+  endfunction
+
+  function automatic logic [31:0] exp_node_info(input int tile);
+    return {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+  endfunction
 
   task automatic reset_bus;
     puc_rst  = 1'b1;
     per_addr = '0;
-    per_din  = '0;
     per_en   = 1'b0;
     per_we   = 2'b00;
+    per_din  = 16'h0000;
     repeat (2) @(negedge mclk);
+    if (irq !== 1'b0 || per_dout !== 16'h0000)
+      $fatal(1, "BB reset state failed (irq=%b per_dout=%h)", irq, per_dout);
     puc_rst = 1'b0;
     @(negedge mclk);
   endtask
 
-  task automatic write_reg(
-    input logic [BB_ADDR_WIDTH-1:0] address,
-    input logic [BB_DATA_WIDTH-1:0] value,
-    input logic [  BB_WE_WIDTH-1:0] we
+  task automatic write16(
+    input logic [31:0] byte_addr,
+    input logic [15:0] data,
+    input logic [ 1:0] we = 2'b11
   );
     @(negedge mclk);
-    per_addr = address;
-    per_din  = value;
+    per_addr = byte_addr[14:1];
     per_en   = 1'b1;
     per_we   = we;
-    #1;
-    if (per_dout !== 16'h0000)
-      $fatal(1, "BB per_dout must be 0x0000 during write at %h, got %h", address, per_dout);
+    per_din  = data;
     @(posedge mclk);
     @(negedge mclk);
-    per_en = 1'b0;
-    per_we = 2'b00;
+    per_en   = 1'b0;
+    per_we   = 2'b00;
   endtask
 
-  task automatic read_reg(
-    input logic [BB_ADDR_WIDTH-1:0] address,
-    input logic [BB_DATA_WIDTH-1:0] expected
+  task automatic read16(
+    input  logic [31:0] byte_addr,
+    output logic [15:0] rdata_out
   );
     @(negedge mclk);
-    per_addr = address;
-    per_din  = 16'h0000;
+    per_addr = byte_addr[14:1];
     per_en   = 1'b1;
     per_we   = 2'b00;
     #1;
-    if (per_dout !== expected)
-      $fatal(1, "BB read at %h returned %h, expected %h", address, per_dout, expected);
+    rdata_out = per_dout;
     @(posedge mclk);
     @(negedge mclk);
     per_en = 1'b0;
   endtask
 
+  task automatic write_transfer(input logic [31:0] address, input logic [31:0] data);
+    write16(address,          data[15: 0], 2'b11);
+    write16(address + 32'd2,  data[31:16], 2'b11);
+  endtask
+
+  task automatic read_transfer(input logic [31:0] address, output logic [31:0] rdata_out);
+    logic [15:0] lo, hi;
+    read16(address,         lo);
+    read16(address + 32'd2, hi);
+    rdata_out = {hi, lo};
+  endtask
+
+  task automatic send_and_verify_packet(
+    input int          src_tile,
+    input int          dst_tile,
+    input logic [31:0] payload,
+    input bit          irq_first
+  );
+    logic [31:0] rd;
+    bit          arrived;
+    if (irq_first) begin
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      if (irq !== 1'b0) $fatal(1, "BB IRQ must be low before packet arrival");
+    end
+    write_transfer(tile_addr(src_tile, REG_TX_DATA), payload);
+    write_transfer(tile_addr(src_tile, REG_TX_DEST), dst_tile[31:0]);
+    write16(tile_addr(src_tile, REG_COMMAND), 16'h0001, 2'b11);
+    arrived = 1'b0;
+    for (int cyc = 0; cyc < 100; cyc++) begin
+      @(posedge mclk);
+      if (irq_first && irq === 1'b1) begin
+        arrived = 1'b1;
+        break;
+      end else if (!irq_first && cyc >= 24) begin
+        read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+        if (rd[1]) begin
+          arrived = 1'b1;
+          break;
+        end
+      end
+    end
+    if (!arrived) $fatal(1, "BB packet timeout %0d -> %0d", src_tile, dst_tile);
+    if (!irq_first) begin
+      if (irq !== 1'b0) $fatal(1, "BB IRQ asserted while masked");
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      @(negedge mclk);
+      if (irq !== 1'b1) $fatal(1, "BB IRQ did not assert on unmask");
+    end
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b1) $fatal(1, "BB STATUS.rx_valid not set");
+    read_transfer(tile_addr(dst_tile, REG_RX_SOURCE), rd);
+    if (rd !== src_tile[31:0]) $fatal(1, "BB RX_SOURCE mismatch: got %0d exp %0d", rd, src_tile);
+    if (irq !== 1'b1) $fatal(1, "BB IRQ cleared prematurely by RX_SOURCE read");
+    // Low-half RX_DATA read atomically pops and latches high half
+    read_transfer(tile_addr(dst_tile, REG_RX_DATA), rd);
+    if (rd !== payload) $fatal(1, "BB RX_DATA mismatch: got %h exp %h", rd, payload);
+    @(negedge mclk);
+    if (irq !== 1'b0) $fatal(1, "BB IRQ did not clear after RX_DATA pop");
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b0) $fatal(1, "BB STATUS.rx_valid did not clear after pop");
+    write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
+  endtask
+
   task automatic run;
+    logic [31:0] rd;
+    logic [15:0] rd16;
     reset_bus();
-    // Verify reset values
-    read_reg(BB_BASE_WORD + 14'd0, 16'h0000);
-    read_reg(BB_BASE_WORD + 14'd1, 16'h0000);
-    // 16-bit full writes
-    write_reg(BB_BASE_WORD + 14'd0, 16'h1234, 2'b11);
-    write_reg(BB_BASE_WORD + 14'd1, 16'h96a5, 2'b11);
-    write_reg(BB_BASE_WORD + 14'd2, 16'h5a69, 2'b11);
-    write_reg(BB_BASE_WORD + 14'd3, 16'habcd, 2'b11);
-    read_reg (BB_BASE_WORD + 14'd0, 16'h1234);
-    read_reg (BB_BASE_WORD + 14'd1, 16'h96a5);
-    read_reg (BB_BASE_WORD + 14'd2, 16'h5a69);
-    read_reg (BB_BASE_WORD + 14'd3, 16'habcd);
-    // Byte-lane writes (per_we[0] low byte, per_we[1] high byte)
-    write_reg(BB_BASE_WORD + 14'd0, 16'h00ef, 2'b01);
-    read_reg (BB_BASE_WORD + 14'd0, 16'h12ef);
-    write_reg(BB_BASE_WORD + 14'd1, 16'hbe00, 2'b10);
-    read_reg (BB_BASE_WORD + 14'd1, 16'hbea5);
-    // Unselected address must drive 0x0000 (openMSP430 OR-bus)
-    read_reg (14'h0010, 16'h0000);
+    read_transfer(tile_addr(0, REG_NODE_INFO), rd);
+    if (rd !== exp_node_info(0)) $fatal(1, "BB NODE_INFO[0] mismatch: %h", rd);
+    read_transfer(tile_addr(3, REG_NODE_INFO), rd);
+    if (rd !== exp_node_info(3)) $fatal(1, "BB NODE_INFO[3] mismatch: %h", rd);
+
+    // 16-bit full & byte-enable writes
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'h1234_5678);
+    write16(tile_addr(0, REG_TX_DATA), 16'hAA00, 2'b10);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    if (rd !== 32'h1234_AA78) $fatal(1, "BB high-byte write mismatch: %h", rd);
+    write16(tile_addr(0, REG_TX_DATA) + 32'd2, 16'hBEEF, 2'b11);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    if (rd !== 32'hBEEF_AA78) $fatal(1, "BB upper-halfword write mismatch: %h", rd);
+
+    // Multi-hop, reverse, loopback, and diagonal NoC packets + IRQ
+    send_and_verify_packet(0, 3, 32'hDEAD_BEEF, 1'b1);
+    send_and_verify_packet(3, 0, 32'hCAFE_BABE, 1'b0);
+    send_and_verify_packet(1, 1, 32'h1357_9BDF, 1'b1);
+    send_and_verify_packet(2, 1, 32'hA55A_1234, 1'b1);
+
+    // BackBone OR-bus protocol checks: OOB returns 0, RO & invalid dest ignored
+    read16(BASE_ADDR + 32'h0000_0400, rd16);
+    if (rd16 !== 16'h0000) $fatal(1, "BB OOB read must drive 0 for OR-bus, got %h", rd16);
+    write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0002);
+    write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0007);
+    read_transfer (tile_addr(0, REG_TX_DEST), rd);
+    if (rd !== 32'h0000_0002) $fatal(1, "BB invalid TX_DEST should be ignored, got %h", rd);
+    write_transfer(tile_addr(0, REG_NODE_INFO), 32'h5555_5555);
+    read_transfer (tile_addr(0, REG_NODE_INFO), rd);
+    if (rd !== exp_node_info(0)) $fatal(1, "BB RO NODE_INFO overwritten: %h", rd);
   endtask
 endinterface

@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Sequence Item Class                            //
+//              UVM PERIPHERAL Sequence Item                                  //
 //              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -41,24 +41,28 @@
 class peripheral_uvm_sequence_item extends uvm_sequence_item;
   rand bit [31:0] addr;
   rand bit [31:0] wdata;
-  rand bit [3:0] strb;
-  bit                 is_write;
+  rand bit [ 3:0] strb;
+  bit             is_write;
   bit      [31:0] rdata;
-  bit                 err;
+  bit             err;
+  bit             irq;
+  int             wait_cycles;
 
   function new(string name = "peripheral_uvm_sequence_item");
     super.new(name);
   endfunction
 
   `uvm_object_utils_begin(peripheral_uvm_sequence_item)
-    `uvm_field_int(addr,     UVM_ALL_ON)
-    `uvm_field_int(wdata,    UVM_ALL_ON)
-    `uvm_field_int(strb,     UVM_ALL_ON)
-    `uvm_field_int(is_write, UVM_ALL_ON)
-    `uvm_field_int(rdata,    UVM_ALL_ON)
-    `uvm_field_int(err,      UVM_ALL_ON)
+    `uvm_field_int(addr,        UVM_ALL_ON)
+    `uvm_field_int(wdata,       UVM_ALL_ON)
+    `uvm_field_int(strb,        UVM_ALL_ON)
+    `uvm_field_int(is_write,    UVM_ALL_ON)
+    `uvm_field_int(rdata,       UVM_ALL_ON)
+    `uvm_field_int(err,         UVM_ALL_ON)
+    `uvm_field_int(irq,         UVM_ALL_ON)
+    `uvm_field_int(wait_cycles, UVM_ALL_ON)
   `uvm_object_utils_end
 
-  constraint addr_c { addr[1:0] == 2'b00; addr inside {[32'h0000_0000:32'h0000_003C]}; }
-  constraint strb_c { strb != '0; }
+  constraint addr_c { addr inside {32'h0000_0000, 32'h0000_0000 + 32'h20, 32'h0000_0000 + 32'h40, 32'h0000_0000 + 32'h60}; }
+  constraint strb_c { strb inside {4'b0001, 4'b0011, 4'b1111}; }
 endclass

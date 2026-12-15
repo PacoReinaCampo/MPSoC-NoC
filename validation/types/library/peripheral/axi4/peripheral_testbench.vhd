@@ -14,7 +14,7 @@
 --              AMBA4 AXI4 Bus Interface                                      --
 --                                                                            --
 --------------------------------------------------------------------------------
--- Copyright (c) 2022-2025 by the author(s)
+-- Copyright (c) 2022-2026 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -50,9 +50,11 @@ entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
+  constant BASE_ADDR : std_logic_vector(31 downto 0) := x"00000000";
+
   signal aclk     : std_logic := '0';
   signal aresetn  : std_logic := '0';
-
+  signal irq      : std_logic;
   signal awid     : std_logic_vector(3 downto 0)  := (others => '0');
   signal awaddr   : std_logic_vector(31 downto 0) := (others => '0');
   signal awlen    : std_logic_vector(7 downto 0)  := (others => '0');
@@ -60,23 +62,20 @@ architecture test of peripheral_types_testbench is
   signal awburst  : std_logic_vector(1 downto 0)  := AXI_BURST_TYPE_INCR;
   signal awlock   : std_logic := '0';
   signal awcache  : std_logic_vector(3 downto 0)  := (others => '0');
-  signal awprot   : std_logic_vector(2 downto 0)  := AXI_PROTECTION_NORMAL;
+  signal awprot   : std_logic_vector(2 downto 0)  := (others => '0');
   signal awqos    : std_logic_vector(3 downto 0)  := (others => '0');
   signal awregion : std_logic_vector(3 downto 0)  := (others => '0');
   signal awvalid  : std_logic := '0';
-  signal awready_dut, awready_ref : std_logic;
-
+  signal awready  : std_logic;
   signal wdata    : std_logic_vector(31 downto 0) := (others => '0');
-  signal wstrb    : std_logic_vector(3 downto 0)  := (others => '0');
-  signal wlast    : std_logic := '0';
+  signal wstrb    : std_logic_vector(3 downto 0)  := "1111";
+  signal wlast    : std_logic := '1';
   signal wvalid   : std_logic := '0';
-  signal wready_dut, wready_ref : std_logic;
-
-  signal bid_dut, bid_ref       : std_logic_vector(3 downto 0);
-  signal bresp_dut, bresp_ref   : std_logic_vector(1 downto 0);
-  signal bvalid_dut, bvalid_ref : std_logic;
+  signal wready   : std_logic;
+  signal bid      : std_logic_vector(3 downto 0);
+  signal bresp    : std_logic_vector(1 downto 0);
+  signal bvalid   : std_logic;
   signal bready   : std_logic := '0';
-
   signal arid     : std_logic_vector(3 downto 0)  := (others => '0');
   signal araddr   : std_logic_vector(31 downto 0) := (others => '0');
   signal arlen    : std_logic_vector(7 downto 0)  := (others => '0');
@@ -84,253 +83,212 @@ architecture test of peripheral_types_testbench is
   signal arburst  : std_logic_vector(1 downto 0)  := AXI_BURST_TYPE_INCR;
   signal arlock   : std_logic := '0';
   signal arcache  : std_logic_vector(3 downto 0)  := (others => '0');
-  signal arprot   : std_logic_vector(2 downto 0)  := AXI_PROTECTION_NORMAL;
+  signal arprot   : std_logic_vector(2 downto 0)  := (others => '0');
   signal arqos    : std_logic_vector(3 downto 0)  := (others => '0');
   signal arregion : std_logic_vector(3 downto 0)  := (others => '0');
   signal arvalid  : std_logic := '0';
-  signal arready_dut, arready_ref : std_logic;
-
-  signal rid_dut, rid_ref       : std_logic_vector(3 downto 0);
-  signal rdata_dut, rdata_ref   : std_logic_vector(31 downto 0);
-  signal rresp_dut, rresp_ref   : std_logic_vector(1 downto 0);
-  signal rlast_dut, rlast_ref   : std_logic;
-  signal rvalid_dut, rvalid_ref : std_logic;
+  signal arready  : std_logic;
+  signal rid      : std_logic_vector(3 downto 0);
+  signal rdata    : std_logic_vector(31 downto 0);
+  signal rresp    : std_logic_vector(1 downto 0);
+  signal rlast    : std_logic;
+  signal rvalid   : std_logic;
   signal rready   : std_logic := '0';
+  signal done     : boolean := false;
 begin
-  aclk <= not aclk after 5 ns;
+  aclk <= not aclk after 5 ns when not done else '0';
 
   dut : entity work.peripheral_types_design
+    generic map (
+      DIMENSIONS => 2,
+      MESH_X     => 2,
+      MESH_Y     => 2,
+      BASE_ADDR  => BASE_ADDR
+    )
     port map (
-      aclk => aclk, aresetn => aresetn,
+      aclk => aclk, aresetn => aresetn, irq => irq,
       awid => awid, awaddr => awaddr, awlen => awlen, awsize => awsize, awburst => awburst,
       awlock => awlock, awcache => awcache, awprot => awprot, awqos => awqos, awregion => awregion,
-      awvalid => awvalid, awready => awready_dut,
-      wdata => wdata, wstrb => wstrb, wlast => wlast, wvalid => wvalid, wready => wready_dut,
-      bid => bid_dut, bresp => bresp_dut, bvalid => bvalid_dut, bready => bready,
+      awvalid => awvalid, awready => awready,
+      wdata => wdata, wstrb => wstrb, wlast => wlast, wvalid => wvalid, wready => wready,
+      bid => bid, bresp => bresp, bvalid => bvalid, bready => bready,
       arid => arid, araddr => araddr, arlen => arlen, arsize => arsize, arburst => arburst,
       arlock => arlock, arcache => arcache, arprot => arprot, arqos => arqos, arregion => arregion,
-      arvalid => arvalid, arready => arready_dut,
-      rid => rid_dut, rdata => rdata_dut, rresp => rresp_dut, rlast => rlast_dut,
-      rvalid => rvalid_dut, rready => rready
-    );
-
-  model : entity work.peripheral_types_model
-    port map (
-      aclk => aclk, aresetn => aresetn,
-      awid => awid, awaddr => awaddr, awlen => awlen, awsize => awsize, awburst => awburst,
-      awlock => awlock, awcache => awcache, awprot => awprot, awqos => awqos, awregion => awregion,
-      awvalid => awvalid, awready => awready_ref,
-      wdata => wdata, wstrb => wstrb, wlast => wlast, wvalid => wvalid, wready => wready_ref,
-      bid => bid_ref, bresp => bresp_ref, bvalid => bvalid_ref, bready => bready,
-      arid => arid, araddr => araddr, arlen => arlen, arsize => arsize, arburst => arburst,
-      arlock => arlock, arcache => arcache, arprot => arprot, arqos => arqos, arregion => arregion,
-      arvalid => arvalid, arready => arready_ref,
-      rid => rid_ref, rdata => rdata_ref, rresp => rresp_ref, rlast => rlast_ref,
-      rvalid => rvalid_ref, rready => rready
+      arvalid => arvalid, arready => arready,
+      rid => rid, rdata => rdata, rresp => rresp, rlast => rlast, rvalid => rvalid, rready => rready
     );
 
   stimulus : process
+    variable rd_v : std_logic_vector(31 downto 0);
+
     procedure reset_bus is
     begin
-      aresetn <= '0';
-      awvalid <= '0';
-      wvalid  <= '0';
-      wlast   <= '0';
-      bready  <= '0';
-      arvalid <= '0';
-      rready  <= '0';
-      wait until falling_edge(aclk);
-      wait until falling_edge(aclk);
+      aresetn <= '0'; awvalid <= '0'; wvalid <= '0'; bready <= '0'; arvalid <= '0'; rready <= '0';
+      wait for 1 ns;
+      assert bvalid = '0' and rvalid = '0' and irq = '0'
+        report "AXI4 reset state failed" severity failure;
+      wait until rising_edge(aclk);
+      wait until rising_edge(aclk);
       aresetn <= '1';
-      wait until falling_edge(aclk);
+      wait until rising_edge(aclk);
     end procedure;
 
-    procedure axi_write(
-      constant id       : in std_logic_vector(3 downto 0);
+    procedure bus_write_strb(
       constant addr     : in std_logic_vector(31 downto 0);
       constant data     : in std_logic_vector(31 downto 0);
       constant strb     : in std_logic_vector(3 downto 0);
       constant exp_resp : in std_logic_vector(1 downto 0)
     ) is
     begin
-      wait until falling_edge(aclk);
-      awid    <= id;
-      awaddr  <= addr;
-      awlen   <= x"00";
-      awsize  <= AXI_BURST_SIZE_WORD;
-      awburst <= AXI_BURST_TYPE_INCR;
-      awvalid <= '1';
+      awid <= x"5"; awaddr <= addr; awlen <= x"00"; awsize <= AXI_BURST_SIZE_WORD;
+      awburst <= AXI_BURST_TYPE_INCR; awvalid <= '1';
+      wdata <= data; wstrb <= strb; wlast <= '1'; wvalid <= '1'; bready <= '0';
       wait until rising_edge(aclk);
-      while awready_dut /= '1' loop
+      awvalid <= '0'; wvalid <= '0';
+      for k in 0 to 10 loop
+        wait for 1 ns;
+        exit when bvalid = '1';
         wait until rising_edge(aclk);
       end loop;
-
-      wait until falling_edge(aclk);
-      awvalid <= '0';
-      wdata   <= data;
-      wstrb   <= strb;
-      wlast   <= '1';
-      wvalid  <= '1';
-      wait until rising_edge(aclk);
-      while wready_dut /= '1' loop
-        wait until rising_edge(aclk);
-      end loop;
-
-      wait until falling_edge(aclk);
-      wvalid <= '0';
-      wlast  <= '0';
+      assert bvalid = '1' and bid = x"5" and bresp = exp_resp
+        report "AXI4 B channel mismatch" severity failure;
       bready <= '1';
       wait until rising_edge(aclk);
-      while bvalid_dut /= '1' loop
-        wait until rising_edge(aclk);
-      end loop;
-      assert bvalid_dut = bvalid_ref report "AXI4 bvalid mismatch" severity failure;
-      assert bid_dut = id and bid_ref = id and bresp_dut = exp_resp and bresp_ref = exp_resp report "AXI4 B mismatch" severity failure;
-      wait until falling_edge(aclk);
       bready <= '0';
     end procedure;
 
-    procedure axi_read(
-      constant id       : in std_logic_vector(3 downto 0);
-      constant addr     : in std_logic_vector(31 downto 0);
-      constant exp_data : in std_logic_vector(31 downto 0);
-      constant exp_resp : in std_logic_vector(1 downto 0)
+    procedure bus_write(
+      constant addr    : in std_logic_vector(31 downto 0);
+      constant data    : in std_logic_vector(31 downto 0);
+      constant exp_err : in boolean := false
     ) is
     begin
-      wait until falling_edge(aclk);
-      arid    <= id;
-      araddr  <= addr;
-      arlen   <= x"00";
-      arsize  <= AXI_BURST_SIZE_WORD;
-      arburst <= AXI_BURST_TYPE_INCR;
-      arvalid <= '1';
-      wait until rising_edge(aclk);
-      while arready_dut /= '1' loop
-        wait until rising_edge(aclk);
-      end loop;
-
-      wait until falling_edge(aclk);
-      arvalid <= '0';
-      rready  <= '1';
-      wait until rising_edge(aclk);
-      while rvalid_dut /= '1' loop
-        wait until rising_edge(aclk);
-      end loop;
-      assert rvalid_dut = rvalid_ref and rlast_dut = '1' and rlast_ref = '1'
-        report "AXI4 R control mismatch" severity failure;
-      assert rid_dut = id and rid_ref = id and rresp_dut = exp_resp and rresp_ref = exp_resp
-        report "AXI4 R resp mismatch" severity failure;
-      if exp_resp = AXI_RESPONSE_OKAY then
-        assert rdata_dut = exp_data and rdata_ref = exp_data
-          report "AXI4 R data mismatch" severity failure;
+      if exp_err then
+        bus_write_strb(addr, data, "1111", AXI_RESPONSE_SLAVE_ERROR);
+      else
+        bus_write_strb(addr, data, "1111", AXI_RESPONSE_OKAY);
       end if;
-      wait until falling_edge(aclk);
+    end procedure;
+
+    procedure bus_read_resp(
+      constant addr     : in  std_logic_vector(31 downto 0);
+      variable rval     : out std_logic_vector(31 downto 0);
+      constant exp_resp : in  std_logic_vector(1 downto 0)
+    ) is
+    begin
+      arid <= x"A"; araddr <= addr; arlen <= x"00"; arsize <= AXI_BURST_SIZE_WORD;
+      arburst <= AXI_BURST_TYPE_INCR; arvalid <= '1'; rready <= '0';
+      wait until rising_edge(aclk);
+      arvalid <= '0';
+      for k in 0 to 10 loop
+        wait for 1 ns;
+        exit when rvalid = '1';
+        wait until rising_edge(aclk);
+      end loop;
+      assert rvalid = '1' and rid = x"A" and rlast = '1' and rresp = exp_resp
+        report "AXI4 R channel mismatch" severity failure;
+      rval := rdata;
+      rready <= '1';
+      wait until rising_edge(aclk);
       rready <= '0';
     end procedure;
 
-    procedure axi_burst_write_4(
-      constant id   : in std_logic_vector(3 downto 0);
-      constant addr : in std_logic_vector(31 downto 0);
-      constant seed : in std_logic_vector(31 downto 0)
+    procedure bus_read(
+      constant addr    : in  std_logic_vector(31 downto 0);
+      variable rval    : out std_logic_vector(31 downto 0);
+      constant exp_err : in  boolean := false
     ) is
     begin
-      wait until falling_edge(aclk);
-      awid    <= id;
-      awaddr  <= addr;
-      awlen   <= x"03";
-      awsize  <= AXI_BURST_SIZE_WORD;
-      awburst <= AXI_BURST_TYPE_INCR;
-      awvalid <= '1';
-      wait until rising_edge(aclk);
-      while awready_dut /= '1' loop
-        wait until rising_edge(aclk);
-      end loop;
-
-      wait until falling_edge(aclk);
-      awvalid <= '0';
-      for beat in 0 to 3 loop
-        wdata  <= std_logic_vector(unsigned(seed) + to_unsigned(beat, 32));
-        wstrb  <= "1111";
-        if beat = 3 then wlast <= '1'; else wlast <= '0'; end if;
-        wvalid <= '1';
-        wait until rising_edge(aclk);
-        while wready_dut /= '1' loop
-          wait until rising_edge(aclk);
-        end loop;
-        wait until falling_edge(aclk);
-      end loop;
-      wvalid <= '0';
-      wlast  <= '0';
-      bready <= '1';
-      wait until rising_edge(aclk);
-      while bvalid_dut /= '1' loop
-        wait until rising_edge(aclk);
-      end loop;
-      assert bid_dut = id and bid_ref = id and
-             bresp_dut = AXI_RESPONSE_OKAY and bresp_ref = AXI_RESPONSE_OKAY
-        report "AXI4 burst B mismatch" severity failure;
-      wait until falling_edge(aclk);
-      bready <= '0';
+      if exp_err then
+        bus_read_resp(addr, rval, AXI_RESPONSE_DECODE_ERROR);
+      else
+        bus_read_resp(addr, rval, AXI_RESPONSE_OKAY);
+      end if;
     end procedure;
 
-    procedure axi_burst_read_4(
-      constant id   : in std_logic_vector(3 downto 0);
-      constant addr : in std_logic_vector(31 downto 0);
-      constant seed : in std_logic_vector(31 downto 0)
+    procedure send_and_check_packet(
+      constant src_tile  : in natural;
+      constant dst_tile  : in natural;
+      constant payload   : in std_logic_vector(31 downto 0);
+      constant irq_first : in boolean
     ) is
-      variable exp_v : std_logic_vector(31 downto 0);
+      variable rval : std_logic_vector(31 downto 0);
+      variable ok   : boolean;
     begin
-      wait until falling_edge(aclk);
-      arid    <= id;
-      araddr  <= addr;
-      arlen   <= x"03";
-      arsize  <= AXI_BURST_SIZE_WORD;
-      arburst <= AXI_BURST_TYPE_INCR;
-      arvalid <= '1';
-      wait until rising_edge(aclk);
-      while arready_dut /= '1' loop
-        wait until rising_edge(aclk);
-      end loop;
+      if irq_first then
+        bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000001", false);
+        assert irq = '0' report "IRQ must be low before arrival" severity failure;
+      end if;
 
-      wait until falling_edge(aclk);
-      arvalid <= '0';
-      rready  <= '1';
-      for beat in 0 to 3 loop
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_TX_DATA), payload, false);
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_TX_DEST), std_logic_vector(to_unsigned(dst_tile, 32)), false);
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_COMMAND), x"00000001", false);
+
+      ok := false;
+      for cyc in 0 to 100 loop
         wait until rising_edge(aclk);
-        while rvalid_dut /= '1' loop
-          wait until rising_edge(aclk);
-        end loop;
-        exp_v := std_logic_vector(unsigned(seed) + to_unsigned(beat, 32));
-        assert rdata_dut = exp_v and rdata_ref = exp_v and
-               rid_dut = id and rid_ref = id and
-               rresp_dut = AXI_RESPONSE_OKAY and rresp_ref = AXI_RESPONSE_OKAY
-          report "AXI4 burst R mismatch" severity failure;
-        if beat = 3 then
-          assert rlast_dut = '1' and rlast_ref = '1'
-            report "AXI4 burst missing RLAST" severity failure;
-        else
-          assert rlast_dut = '0' and rlast_ref = '0'
-            report "AXI4 burst premature RLAST" severity failure;
+        wait for 1 ns;
+        if irq_first and irq = '1' then
+          ok := true;
+          exit;
+        end if;
+        bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_STATUS), rval, false);
+        if rval(1) = '1' then
+          ok := true;
+          exit;
         end if;
       end loop;
-      wait until falling_edge(aclk);
-      rready <= '0';
+      assert ok report "NoC packet delivery timeout" severity failure;
+
+      if not irq_first then
+        assert irq = '0' report "IRQ must be masked when IRQ_ENABLE=0" severity failure;
+        bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000001", false);
+        wait for 1 ns;
+      end if;
+      assert irq = '1' report "IRQ must be asserted on valid RX mailbox" severity failure;
+
+      bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_RX_SOURCE), rval, false);
+      assert rval = std_logic_vector(to_unsigned(src_tile, 32)) and irq = '1'
+        report "RX_SOURCE mismatch or destructive read" severity failure;
+
+      bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_RX_DATA), rval, false);
+      assert rval = payload report "RX_DATA payload mismatch" severity failure;
+      wait for 1 ns;
+      assert irq = '0' report "IRQ did not clear after RX_DATA consume" severity failure;
+
+      bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000000", false);
     end procedure;
   begin
     reset_bus;
-    for i in BUS_TEST_VECTOR'range loop
-      if BUS_TEST_VECTOR(i).is_write then
-        axi_write(BUS_TEST_VECTOR(i).id, BUS_TEST_VECTOR(i).addr,
-                  BUS_TEST_VECTOR(i).wdata, BUS_TEST_VECTOR(i).strb,
-                  BUS_TEST_VECTOR(i).exp_resp);
-      else
-        axi_read(BUS_TEST_VECTOR(i).id, BUS_TEST_VECTOR(i).addr,
-                 BUS_TEST_VECTOR(i).exp_data, BUS_TEST_VECTOR(i).exp_resp);
-      end if;
+    -- 1. Geometry discovery (NODE_INFO)
+    bus_read(noc_tile_addr(BASE_ADDR, 0, REG_NODE_INFO), rd_v, false);
+    assert rd_v = noc_exp_node_info(2, 2, 2, 1, 1, 0) report "NODE_INFO[0] mismatch" severity failure;
+    bus_read(noc_tile_addr(BASE_ADDR, 3, REG_NODE_INFO), rd_v, false);
+    assert rd_v = noc_exp_node_info(2, 2, 2, 1, 1, 3) report "NODE_INFO[3] mismatch" severity failure;
+
+    -- 2. Partial byte/word register update
+    bus_write(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), x"11223344", false);
+    bus_write_strb(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), x"AABBCCDD", "1010", AXI_RESPONSE_OKAY);
+    bus_read(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), rd_v, false);
+    assert rd_v = x"AA22CC44" report "AXI4 partial wstrb mismatch" severity failure;
+
+    -- 3. Typed NoC packet vector verification
+    for i in NOC_PKT_VECTORS'range loop
+      send_and_check_packet(
+        NOC_PKT_VECTORS(i).src_tile,
+        NOC_PKT_VECTORS(i).dst_tile,
+        NOC_PKT_VECTORS(i).payload,
+        NOC_PKT_VECTORS(i).irq_first
+      );
     end loop;
-    axi_burst_write_4(x"A", x"00000020", x"00002000");
-    axi_burst_read_4 (x"B", x"00000020", x"00002000");
-    report "Peripheral types AXI4 template PASS" severity note;
+
+    -- 4. Bus protocol error checks
+    bus_read_resp(noc_tile_addr(BASE_ADDR, 4, REG_TX_DATA), rd_v, AXI_RESPONSE_DECODE_ERROR);
+    bus_write_strb(noc_tile_addr(BASE_ADDR, 0, REG_TX_DEST), x"00000004", "1111", AXI_RESPONSE_SLAVE_ERROR);
+    bus_write_strb(noc_tile_addr(BASE_ADDR, 0, REG_STATUS), x"00000001", "1111", AXI_RESPONSE_SLAVE_ERROR);
+
+    report "Peripheral types AXI4 NoC PASS" severity note;
+    done <= true;
     finish;
     wait;
   end process;

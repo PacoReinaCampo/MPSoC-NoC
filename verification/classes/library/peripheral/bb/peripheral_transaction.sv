@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Transaction Class                          //
-//              openMSP430 BackBone Bus Interface                             //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -39,13 +39,15 @@
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 class peripheral_transaction;
-  rand bit [13:0] addr;
-  rand bit [15:0] wdata;
-  rand bit [1:0] strb;
-  bit                 is_write;
-  bit      [15:0] rdata;
-  bit                 err;
+  rand bit [31:0] addr;
+  rand bit [31:0] wdata;
+  rand bit [ 3:0] strb;
+  bit             is_write;
+  bit      [31:0] rdata;
+  bit             err;
+  bit             irq;
+  int             wait_cycles;
 
-  constraint addr_c { addr inside {[BB_BASE_WORD : BB_BASE_WORD + 14'd3]}; }
-  constraint strb_c { strb != '0; }
+  constraint addr_c { addr inside {32'h0000_0180, 32'h0000_0180 + 32'h20, 32'h0000_0180 + 32'h40, 32'h0000_0180 + 32'h60}; }
+  constraint strb_c { strb inside {4'b0001, 4'b0010, 4'b0011}; }
 endclass

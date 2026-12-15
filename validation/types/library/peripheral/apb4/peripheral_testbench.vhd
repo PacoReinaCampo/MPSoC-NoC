@@ -14,7 +14,7 @@
 --              AMBA4 APB4 Bus Interface                                      --
 --                                                                            --
 --------------------------------------------------------------------------------
--- Copyright (c) 2022-2025 by the author(s)
+-- Copyright (c) 2022-2026 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -50,120 +50,191 @@ entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
+  constant BASE_ADDR : std_logic_vector(31 downto 0) := x"00000000";
+
   signal pclk    : std_logic := '0';
   signal presetn : std_logic := '0';
-  signal paddr   : std_logic_vector(PADDR_SIZE - 1 downto 0) := (others => '0');
-  signal pprot   : std_logic_vector(2 downto 0)              := PPROT_NORMAL;
+  signal irq     : std_logic;
   signal psel    : std_logic := '0';
   signal penable : std_logic := '0';
+  signal paddr   : std_logic_vector(31 downto 0) := (others => '0');
   signal pwrite  : std_logic := '0';
-  signal pwdata  : std_logic_vector(PDATA_SIZE - 1 downto 0) := (others => '0');
-  signal pstrb   : std_logic_vector(PSTRB_SIZE - 1 downto 0) := (others => '0');
-
-  signal pready_dut, pready_ref   : std_logic;
-  signal prdata_dut, prdata_ref   : std_logic_vector(PDATA_SIZE - 1 downto 0);
-  signal pslverr_dut, pslverr_ref : std_logic;
+  signal pprot   : std_logic_vector(2 downto 0)  := PPROT_NORMAL;
+  signal pwdata  : std_logic_vector(31 downto 0) := (others => '0');
+  signal pstrb   : std_logic_vector(3 downto 0)  := (others => '0');
+  signal prdata  : std_logic_vector(31 downto 0);
+  signal pready  : std_logic;
+  signal pslverr : std_logic;
+  signal done    : boolean := false;
 begin
-  pclk <= not pclk after 5 ns;
+  pclk <= not pclk after 5 ns when not done else '0';
 
   dut : entity work.peripheral_types_design
+    generic map (
+      DIMENSIONS => 2,
+      MESH_X     => 2,
+      MESH_Y     => 2,
+      BASE_ADDR  => BASE_ADDR
+    )
     port map (
-      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
-      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
-      pstrb => pstrb, pready => pready_dut, prdata => prdata_dut, pslverr => pslverr_dut
-    );
-
-  model : entity work.peripheral_types_model
-    port map (
-      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
-      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
-      pstrb => pstrb, pready => pready_ref, prdata => prdata_ref, pslverr => pslverr_ref
+      pclk => pclk, presetn => presetn, irq => irq,
+      psel => psel, penable => penable, paddr => paddr, pwrite => pwrite,
+      pprot => pprot, pwdata => pwdata, pstrb => pstrb,
+      prdata => prdata, pready => pready, pslverr => pslverr
     );
 
   stimulus : process
+    variable rd_v : std_logic_vector(31 downto 0);
+
     procedure reset_bus is
     begin
-      presetn <= '0';
-      psel    <= '0';
-      penable <= '0';
-      pwrite  <= '0';
-      paddr   <= (others => '0');
-      pwdata  <= (others => '0');
-      pstrb   <= (others => '0');
-      wait until falling_edge(pclk);
-      wait until falling_edge(pclk);
+      presetn <= '0'; psel <= '0'; penable <= '0'; paddr <= (others => '0');
+      pwrite  <= '0'; pwdata <= (others => '0'); pstrb <= "0000";
+      wait for 1 ns;
+      assert pready = '0' and pslverr = PSLVERR_OKAY and irq = '0'
+        report "APB4 reset state failed" severity failure;
+      wait until rising_edge(pclk);
+      wait until rising_edge(pclk);
       presetn <= '1';
-      wait until falling_edge(pclk);
+      wait until rising_edge(pclk);
     end procedure;
 
-    procedure apb_write(
-      constant addr    : in std_logic_vector(PADDR_SIZE - 1 downto 0);
-      constant data    : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-      constant strb    : in std_logic_vector(PSTRB_SIZE - 1 downto 0);
-      constant exp_err : in std_logic
+    procedure bus_write_strb(
+      constant addr    : in std_logic_vector(31 downto 0);
+      constant data    : in std_logic_vector(31 downto 0);
+      constant strb    : in std_logic_vector(3 downto 0);
+      constant exp_err : in boolean
     ) is
     begin
-      wait until falling_edge(pclk);
-      paddr   <= addr;
-      pwdata  <= data;
-      pstrb   <= strb;
-      pwrite  <= '1';
-      psel    <= '1';
-      penable <= '0';
-      wait until falling_edge(pclk);
-      penable <= '1';
+      psel <= '1'; penable <= '0'; paddr <= addr; pwrite <= '1'; pwdata <= data; pstrb <= strb;
+      wait for 1 ns;
+      assert pready = '0' and pslverr = PSLVERR_OKAY report "APB4 SETUP failed" severity failure;
       wait until rising_edge(pclk);
-      while pready_dut /= '1' loop
-        wait until rising_edge(pclk);
-      end loop;
-      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
-      assert pslverr_dut = exp_err and pslverr_ref = exp_err report "APB4 write err mismatch" severity failure;
-      wait until falling_edge(pclk);
-      psel    <= '0';
-      penable <= '0';
-    end procedure;
-
-    procedure apb_read(
-      constant addr     : in std_logic_vector(PADDR_SIZE - 1 downto 0);
-      constant exp_data : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-      constant exp_err  : in std_logic
-    ) is
-    begin
-      wait until falling_edge(pclk);
-      paddr   <= addr;
-      pwdata  <= (others => '0');
-      pstrb   <= (others => '0');
-      pwrite  <= '0';
-      psel    <= '1';
-      penable <= '0';
-      wait until falling_edge(pclk);
       penable <= '1';
-      wait until rising_edge(pclk);
-      while pready_dut /= '1' loop
-        wait until rising_edge(pclk);
-      end loop;
-      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
-      assert pslverr_dut = exp_err and pslverr_ref = exp_err report "APB4 read err mismatch" severity failure;
-      if exp_err = PSLVERR_OKAY then
-        assert prdata_dut = exp_data and prdata_ref = exp_data
-          report "APB4 read data mismatch" severity failure;
+      wait for 1 ns;
+      assert pready = '1' report "APB4 ACCESS pready failed" severity failure;
+      if exp_err then
+        assert pslverr = PSLVERR_ERROR report "APB4 write expected PSLVERR" severity failure;
+      else
+        assert pslverr = PSLVERR_OKAY report "APB4 write unexpected PSLVERR" severity failure;
       end if;
-      wait until falling_edge(pclk);
-      psel    <= '0';
-      penable <= '0';
+      wait until rising_edge(pclk);
+      psel <= '0'; penable <= '0'; pwrite <= '0';
+    end procedure;
+
+    procedure bus_write(
+      constant addr    : in std_logic_vector(31 downto 0);
+      constant data    : in std_logic_vector(31 downto 0);
+      constant exp_err : in boolean := false
+    ) is
+    begin
+      bus_write_strb(addr, data, "1111", exp_err);
+    end procedure;
+
+    procedure bus_read(
+      constant addr    : in  std_logic_vector(31 downto 0);
+      variable rval    : out std_logic_vector(31 downto 0);
+      constant exp_err : in  boolean := false
+    ) is
+    begin
+      psel <= '1'; penable <= '0'; paddr <= addr; pwrite <= '0'; pstrb <= "0000";
+      wait until rising_edge(pclk);
+      penable <= '1';
+      wait for 1 ns;
+      assert pready = '1' report "APB4 read ACCESS pready failed" severity failure;
+      if exp_err then
+        assert pslverr = PSLVERR_ERROR report "APB4 read expected PSLVERR" severity failure;
+      else
+        assert pslverr = PSLVERR_OKAY report "APB4 read unexpected PSLVERR" severity failure;
+      end if;
+      rval := prdata;
+      wait until rising_edge(pclk);
+      psel <= '0'; penable <= '0';
+    end procedure;
+
+    procedure send_and_check_packet(
+      constant src_tile  : in natural;
+      constant dst_tile  : in natural;
+      constant payload   : in std_logic_vector(31 downto 0);
+      constant irq_first : in boolean
+    ) is
+      variable rval : std_logic_vector(31 downto 0);
+      variable ok   : boolean;
+    begin
+      if irq_first then
+        bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000001", false);
+        assert irq = '0' report "IRQ must be low before arrival" severity failure;
+      end if;
+
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_TX_DATA), payload, false);
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_TX_DEST), std_logic_vector(to_unsigned(dst_tile, 32)), false);
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_COMMAND), x"00000001", false);
+
+      ok := false;
+      for cyc in 0 to 100 loop
+        wait until rising_edge(pclk);
+        wait for 1 ns;
+        if irq_first and irq = '1' then
+          ok := true;
+          exit;
+        end if;
+        bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_STATUS), rval, false);
+        if rval(1) = '1' then
+          ok := true;
+          exit;
+        end if;
+      end loop;
+      assert ok report "NoC packet delivery timeout" severity failure;
+
+      if not irq_first then
+        assert irq = '0' report "IRQ must be masked when IRQ_ENABLE=0" severity failure;
+        bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000001", false);
+        wait for 1 ns;
+      end if;
+      assert irq = '1' report "IRQ must be asserted on valid RX mailbox" severity failure;
+
+      bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_RX_SOURCE), rval, false);
+      assert rval = std_logic_vector(to_unsigned(src_tile, 32)) and irq = '1'
+        report "RX_SOURCE mismatch or destructive read" severity failure;
+
+      bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_RX_DATA), rval, false);
+      assert rval = payload report "RX_DATA payload mismatch" severity failure;
+      wait for 1 ns;
+      assert irq = '0' report "IRQ did not clear after RX_DATA consume" severity failure;
+
+      bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000000", false);
     end procedure;
   begin
     reset_bus;
-    for i in BUS_TEST_VECTOR'range loop
-      if BUS_TEST_VECTOR(i).is_write then
-        apb_write(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).wdata,
-                  BUS_TEST_VECTOR(i).strb, BUS_TEST_VECTOR(i).exp_err);
-      else
-        apb_read(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).exp_data,
-                 BUS_TEST_VECTOR(i).exp_err);
-      end if;
+    -- 1. Geometry discovery (NODE_INFO)
+    bus_read(noc_tile_addr(BASE_ADDR, 0, REG_NODE_INFO), rd_v, false);
+    assert rd_v = noc_exp_node_info(2, 2, 2, 1, 1, 0) report "NODE_INFO[0] mismatch" severity failure;
+    bus_read(noc_tile_addr(BASE_ADDR, 3, REG_NODE_INFO), rd_v, false);
+    assert rd_v = noc_exp_node_info(2, 2, 2, 1, 1, 3) report "NODE_INFO[3] mismatch" severity failure;
+
+    -- 2. Partial byte/word register update
+    bus_write(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), x"11223344", false);
+    bus_write_strb(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), x"AABBCCDD", "0101", false);
+    bus_read(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), rd_v, false);
+    assert rd_v = x"11BB33DD" report "APB4 partial pstrb mismatch" severity failure;
+
+    -- 3. Typed NoC packet vector verification
+    for i in NOC_PKT_VECTORS'range loop
+      send_and_check_packet(
+        NOC_PKT_VECTORS(i).src_tile,
+        NOC_PKT_VECTORS(i).dst_tile,
+        NOC_PKT_VECTORS(i).payload,
+        NOC_PKT_VECTORS(i).irq_first
+      );
     end loop;
-    report "Peripheral types APB4 template PASS" severity note;
+
+    -- 4. Bus protocol error checks
+    bus_read(noc_tile_addr(BASE_ADDR, 4, REG_TX_DATA), rd_v, true);
+    bus_write(noc_tile_addr(BASE_ADDR, 0, REG_TX_DEST), x"00000004", true);
+    bus_write(noc_tile_addr(BASE_ADDR, 0, REG_STATUS), x"00000001", true);
+
+    report "Peripheral types APB4 NoC PASS" severity note;
+    done <= true;
     finish;
     wait;
   end process;

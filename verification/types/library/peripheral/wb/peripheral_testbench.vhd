@@ -14,7 +14,7 @@
 --              WishBone B4 Bus Interface                                     --
 --                                                                            --
 --------------------------------------------------------------------------------
--- Copyright (c) 2022-2025 by the author(s)
+-- Copyright (c) 2022-2026 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -50,152 +50,185 @@ entity peripheral_types_testbench is
 end entity peripheral_types_testbench;
 
 architecture test of peripheral_types_testbench is
-  signal wb_clk_i : std_logic := '0';
-  signal wb_rst_i : std_logic := '1';
-  signal wb_adr_i : std_logic_vector(WB_ADDR_WIDTH - 1 downto 0) := (others => '0');
-  signal wb_dat_i : std_logic_vector(WB_DATA_WIDTH - 1 downto 0) := (others => '0');
-  signal wb_sel_i : std_logic_vector(WB_SEL_WIDTH - 1 downto 0)  := (others => '0');
-  signal wb_we_i  : std_logic := '0';
-  signal wb_cyc_i : std_logic := '0';
-  signal wb_stb_i : std_logic := '0';
-  signal wb_cti_i : std_logic_vector(2 downto 0) := CTI_CLASSIC;
-  signal wb_bte_i : std_logic_vector(1 downto 0) := BTE_LINEAR;
+  constant BASE_ADDR : std_logic_vector(31 downto 0) := x"00000000";
 
-  signal wb_dat_o_dut, wb_dat_o_ref : std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-  signal wb_ack_o_dut, wb_ack_o_ref : std_logic;
-  signal wb_err_o_dut, wb_err_o_ref : std_logic;
-  signal wb_rty_o_dut, wb_rty_o_ref : std_logic;
+  signal clk_i : std_logic := '0';
+  signal rst_i : std_logic := '1';
+  signal irq   : std_logic;
+  signal adr_i : std_logic_vector(WB_ADDR_WIDTH-1 downto 0) := (others => '0');
+  signal dat_i : std_logic_vector(WB_DATA_WIDTH-1 downto 0) := (others => '0');
+  signal sel_i : std_logic_vector(WB_SEL_WIDTH-1 downto 0)  := "1111";
+  signal we_i  : std_logic := '0';
+  signal cyc_i : std_logic := '0';
+  signal stb_i : std_logic := '0';
+  signal dat_o : std_logic_vector(WB_DATA_WIDTH-1 downto 0);
+  signal ack_o : std_logic;
+  signal err_o : std_logic;
+  signal done  : boolean := false;
 begin
-  wb_clk_i <= not wb_clk_i after 5 ns;
+  clk_i <= not clk_i after 5 ns when not done else '0';
 
   dut : entity work.peripheral_types_design
+    generic map (
+      DIMENSIONS => 2,
+      MESH_X     => 2,
+      MESH_Y     => 2,
+      BASE_ADDR  => BASE_ADDR
+    )
     port map (
-      wb_clk_i => wb_clk_i, wb_rst_i => wb_rst_i, wb_adr_i => wb_adr_i,
-      wb_dat_i => wb_dat_i, wb_sel_i => wb_sel_i, wb_we_i => wb_we_i,
-      wb_cyc_i => wb_cyc_i, wb_stb_i => wb_stb_i, wb_cti_i => wb_cti_i, wb_bte_i => wb_bte_i,
-      wb_dat_o => wb_dat_o_dut, wb_ack_o => wb_ack_o_dut, wb_err_o => wb_err_o_dut, wb_rty_o => wb_rty_o_dut
-    );
-
-  model : entity work.peripheral_types_model
-    port map (
-      wb_clk_i => wb_clk_i, wb_rst_i => wb_rst_i, wb_adr_i => wb_adr_i,
-      wb_dat_i => wb_dat_i, wb_sel_i => wb_sel_i, wb_we_i => wb_we_i,
-      wb_cyc_i => wb_cyc_i, wb_stb_i => wb_stb_i, wb_cti_i => wb_cti_i, wb_bte_i => wb_bte_i,
-      wb_dat_o => wb_dat_o_ref, wb_ack_o => wb_ack_o_ref, wb_err_o => wb_err_o_ref, wb_rty_o => wb_rty_o_ref
+      clk_i => clk_i, rst_i => rst_i, irq => irq,
+      adr_i => adr_i, dat_i => dat_i, sel_i => sel_i, we_i => we_i,
+      cyc_i => cyc_i, stb_i => stb_i, dat_o => dat_o, ack_o => ack_o, err_o => err_o
     );
 
   stimulus : process
+    variable rd_v : std_logic_vector(31 downto 0);
+
     procedure reset_bus is
     begin
-      wb_rst_i <= '1';
-      wb_cyc_i <= '0';
-      wb_stb_i <= '0';
-      wb_we_i  <= '0';
-      wb_cti_i <= CTI_CLASSIC;
-      wb_bte_i <= BTE_LINEAR;
-      wait until falling_edge(wb_clk_i);
-      wait until falling_edge(wb_clk_i);
-      wb_rst_i <= '0';
-      wait until falling_edge(wb_clk_i);
+      rst_i <= '1'; cyc_i <= '0'; stb_i <= '0'; we_i <= '0'; adr_i <= (others => '0'); dat_i <= (others => '0'); sel_i <= "1111";
+      wait until rising_edge(clk_i);
+      wait until rising_edge(clk_i);
+      wait for 1 ns;
+      assert ack_o = '0' and err_o = '0' and irq = '0' report "WB reset state failed" severity failure;
+      rst_i <= '0';
+      wait until rising_edge(clk_i);
     end procedure;
 
-    procedure wb_write(
-      constant addr    : in std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
-      constant data    : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-      constant sel     : in std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
-      constant exp_err : in std_logic
+    procedure bus_write_sel(
+      constant addr    : in std_logic_vector(31 downto 0);
+      constant data    : in std_logic_vector(31 downto 0);
+      constant sel     : in std_logic_vector(3 downto 0);
+      constant exp_err : in boolean
     ) is
+      variable exp_e : std_logic;
     begin
-      wait until falling_edge(wb_clk_i);
-      wb_adr_i <= addr;
-      wb_dat_i <= data;
-      wb_sel_i <= sel;
-      wb_we_i  <= WRITING;
-      wb_cti_i <= CTI_CLASSIC;
-      wb_cyc_i <= '1';
-      wb_stb_i <= '1';
-      wait until rising_edge(wb_clk_i);
-      while wb_ack_o_dut = '0' and wb_err_o_dut = '0' loop
-        wait until rising_edge(wb_clk_i);
+      if exp_err then exp_e := '1'; else exp_e := '0'; end if;
+      adr_i <= addr; dat_i <= data; sel_i <= sel; we_i <= '1'; cyc_i <= '1'; stb_i <= '1';
+      for k in 0 to 10 loop
+        wait until rising_edge(clk_i);
+        wait for 1 ns;
+        exit when ack_o = '1' or err_o = '1';
       end loop;
-      assert wb_ack_o_dut = (not exp_err) and wb_ack_o_ref = (not exp_err) and wb_err_o_dut = exp_err and wb_err_o_ref = exp_err report "WB write resp mismatch" severity failure;
-      wait until falling_edge(wb_clk_i);
-      wb_cyc_i <= '0';
-      wb_stb_i <= '0';
-      wb_we_i  <= READING;
+      assert (ack_o xor err_o) = '1' and err_o = exp_e report "WB write resp mismatch" severity failure;
+      wait until rising_edge(clk_i);
+      cyc_i <= '0'; stb_i <= '0'; we_i <= '0';
+      wait for 1 ns;
+      assert ack_o = '0' and err_o = '0' report "WB negate failed" severity failure;
     end procedure;
 
-    procedure wb_read(
-      constant addr     : in std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
-      constant exp_data : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-      constant exp_err  : in std_logic
+    procedure bus_write(
+      constant addr    : in std_logic_vector(31 downto 0);
+      constant data    : in std_logic_vector(31 downto 0);
+      constant exp_err : in boolean := false
     ) is
     begin
-      wait until falling_edge(wb_clk_i);
-      wb_adr_i <= addr;
-      wb_dat_i <= (others => '0');
-      wb_sel_i <= "1111";
-      wb_we_i  <= READING;
-      wb_cti_i <= CTI_CLASSIC;
-      wb_cyc_i <= '1';
-      wb_stb_i <= '1';
-      wait until rising_edge(wb_clk_i);
-      while wb_ack_o_dut = '0' and wb_err_o_dut = '0' loop
-        wait until rising_edge(wb_clk_i);
+      bus_write_sel(addr, data, "1111", exp_err);
+    end procedure;
+
+    procedure bus_read(
+      constant addr    : in  std_logic_vector(31 downto 0);
+      variable rval    : out std_logic_vector(31 downto 0);
+      constant exp_err : in  boolean := false
+    ) is
+      variable exp_e : std_logic;
+    begin
+      if exp_err then exp_e := '1'; else exp_e := '0'; end if;
+      adr_i <= addr; dat_i <= (others => '0'); sel_i <= "1111"; we_i <= '0'; cyc_i <= '1'; stb_i <= '1';
+      for k in 0 to 10 loop
+        wait until rising_edge(clk_i);
+        wait for 1 ns;
+        exit when ack_o = '1' or err_o = '1';
       end loop;
-      assert wb_ack_o_dut = (not exp_err) and wb_ack_o_ref = (not exp_err) and
-             wb_err_o_dut = exp_err and wb_err_o_ref = exp_err
-        report "WB read resp mismatch" severity failure;
-      if exp_err = '0' then
-        assert wb_dat_o_dut = exp_data and wb_dat_o_ref = exp_data
-          report "WB read data mismatch" severity failure;
+      assert (ack_o xor err_o) = '1' and err_o = exp_e report "WB read resp mismatch" severity failure;
+      rval := dat_o;
+      wait until rising_edge(clk_i);
+      cyc_i <= '0'; stb_i <= '0';
+    end procedure;
+
+    procedure send_and_check_packet(
+      constant src_tile  : in natural;
+      constant dst_tile  : in natural;
+      constant payload   : in std_logic_vector(31 downto 0);
+      constant irq_first : in boolean
+    ) is
+      variable rval : std_logic_vector(31 downto 0);
+      variable ok   : boolean;
+    begin
+      if irq_first then
+        bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000001", false);
+        assert irq = '0' report "IRQ must be low before arrival" severity failure;
       end if;
-      wait until falling_edge(wb_clk_i);
-      wb_cyc_i <= '0';
-      wb_stb_i <= '0';
-    end procedure;
 
-    procedure wb_burst_read_3(
-      constant base_addr : in std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
-      constant exp0      : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-      constant exp1      : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-      constant exp2      : in std_logic_vector(WB_DATA_WIDTH - 1 downto 0)
-    ) is
-      type exp_arr_t is array (0 to 2) of std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-      variable exp_a : exp_arr_t := (exp0, exp1, exp2);
-    begin
-      for b in 0 to 2 loop
-        wait until falling_edge(wb_clk_i);
-        wb_adr_i <= std_logic_vector(unsigned(base_addr) + to_unsigned(4 * b, WB_ADDR_WIDTH));
-        wb_sel_i <= "1111";
-        wb_we_i  <= READING;
-        if b = 2 then wb_cti_i <= CTI_END_OF_BURST; else wb_cti_i <= CTI_INC_BURST; end if;
-        wb_cyc_i <= '1';
-        wb_stb_i <= '1';
-        wait until rising_edge(wb_clk_i);
-        while wb_ack_o_dut = '0' loop
-          wait until rising_edge(wb_clk_i);
-        end loop;
-        assert wb_dat_o_dut = exp_a(b) and wb_dat_o_ref = exp_a(b) and wb_ack_o_ref = '1'
-          report "WB burst read mismatch" severity failure;
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_TX_DATA), payload, false);
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_TX_DEST), std_logic_vector(to_unsigned(dst_tile, 32)), false);
+      bus_write(noc_tile_addr(BASE_ADDR, src_tile, REG_COMMAND), x"00000001", false);
+
+      ok := false;
+      for cyc in 0 to 100 loop
+        wait until rising_edge(clk_i);
+        wait for 1 ns;
+        if irq_first and irq = '1' then
+          ok := true;
+          exit;
+        end if;
+        bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_STATUS), rval, false);
+        if rval(1) = '1' then
+          ok := true;
+          exit;
+        end if;
       end loop;
-      wait until falling_edge(wb_clk_i);
-      wb_cyc_i <= '0';
-      wb_stb_i <= '0';
-      wb_cti_i <= CTI_CLASSIC;
+      assert ok report "NoC packet delivery timeout" severity failure;
+
+      if not irq_first then
+        assert irq = '0' report "IRQ must be masked when IRQ_ENABLE=0" severity failure;
+        bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000001", false);
+        wait for 1 ns;
+      end if;
+      assert irq = '1' report "IRQ must be asserted on valid RX mailbox" severity failure;
+
+      bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_RX_SOURCE), rval, false);
+      assert rval = std_logic_vector(to_unsigned(src_tile, 32)) and irq = '1'
+        report "RX_SOURCE mismatch or destructive read" severity failure;
+
+      bus_read(noc_tile_addr(BASE_ADDR, dst_tile, REG_RX_DATA), rval, false);
+      assert rval = payload report "RX_DATA payload mismatch" severity failure;
+      wait for 1 ns;
+      assert irq = '0' report "IRQ did not clear after RX_DATA consume" severity failure;
+
+      bus_write(noc_tile_addr(BASE_ADDR, dst_tile, REG_IRQ_ENABLE), x"00000000", false);
     end procedure;
   begin
     reset_bus;
-    for i in BUS_TEST_VECTOR'range loop
-      if BUS_TEST_VECTOR(i).is_write then
-        wb_write(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).wdata,
-                 BUS_TEST_VECTOR(i).sel,  BUS_TEST_VECTOR(i).exp_err);
-      else
-        wb_read(BUS_TEST_VECTOR(i).addr, BUS_TEST_VECTOR(i).exp_data,
-                BUS_TEST_VECTOR(i).exp_err);
-      end if;
+    -- 1. Geometry discovery (NODE_INFO)
+    bus_read(noc_tile_addr(BASE_ADDR, 0, REG_NODE_INFO), rd_v, false);
+    assert rd_v = noc_exp_node_info(2, 2, 2, 1, 1, 0) report "NODE_INFO[0] mismatch" severity failure;
+    bus_read(noc_tile_addr(BASE_ADDR, 3, REG_NODE_INFO), rd_v, false);
+    assert rd_v = noc_exp_node_info(2, 2, 2, 1, 1, 3) report "NODE_INFO[3] mismatch" severity failure;
+
+    -- 2. Partial byte/word register update
+    bus_write(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), x"11223344", false);
+    bus_write_sel(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), x"99887766", "0011", false);
+    bus_read(noc_tile_addr(BASE_ADDR, 0, REG_TX_DATA), rd_v, false);
+    assert rd_v = x"11227766" report "WB partial sel_i mismatch" severity failure;
+
+    -- 3. Typed NoC packet vector verification
+    for i in NOC_PKT_VECTORS'range loop
+      send_and_check_packet(
+        NOC_PKT_VECTORS(i).src_tile,
+        NOC_PKT_VECTORS(i).dst_tile,
+        NOC_PKT_VECTORS(i).payload,
+        NOC_PKT_VECTORS(i).irq_first
+      );
     end loop;
-    report "Peripheral types WB template PASS" severity note;
+
+    -- 4. Bus protocol error checks
+    bus_read(noc_tile_addr(BASE_ADDR, 4, REG_TX_DATA), rd_v, true);
+    bus_write(noc_tile_addr(BASE_ADDR, 0, REG_TX_DEST), x"00000004", true);
+    bus_write(noc_tile_addr(BASE_ADDR, 0, REG_STATUS), x"00000001", true);
+
+    report "Peripheral types WB NoC PASS" severity note;
+    done <= true;
     finish;
     wait;
   end process;

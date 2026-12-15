@@ -14,7 +14,7 @@
 //              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -50,9 +50,14 @@ module peripheral_uvm_testbench;
 
   peripheral_design_if vif (aclk);
 
-  peripheral_design dut (
+  peripheral_design #(
+    .DIMENSIONS(2),
+    .MESH_X    (2),
+    .MESH_Y    (2)
+  ) dut (
     .aclk    (vif.aclk),
     .aresetn (vif.aresetn),
+    .irq     (vif.irq),
     .awid    (vif.awid),
     .awaddr  (vif.awaddr),
     .awlen   (vif.awlen),

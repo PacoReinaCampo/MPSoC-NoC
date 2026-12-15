@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              UVM PERIPHERAL Testbench                                      //
-//              WishBone B4 Bus Interface                                     //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -44,27 +44,29 @@ import uvm_pkg::*;
 `include "peripheral_model.sv"
 
 module peripheral_uvm_testbench;
-  bit wb_clk_i;
+  bit clk_i;
 
-  always #5 wb_clk_i = ~wb_clk_i;
+  always #5 clk_i = ~clk_i;
 
-  peripheral_design_if vif (wb_clk_i);
+  peripheral_design_if vif (clk_i);
 
-  peripheral_design dut (
-    .wb_clk_i(vif.wb_clk_i),
-    .wb_rst_i(vif.wb_rst_i),
-    .wb_adr_i(vif.wb_adr_i),
-    .wb_dat_i(vif.wb_dat_i),
-    .wb_sel_i(vif.wb_sel_i),
-    .wb_we_i (vif.wb_we_i),
-    .wb_cyc_i(vif.wb_cyc_i),
-    .wb_stb_i(vif.wb_stb_i),
-    .wb_cti_i(vif.wb_cti_i),
-    .wb_bte_i(vif.wb_bte_i),
-    .wb_dat_o(vif.wb_dat_o),
-    .wb_ack_o(vif.wb_ack_o),
-    .wb_err_o(vif.wb_err_o),
-    .wb_rty_o(vif.wb_rty_o)
+  peripheral_design #(
+    .DIMENSIONS(2),
+    .MESH_X    (2),
+    .MESH_Y    (2)
+  ) dut (
+    .clk_i(vif.clk_i),
+    .rst_i(vif.rst_i),
+    .irq  (vif.irq),
+    .adr_i(vif.adr_i),
+    .dat_i(vif.dat_i),
+    .sel_i(vif.sel_i),
+    .we_i (vif.we_i),
+    .cyc_i(vif.cyc_i),
+    .stb_i(vif.stb_i),
+    .dat_o(vif.dat_o),
+    .ack_o(vif.ack_o),
+    .err_o(vif.err_o)
   );
 
   initial begin

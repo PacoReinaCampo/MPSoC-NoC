@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Bus Interface                                  //
+//              UVM PERIPHERAL Design Interface                               //
 //              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -38,47 +38,50 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-interface peripheral_design_if (
+interface peripheral_design_if #(
+  parameter int ID_WIDTH = 4
+) (
   input logic aclk
 );
-  logic        aresetn;
-  logic [ 3:0] awid;
-  logic [31:0] awaddr;
-  logic [ 7:0] awlen;
-  logic [ 2:0] awsize;
-  logic [ 1:0] awburst;
-  logic        awlock;
-  logic [ 3:0] awcache;
-  logic [ 2:0] awprot;
-  logic [ 3:0] awqos;
-  logic [ 3:0] awregion;
-  logic        awvalid;
-  logic        awready;
-  logic [31:0] wdata;
-  logic [ 3:0] wstrb;
-  logic        wlast;
-  logic        wvalid;
-  logic        wready;
-  logic [ 3:0] bid;
-  logic [ 1:0] bresp;
-  logic        bvalid;
-  logic        bready;
-  logic [ 3:0] arid;
-  logic [31:0] araddr;
-  logic [ 7:0] arlen;
-  logic [ 2:0] arsize;
-  logic [ 1:0] arburst;
-  logic        arlock;
-  logic [ 3:0] arcache;
-  logic [ 2:0] arprot;
-  logic [ 3:0] arqos;
-  logic [ 3:0] arregion;
-  logic        arvalid;
-  logic        arready;
-  logic [ 3:0] rid;
-  logic [31:0] rdata;
-  logic [ 1:0] rresp;
-  logic        rlast;
-  logic        rvalid;
-  logic        rready;
+  logic                aresetn;
+  logic                irq;
+  logic [ID_WIDTH-1:0] awid;
+  logic [        31:0] awaddr;
+  logic [         7:0] awlen;
+  logic [         2:0] awsize;
+  logic [         1:0] awburst;
+  logic                awlock;
+  logic [         3:0] awcache;
+  logic [         2:0] awprot;
+  logic [         3:0] awqos;
+  logic [         3:0] awregion;
+  logic                awvalid;
+  logic                awready;
+  logic [        31:0] wdata;
+  logic [         3:0] wstrb;
+  logic                wlast;
+  logic                wvalid;
+  logic                wready;
+  logic [ID_WIDTH-1:0] bid;
+  logic [         1:0] bresp;
+  logic                bvalid;
+  logic                bready;
+  logic [ID_WIDTH-1:0] arid;
+  logic [        31:0] araddr;
+  logic [         7:0] arlen;
+  logic [         2:0] arsize;
+  logic [         1:0] arburst;
+  logic                arlock;
+  logic [         3:0] arcache;
+  logic [         2:0] arprot;
+  logic [         3:0] arqos;
+  logic [         3:0] arregion;
+  logic                arvalid;
+  logic                arready;
+  logic [ID_WIDTH-1:0] rid;
+  logic [        31:0] rdata;
+  logic [         1:0] rresp;
+  logic                rlast;
+  logic                rvalid;
+  logic                rready;
 endinterface

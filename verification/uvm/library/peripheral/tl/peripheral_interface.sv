@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Bus Interface                                  //
-//              TileLink TL-UL Bus Interface                                  //
+//              UVM PERIPHERAL Design Interface                               //
+//              TileLink (TL-UL) Bus Interface                                //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -38,28 +38,31 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-interface peripheral_design_if (
+interface peripheral_design_if #(
+  parameter int SOURCE_WIDTH = 4
+) (
   input logic clk
 );
-  logic                       rst_n;
-  logic                       a_valid;
-  logic                       a_ready;
-  logic [                2:0] a_opcode;
-  logic [                2:0] a_param;
-  logic [  TL_SIZE_WIDTH-1:0] a_size;
-  logic [TL_SOURCE_WIDTH-1:0] a_source;
-  logic [  TL_ADDR_WIDTH-1:0] a_address;
-  logic [  TL_MASK_WIDTH-1:0] a_mask;
-  logic [  TL_DATA_WIDTH-1:0] a_data;
-  logic                       a_corrupt;
-  logic                       d_valid;
-  logic                       d_ready;
-  logic [                2:0] d_opcode;
-  logic [                1:0] d_param;
-  logic [  TL_SIZE_WIDTH-1:0] d_size;
-  logic [TL_SOURCE_WIDTH-1:0] d_source;
-  logic                       d_sink;
-  logic                       d_denied;
-  logic [  TL_DATA_WIDTH-1:0] d_data;
-  logic                       d_corrupt;
+  logic                    rst;
+  logic                    irq;
+  logic                    a_valid;
+  logic                    a_ready;
+  logic [             2:0] a_opcode;
+  logic [             2:0] a_param;
+  logic [             2:0] a_size;
+  logic [SOURCE_WIDTH-1:0] a_source;
+  logic [            31:0] a_address;
+  logic [             3:0] a_mask;
+  logic [            31:0] a_data;
+  logic                    a_corrupt;
+  logic                    d_valid;
+  logic                    d_ready;
+  logic [             2:0] d_opcode;
+  logic [             1:0] d_param;
+  logic [             2:0] d_size;
+  logic [SOURCE_WIDTH-1:0] d_source;
+  logic                    d_sink;
+  logic                    d_denied;
+  logic [            31:0] d_data;
+  logic                    d_corrupt;
 endinterface

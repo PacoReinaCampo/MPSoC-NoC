@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Monitor Class                                  //
+//              UVM PERIPHERAL Monitor                                        //
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -62,10 +62,12 @@ class peripheral_uvm_monitor extends uvm_monitor;
         obs = peripheral_uvm_sequence_item::type_id::create("obs");
         obs.addr     = vif.paddr;
         obs.is_write = vif.pwrite;
-        obs.strb     = vif.pstrb;
+        obs.strb     = vif.pwrite ? vif.pstrb : 4'hF;
         obs.wdata    = vif.pwdata;
         obs.rdata    = vif.prdata;
         obs.err      = (vif.pslverr == PSLVERR_ERROR);
+        @(negedge vif.pclk);
+        obs.irq      = vif.irq;
         item_collect_port.write(obs);
       end
     end

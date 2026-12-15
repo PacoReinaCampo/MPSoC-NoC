@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Test Class                                     //
+//              UVM PERIPHERAL Test                                           //
 //              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -66,7 +66,6 @@ class peripheral_uvm_test extends uvm_test;
     vif.hprot     = HPROT_DATA;
     vif.hmastlock = 1'b0;
     vif.hwdata    = 32'h0;
-    vif.hready    = 1'b1;
     repeat (3) @(negedge vif.hclk);
     vif.hresetn   = 1'b1;
     @(negedge vif.hclk);
@@ -76,8 +75,8 @@ class peripheral_uvm_test extends uvm_test;
     phase.raise_objection(this);
     apply_reset();
     base_sequence = peripheral_uvm_sequence::type_id::create("base_sequence");
-    base_sequence.count = 8;
-    environment.scoreboard.expected_cnt = 2 * base_sequence.count + 1;
+    base_sequence.count = 4;
+    environment.scoreboard.expected_cnt = base_sequence.total_transactions();
     base_sequence.start(environment.agent.sequencer);
     repeat (4) @(posedge vif.hclk);
     phase.drop_objection(this);

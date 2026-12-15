@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Monitor Class                              //
-//              openMSP430 BackBone Bus Interface                             //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -52,13 +52,15 @@ class peripheral_monitor;
     forever begin
       @(posedge vif.mclk);
       if (!vif.puc_rst && vif.per_en) begin
-        obs = new();
-        obs.addr     = vif.per_addr;
-        obs.is_write = (|vif.per_we);
-        obs.strb     = vif.per_we;
-        obs.wdata    = vif.per_din;
-        obs.rdata    = vif.per_dout;
+        obs          = new();
+        obs.addr     = {17'h0, vif.per_addr, 1'b0};
+        obs.is_write = (vif.per_we != 2'b00);
+        obs.strb     = {2'b00, vif.per_we};
+        obs.wdata    = {16'h0, vif.per_din};
+        obs.rdata    = {16'h0, vif.per_dout};
         obs.err      = 1'b0;
+        @(negedge vif.mclk);
+        obs.irq      = vif.irq;
         monitor_to_scoreboard.put(obs);
       end
     end

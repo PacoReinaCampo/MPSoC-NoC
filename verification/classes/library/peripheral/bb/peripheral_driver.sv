@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Driver Class                               //
-//              openMSP430 BackBone Bus Interface                             //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -52,14 +52,15 @@ class peripheral_driver;
     forever begin
       generator_to_driver.get(tr);
       @(negedge vif.mclk);
-      vif.per_addr = tr.addr;
-      vif.per_din  = tr.wdata;
+      vif.per_addr = tr.addr[14:1];
       vif.per_en   = 1'b1;
-      vif.per_we   = tr.is_write ? tr.strb : 2'b00;
+      vif.per_we   = tr.is_write ? tr.strb[1:0] : 2'b00;
+      vif.per_din  = tr.wdata[15:0];
       @(posedge vif.mclk);
       @(negedge vif.mclk);
       vif.per_en   = 1'b0;
       vif.per_we   = 2'b00;
+      repeat (tr.wait_cycles) @(posedge vif.mclk);
     end
   endtask
 endclass

@@ -14,7 +14,7 @@
 //              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -41,10 +41,12 @@
 class peripheral_driver;
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) generator_to_driver;
+  logic [3:0] next_id;
 
   function new(mailbox #(peripheral_transaction) generator_to_driver, virtual peripheral_design_if vif);
     this.generator_to_driver = generator_to_driver;
-    this.vif = vif;
+    this.vif     = vif;
+    this.next_id = 4'h1;
   endfunction
 
   task run();
@@ -52,52 +54,50 @@ class peripheral_driver;
     forever begin
       generator_to_driver.get(tr);
       if (tr.is_write) begin
+        bit aw_done, w_done;
         @(negedge vif.aclk);
-        vif.awid    = tr.addr[5:2];
+        vif.awid    = next_id;
         vif.awaddr  = tr.addr;
-        vif.awlen   = 8'd0;
+        vif.awlen   = 8'h0;
         vif.awsize  = AXI_BURST_SIZE_WORD;
         vif.awburst = AXI_BURST_TYPE_INCR;
         vif.awvalid = 1'b1;
-        @(posedge vif.aclk);
-        while (vif.awready !== 1'b1) @(posedge vif.aclk);
-
-        @(negedge vif.aclk);
-        vif.awvalid = 1'b0;
         vif.wdata   = tr.wdata;
         vif.wstrb   = tr.strb;
         vif.wlast   = 1'b1;
         vif.wvalid  = 1'b1;
-        @(posedge vif.aclk);
-        while (vif.wready !== 1'b1) @(posedge vif.aclk);
-
+        aw_done = 1'b0;
+        w_done  = 1'b0;
+        while (!aw_done || !w_done) begin
+          @(posedge vif.aclk);
+          if (vif.awvalid && vif.awready) aw_done = 1'b1;
+          if (vif.wvalid  && vif.wready)  w_done  = 1'b1;
+          @(negedge vif.aclk);
+          if (aw_done) vif.awvalid = 1'b0;
+          if (w_done)  vif.wvalid  = 1'b0;
+        end
+        vif.bready = 1'b1;
+        do @(posedge vif.aclk); while (!vif.bvalid);
         @(negedge vif.aclk);
-        vif.wvalid  = 1'b0;
-        vif.wlast   = 1'b0;
-        vif.bready  = 1'b1;
-        @(posedge vif.aclk);
-        while (vif.bvalid !== 1'b1) @(posedge vif.aclk);
-        @(negedge vif.aclk);
-        vif.bready  = 1'b0;
+        vif.bready = 1'b0;
       end else begin
         @(negedge vif.aclk);
-        vif.arid    = tr.addr[5:2];
+        vif.arid    = next_id;
         vif.araddr  = tr.addr;
-        vif.arlen   = 8'd0;
+        vif.arlen   = 8'h0;
         vif.arsize  = AXI_BURST_SIZE_WORD;
         vif.arburst = AXI_BURST_TYPE_INCR;
         vif.arvalid = 1'b1;
-        @(posedge vif.aclk);
-        while (vif.arready !== 1'b1) @(posedge vif.aclk);
-
+        do @(posedge vif.aclk); while (!vif.arready);
         @(negedge vif.aclk);
         vif.arvalid = 1'b0;
         vif.rready  = 1'b1;
-        @(posedge vif.aclk);
-        while (vif.rvalid !== 1'b1) @(posedge vif.aclk);
+        do @(posedge vif.aclk); while (!vif.rvalid);
         @(negedge vif.aclk);
         vif.rready  = 1'b0;
       end
+      next_id = next_id + 4'h1;
+      repeat (tr.wait_cycles) @(posedge vif.aclk);
     end
   endtask
 endclass

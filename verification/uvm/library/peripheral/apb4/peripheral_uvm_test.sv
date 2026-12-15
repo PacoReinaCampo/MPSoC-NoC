@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Test Class                                     //
+//              UVM PERIPHERAL Test                                           //
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -57,13 +57,13 @@ class peripheral_uvm_test extends uvm_test;
 
   task apply_reset();
     vif.presetn = 1'b0;
-    vif.paddr   = '0;
-    vif.pprot   = PPROT_NORMAL;
     vif.psel    = 1'b0;
     vif.penable = 1'b0;
+    vif.paddr   = 32'h0;
     vif.pwrite  = 1'b0;
-    vif.pwdata  = '0;
-    vif.pstrb   = '0;
+    vif.pprot   = PPROT_NORMAL;
+    vif.pwdata  = 32'h0;
+    vif.pstrb   = 4'h0;
     repeat (3) @(negedge vif.pclk);
     vif.presetn = 1'b1;
     @(negedge vif.pclk);
@@ -73,8 +73,8 @@ class peripheral_uvm_test extends uvm_test;
     phase.raise_objection(this);
     apply_reset();
     base_sequence = peripheral_uvm_sequence::type_id::create("base_sequence");
-    base_sequence.count = 8;
-    environment.scoreboard.expected_cnt = 2 * base_sequence.count + 1;
+    base_sequence.count = 4;
+    environment.scoreboard.expected_cnt = base_sequence.total_transactions();
     base_sequence.start(environment.agent.sequencer);
     repeat (4) @(posedge vif.pclk);
     phase.drop_objection(this);

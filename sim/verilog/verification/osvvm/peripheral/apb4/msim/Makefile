@@ -46,10 +46,14 @@ all: build simulate
 
 build:
 	if [ ! -e work ]; then vlib work; fi
+	if [ ! -f modelsim.ini ]; then vmap -c; fi
+	if [ ! -e osvvm ]; then vlib osvvm; fi
+	vmap osvvm osvvm
+	vcom -2008 -work osvvm -f system.osvvm.f
 	vcom -2008 -f system.f
 
 simulate:
 	vsim -c -do run.do work.peripheral_osvvm_testbench
 
 clean:
-	rm -rf work transcript
+	rm -rf work osvvm transcript

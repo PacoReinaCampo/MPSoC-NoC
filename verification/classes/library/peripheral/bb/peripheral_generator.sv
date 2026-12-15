@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Generator Class                            //
-//              openMSP430 BackBone Bus Interface                             //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -39,36 +39,93 @@
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 class peripheral_generator;
+  localparam logic [31:0] BASE_ADDR      = 32'h0000_0180;
+  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
+
   int count;
   mailbox #(peripheral_transaction) generator_to_driver;
 
   function new(mailbox #(peripheral_transaction) generator_to_driver);
     this.generator_to_driver = generator_to_driver;
+    this.count = 4;
   endfunction
 
-  task run();
-    peripheral_transaction wr_tr, rd_tr;
-    // Directed + constrained-random write/read pairs
-    for (int i = 0; i < count; i++) begin
-      wr_tr = new();
-      if (!wr_tr.randomize()) $fatal(1, "Randomization failed");
-      wr_tr.is_write = 1'b1;
-      wr_tr.strb     = (i == 0) ? 2'b11 : ((i == 1) ? 2'b01 : 2'b11);
-      generator_to_driver.put(wr_tr);
+  function logic [31:0] tile_addr(int tile, logic [31:0] reg_off);
+    return BASE_ADDR + (tile * 32) + reg_off;
+  endfunction
 
-      rd_tr = new();
-      rd_tr.addr     = wr_tr.addr;
-      rd_tr.wdata    = '0;
-      rd_tr.strb     = 2'b11;
-      rd_tr.is_write = 1'b0;
-      generator_to_driver.put(rd_tr);
+  function int total_transactions();
+    // 8 NODE_INFO halfword reads + 4*count random TX_DATA halfword R/W
+    // + 3 packets (16 + 18 + 16 = 50 halfword txns) + 5 OOB/RO/invalid checks
+    return 8 + (4 * count) + 50 + 5;
+  endfunction
+
+  task put_hw(logic [31:0] addr, logic [15:0] data, logic [1:0] we, bit is_wr, int wait_c = 0);
+    peripheral_transaction tr = new();
+    tr.addr        = addr;
+    tr.wdata       = {16'h0, data};
+    tr.strb        = {2'b00, we};
+    tr.is_write    = is_wr;
+    tr.wait_cycles = wait_c;
+    generator_to_driver.put(tr);
+  endtask
+
+  task put_w32(logic [31:0] addr, logic [31:0] data, int wait_c = 0);
+    put_hw(addr,         data[15: 0], 2'b11, 1'b1, 0);
+    put_hw(addr + 32'd2, data[31:16], 2'b11, 1'b1, wait_c);
+  endtask
+
+  task put_r32(logic [31:0] addr);
+    put_hw(addr,         16'h0, 2'b00, 1'b0, 0);
+    put_hw(addr + 32'd2, 16'h0, 2'b00, 1'b0, 0);
+  endtask
+
+  task send_packet(int src_tile, int dst_tile, logic [31:0] payload, bit irq_first);
+    if (irq_first) begin
+      put_w32(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
     end
-    // Out-of-range / unselected check
-    rd_tr = new();
-    rd_tr.addr     = 14'h0010;
-    rd_tr.wdata    = '0;
-    rd_tr.strb     = 2'b11;
-    rd_tr.is_write = 1'b0;
-    generator_to_driver.put(rd_tr);
+    put_w32(tile_addr(src_tile, REG_TX_DATA), payload);
+    put_w32(tile_addr(src_tile, REG_TX_DEST), dst_tile[31:0]);
+    put_hw (tile_addr(src_tile, REG_COMMAND), 16'h0001, 2'b11, 1'b1, 32);
+    if (!irq_first) begin
+      put_r32(tile_addr(dst_tile, REG_STATUS));
+      put_w32(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+    end
+    put_r32(tile_addr(dst_tile, REG_STATUS));
+    put_r32(tile_addr(dst_tile, REG_RX_SOURCE));
+    put_r32(tile_addr(dst_tile, REG_RX_DATA));
+    put_r32(tile_addr(dst_tile, REG_STATUS));
+    put_w32(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
+  endtask
+
+  task run();
+    peripheral_transaction rnd_tr;
+    // 1. Geometry discovery (NODE_INFO for tiles 0..3 -> 8 halfword reads)
+    for (int t = 0; t < 4; t++) begin
+      put_r32(tile_addr(t, REG_NODE_INFO));
+    end
+    // 2. Constrained-random TX_DATA writes (full & partial byte enables) + readback
+    for (int i = 0; i < count; i++) begin
+      rnd_tr = new();
+      if (!rnd_tr.randomize()) $fatal(1, "Randomization failed");
+      put_hw(rnd_tr.addr,         rnd_tr.wdata[15:0], (i == 1) ? 2'b10 : 2'b11, 1'b1, 0);
+      put_hw(rnd_tr.addr + 32'd2, rnd_tr.wdata[31:16], (i == 2) ? 2'b01 : 2'b11, 1'b1, 0);
+      put_r32(rnd_tr.addr);
+    end
+    // 3. Multi-hop, reverse (masked->unmasked IRQ), and loopback NoC packets
+    send_packet(0, 3, 32'hDEAD_BEEF, 1'b1);
+    send_packet(3, 0, 32'hCAFE_BABE, 1'b0);
+    send_packet(1, 1, 32'h1357_9BDF, 1'b1);
+    // 4. Protocol checks: OOB OR-bus zeroing, invalid TX_DEST ignored, RO NODE_INFO unchanged
+    put_hw(BASE_ADDR + 32'h0000_0400, 16'h0, 2'b00, 1'b0, 0);
+    put_w32(tile_addr(0, REG_TX_DEST), 32'h0000_0004);
+    put_w32(tile_addr(0, REG_NODE_INFO), 32'h5555_5555);
   endtask
 endclass

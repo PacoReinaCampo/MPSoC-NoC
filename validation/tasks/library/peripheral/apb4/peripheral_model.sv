@@ -14,7 +14,7 @@
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -40,88 +40,186 @@
 
 import peripheral_apb4_pkg::*;
 
-interface peripheral_design_if (
+interface peripheral_design_if #(
+  parameter logic [31:0] BASE_ADDR = 32'h0000_0000
+) (
   input logic pclk
 );
-  logic                  presetn;
-  logic [PADDR_SIZE-1:0] paddr;
-  logic [           2:0] pprot;
-  logic                  psel;
-  logic                  penable;
-  logic                  pwrite;
-  logic [PDATA_SIZE-1:0] pwdata;
-  logic [PSTRB_SIZE-1:0] pstrb;
-  logic                  pready;
-  logic [PDATA_SIZE-1:0] prdata;
-  logic                  pslverr;
+  logic        presetn;
+  logic        irq;
+  logic        psel;
+  logic        penable;
+  logic [31:0] paddr;
+  logic        pwrite;
+  logic [ 2:0] pprot;
+  logic [31:0] pwdata;
+  logic [ 3:0] pstrb;
+  logic [31:0] prdata;
+  logic        pready;
+  logic        pslverr;
+
+  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
+
+  function automatic logic [31:0] tile_addr(input int tile, input logic [31:0] reg_off);
+    return BASE_ADDR + (tile * 32) + reg_off;
+  endfunction
+
+  function automatic logic [31:0] exp_node_info(input int tile);
+    return {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+  endfunction
 
   task automatic reset_bus;
     presetn = 1'b0;
-    paddr   = '0;
-    pprot   = PPROT_NORMAL;
     psel    = 1'b0;
     penable = 1'b0;
+    paddr   = 32'h0;
     pwrite  = 1'b0;
-    pwdata  = '0;
-    pstrb   = '0;
+    pprot   = PPROT_NORMAL;
+    pwdata  = 32'h0;
+    pstrb   = 4'h0;
     repeat (2) @(negedge pclk);
+    if (irq !== 1'b0 || pslverr !== PSLVERR_OKAY)
+      $fatal(1, "APB4 reset state failed (irq=%b pslverr=%b)", irq, pslverr);
     presetn = 1'b1;
     @(negedge pclk);
   endtask
 
-  task automatic access_word(
-    input logic [PADDR_SIZE-1:0] address,
-    input logic [PDATA_SIZE-1:0] value,
-    input logic [PSTRB_SIZE-1:0] strobe,
-    input bit                    write_word,
-    input bit                    expect_err
+  task automatic write_transfer(
+    input logic [31:0] address,
+    input logic [31:0] data,
+    input logic [ 3:0] strb    = 4'hF,
+    input bit          exp_err = 1'b0
   );
-    int cycles;
-    bit responded;
-
     // SETUP phase
     @(negedge pclk);
-    paddr   = address;
-    pprot   = PPROT_NORMAL;
-    pwrite  = write_word;
-    pstrb   = write_word ? strobe : '0;
-    pwdata  = value;
     psel    = 1'b1;
     penable = 1'b0;
-
+    paddr   = address;
+    pwrite  = 1'b1;
+    pwdata  = data;
+    pstrb   = strb;
+    @(posedge pclk);
     // ACCESS phase
     @(negedge pclk);
-    penable   = 1'b1;
-    responded = 1'b0;
-    for (cycles = 0; cycles < 16 && !responded; cycles = cycles + 1) begin
-      @(posedge pclk);
-      if (pready === 1'b1) begin
-        responded = 1'b1;
-        if (pslverr !== expect_err)
-          $fatal(1, "APB4 pslverr mismatch at %h: got %b expected %b", address, pslverr, expect_err);
-        if (!write_word && !expect_err && prdata !== value)
-          $fatal(1, "APB4 read at %h returned %h, expected %h", address, prdata, value);
-      end
-    end
-    if (!responded)
-      $fatal(1, "APB4 access at %h timed out", address);
-
+    penable = 1'b1;
+    do @(posedge pclk); while (pready !== 1'b1);
+    if (pslverr !== exp_err)
+      $fatal(1, "APB4 write at %h pslverr=%b exp=%b", address, pslverr, exp_err);
     @(negedge pclk);
     psel    = 1'b0;
     penable = 1'b0;
+    pwrite  = 1'b0;
+    pstrb   = 4'h0;
+  endtask
+
+  task automatic read_transfer(
+    input  logic [31:0] address,
+    output logic [31:0] rdata_out,
+    input  bit          exp_err = 1'b0
+  );
+    // SETUP phase
+    @(negedge pclk);
+    psel    = 1'b1;
+    penable = 1'b0;
+    paddr   = address;
+    pwrite  = 1'b0;
+    pstrb   = 4'h0;
     @(posedge pclk);
+    // ACCESS phase
+    @(negedge pclk);
+    penable = 1'b1;
+    do @(posedge pclk); while (pready !== 1'b1);
+    if (pslverr !== exp_err)
+      $fatal(1, "APB4 read at %h pslverr=%b exp=%b", address, pslverr, exp_err);
+    rdata_out = prdata;
+    @(negedge pclk);
+    psel    = 1'b0;
+    penable = 1'b0;
+  endtask
+
+  task automatic send_and_verify_packet(
+    input int          src_tile,
+    input int          dst_tile,
+    input logic [31:0] payload,
+    input bit          irq_first
+  );
+    logic [31:0] rd;
+    bit          arrived;
+    if (irq_first) begin
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      if (irq !== 1'b0) $fatal(1, "APB4 IRQ must be low before packet arrival");
+    end
+    write_transfer(tile_addr(src_tile, REG_TX_DATA), payload);
+    write_transfer(tile_addr(src_tile, REG_TX_DEST), dst_tile[31:0]);
+    write_transfer(tile_addr(src_tile, REG_COMMAND), 32'h0000_0001);
+    arrived = 1'b0;
+    for (int cyc = 0; cyc < 100; cyc++) begin
+      @(posedge pclk);
+      if (irq_first && irq === 1'b1) begin
+        arrived = 1'b1;
+        break;
+      end else if (!irq_first && cyc >= 24) begin
+        read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+        if (rd[1]) begin
+          arrived = 1'b1;
+          break;
+        end
+      end
+    end
+    if (!arrived) $fatal(1, "APB4 packet timeout %0d -> %0d", src_tile, dst_tile);
+    if (!irq_first) begin
+      if (irq !== 1'b0) $fatal(1, "APB4 IRQ asserted while masked");
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      @(negedge pclk);
+      if (irq !== 1'b1) $fatal(1, "APB4 IRQ did not assert on unmask");
+    end
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b1) $fatal(1, "APB4 STATUS.rx_valid not set");
+    read_transfer(tile_addr(dst_tile, REG_RX_SOURCE), rd);
+    if (rd !== src_tile[31:0]) $fatal(1, "APB4 RX_SOURCE mismatch: got %0d exp %0d", rd, src_tile);
+    if (irq !== 1'b1) $fatal(1, "APB4 IRQ cleared prematurely by RX_SOURCE read");
+    read_transfer(tile_addr(dst_tile, REG_RX_DATA), rd);
+    if (rd !== payload) $fatal(1, "APB4 RX_DATA mismatch: got %h exp %h", rd, payload);
+    @(negedge pclk);
+    if (irq !== 1'b0) $fatal(1, "APB4 IRQ did not clear after RX_DATA pop");
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b0) $fatal(1, "APB4 STATUS.rx_valid did not clear after pop");
+    write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
   endtask
 
   task automatic run;
+    logic [31:0] rd;
     reset_bus();
-    access_word(32'h0000_0004, 32'h1234_5678, 4'b1111, 1'b1, 1'b0);
-    access_word(32'h0000_0008, 32'h96a5_5a69, 4'b1111, 1'b1, 1'b0);
-    access_word(32'h0000_0004, 32'h1234_5678, 4'b0000, 1'b0, 1'b0);
-    access_word(32'h0000_0008, 32'h96a5_5a69, 4'b0000, 1'b0, 1'b0);
-    // Partial byte-strobe write
-    access_word(32'h0000_0004, 32'h00ff_00aa, 4'b0101, 1'b1, 1'b0);
-    access_word(32'h0000_0004, 32'h12ff_56aa, 4'b0000, 1'b0, 1'b0);
-    // Out-of-range error check
-    access_word(32'h0000_0400, 32'h0000_0000, 4'b0000, 1'b0, 1'b1);
+    read_transfer(tile_addr(0, REG_NODE_INFO), rd);
+    if (rd !== exp_node_info(0)) $fatal(1, "APB4 NODE_INFO[0] mismatch: %h", rd);
+    read_transfer(tile_addr(3, REG_NODE_INFO), rd);
+    if (rd !== exp_node_info(3)) $fatal(1, "APB4 NODE_INFO[3] mismatch: %h", rd);
+
+    // Full and partial PSTRB register writes
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'h1234_5678, 4'b1111);
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'h0000_AA00, 4'b0010);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    if (rd !== 32'h1234_AA78) $fatal(1, "APB4 byte PSTRB mismatch: %h", rd);
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'hBEEF_0000, 4'b1100);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    if (rd !== 32'hBEEF_AA78) $fatal(1, "APB4 halfword PSTRB mismatch: %h", rd);
+
+    // Multi-hop, reverse, loopback, and diagonal NoC packets + IRQ
+    send_and_verify_packet(0, 3, 32'hDEAD_BEEF, 1'b1);
+    send_and_verify_packet(3, 0, 32'hCAFE_BABE, 1'b0);
+    send_and_verify_packet(1, 1, 32'h1357_9BDF, 1'b1);
+    send_and_verify_packet(2, 1, 32'hA55A_1234, 1'b1);
+
+    // Protocol error checks (PSLVERR)
+    read_transfer (BASE_ADDR + 32'h0000_0400, rd, 1'b1);
+    write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0004, 4'b1111, 1'b1);
+    write_transfer(tile_addr(0, REG_NODE_INFO), 32'h5555_5555, 4'b1111, 1'b1);
   endtask
 endinterface

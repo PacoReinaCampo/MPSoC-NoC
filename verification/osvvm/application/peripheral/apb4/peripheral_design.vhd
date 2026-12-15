@@ -10,11 +10,11 @@
 --                                                                            --
 --                                                                            --
 --              MPSoC-NoC Verification Template                               --
---              Osvvm PERIPHERAL Design Template                              --
+--              Osvvm PERIPHERAL Design Wrapper                               --
 --              AMBA4 APB4 Bus Interface                                      --
 --                                                                            --
 --------------------------------------------------------------------------------
--- Copyright (c) 2022-2025 by the author(s)
+-- Copyright (c) 2022-2026 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -47,22 +47,29 @@ package peripheral_osvvm_design_pkg is
 
   component peripheral_osvvm_design is
     generic (
-    MEM_DEPTH : positive := 64
+      DIMENSIONS      : positive                      := 2;
+      MESH_X          : positive                      := 2;
+      MESH_Y          : positive                      := 2;
+      MESH_Z          : positive                      := 1;
+      MESH_T          : positive                      := 1;
+      CHANNELS        : positive                      := 1;
+      BUFFER_SIZE_IN  : positive                      := 4;
+      BUFFER_SIZE_OUT : positive                      := 4;
+      BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
     );
     port (
     pclk    : in  std_logic;
     presetn : in  std_logic;
-
-    paddr   : in  std_logic_vector(PADDR_SIZE - 1 downto 0);
-    pprot   : in  std_logic_vector(2 downto 0);
+    irq     : out std_logic;
     psel    : in  std_logic;
     penable : in  std_logic;
+    paddr   : in  std_logic_vector(31 downto 0);
     pwrite  : in  std_logic;
-    pwdata  : in  std_logic_vector(PDATA_SIZE - 1 downto 0);
-    pstrb   : in  std_logic_vector(PSTRB_SIZE - 1 downto 0);
-
+    pprot   : in  std_logic_vector(2 downto 0);
+    pwdata  : in  std_logic_vector(31 downto 0);
+    pstrb   : in  std_logic_vector(3 downto 0);
+    prdata  : out std_logic_vector(31 downto 0);
     pready  : out std_logic;
-    prdata  : out std_logic_vector(PDATA_SIZE - 1 downto 0);
     pslverr : out std_logic
     );
   end component peripheral_osvvm_design;
@@ -76,81 +83,51 @@ use work.peripheral_apb4_pkg.all;
 
 entity peripheral_osvvm_design is
   generic (
-    MEM_DEPTH : positive := 64
+    DIMENSIONS      : positive                      := 2;
+    MESH_X          : positive                      := 2;
+    MESH_Y          : positive                      := 2;
+    MESH_Z          : positive                      := 1;
+    MESH_T          : positive                      := 1;
+    CHANNELS        : positive                      := 1;
+    BUFFER_SIZE_IN  : positive                      := 4;
+    BUFFER_SIZE_OUT : positive                      := 4;
+    BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
   );
   port (
     pclk    : in  std_logic;
     presetn : in  std_logic;
-
-    paddr   : in  std_logic_vector(PADDR_SIZE - 1 downto 0);
-    pprot   : in  std_logic_vector(2 downto 0);
+    irq     : out std_logic;
     psel    : in  std_logic;
     penable : in  std_logic;
+    paddr   : in  std_logic_vector(31 downto 0);
     pwrite  : in  std_logic;
-    pwdata  : in  std_logic_vector(PDATA_SIZE - 1 downto 0);
-    pstrb   : in  std_logic_vector(PSTRB_SIZE - 1 downto 0);
-
+    pprot   : in  std_logic_vector(2 downto 0);
+    pwdata  : in  std_logic_vector(31 downto 0);
+    pstrb   : in  std_logic_vector(3 downto 0);
+    prdata  : out std_logic_vector(31 downto 0);
     pready  : out std_logic;
-    prdata  : out std_logic_vector(PDATA_SIZE - 1 downto 0);
     pslverr : out std_logic
   );
 end entity peripheral_osvvm_design;
 
 architecture rtl of peripheral_osvvm_design is
-  type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(PDATA_SIZE - 1 downto 0);
-  signal memory    : mem_t := (others => (others => '0'));
-  signal pready_q  : std_logic := '0';
-  signal prdata_q  : std_logic_vector(PDATA_SIZE - 1 downto 0) := (others => '0');
-  signal pslverr_q : std_logic := PSLVERR_OKAY;
 begin
-  pready  <= pready_q;
-  prdata  <= prdata_q;
-  pslverr <= pslverr_q;
-
-  process (pclk, presetn)
-    variable idx      : integer range 0 to MEM_DEPTH - 1;
-    variable addr_oob : boolean;
-    variable word_v   : std_logic_vector(PDATA_SIZE - 1 downto 0);
-  begin
-    if presetn = '0' then
-      memory    <= (others => (others => '0'));
-      pready_q  <= '0';
-      prdata_q  <= (others => '0');
-      pslverr_q <= PSLVERR_OKAY;
-    elsif rising_edge(pclk) then
-      addr_oob := (paddr(PADDR_SIZE - 1 downto 8) /= x"000000");
-      idx      := to_integer(unsigned(paddr(7 downto 2)));
-      if psel = '1' and penable = '0' then
-        -- APB4 SETUP phase
-        pready_q <= '1';
-        if addr_oob then
-          pslverr_q <= PSLVERR_ERROR;
-          if pwrite = '0' then
-            prdata_q <= (others => '0');
-          end if;
-        else
-          pslverr_q <= PSLVERR_OKAY;
-          if pwrite = '0' then
-            prdata_q <= memory(idx);
-          end if;
-        end if;
-      elsif psel = '1' and penable = '1' and pready_q = '1' then
-        -- APB4 ACCESS phase
-        if pwrite = '1' and not addr_oob then
-          word_v := memory(idx);
-          for b in 0 to PSTRB_SIZE - 1 loop
-            if pstrb(b) = '1' then
-              word_v(8 * b + 7 downto 8 * b) := pwdata(8 * b + 7 downto 8 * b);
-            end if;
-          end loop;
-          memory(idx) <= word_v;
-        end if;
-        pready_q  <= '0';
-        pslverr_q <= PSLVERR_OKAY;
-      else
-        pready_q  <= '0';
-        pslverr_q <= PSLVERR_OKAY;
-      end if;
-    end if;
-  end process;
+  noc_dut : entity work.peripheral_noc_apb4
+    generic map (
+      DIMENSIONS      => DIMENSIONS,
+      MESH_X          => MESH_X,
+      MESH_Y          => MESH_Y,
+      MESH_Z          => MESH_Z,
+      MESH_T          => MESH_T,
+      CHANNELS        => CHANNELS,
+      BUFFER_SIZE_IN  => BUFFER_SIZE_IN,
+      BUFFER_SIZE_OUT => BUFFER_SIZE_OUT,
+      BASE_ADDR       => BASE_ADDR
+    )
+    port map (
+      pclk => pclk, presetn => presetn, irq => irq,
+      psel => psel, penable => penable, paddr => paddr, pwrite => pwrite,
+      pprot => pprot, pwdata => pwdata, pstrb => pstrb,
+      prdata => prdata, pready => pready, pslverr => pslverr
+    );
 end architecture rtl;

@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              Tasks PERIPHERAL Design Template                              //
-//              WishBone B4 Bus Interface                                     //
+//              Tasks PERIPHERAL Design Wrapper                               //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -40,68 +40,56 @@
 
 import peripheral_wb_pkg::*;
 
-// Wishbone B4 Slave Template
 module peripheral_design #(
-  parameter MEM_DEPTH = 64
+  parameter int          DIMENSIONS      = 2,
+  parameter int          MESH_X          = 2,
+  parameter int          MESH_Y          = 2,
+  parameter int          MESH_Z          = 1,
+  parameter int          MESH_T          = 1,
+  parameter int          CHANNELS        = 1,
+  parameter int          BUFFER_SIZE_IN  = 4,
+  parameter int          BUFFER_SIZE_OUT = 4,
+  parameter int          WB_WORD_ADDRESSING = 0,
+  parameter logic [31:0] BASE_ADDR          = 32'h0000_0000
 ) (
-  input  logic                     wb_clk_i,
-  input  logic                     wb_rst_i,
-
-  input  logic [WB_ADDR_WIDTH-1:0] wb_adr_i,
-  input  logic [WB_DATA_WIDTH-1:0] wb_dat_i,
-  input  logic [ WB_SEL_WIDTH-1:0] wb_sel_i,
-  input  logic                     wb_we_i,
-  input  logic                     wb_cyc_i,
-  input  logic                     wb_stb_i,
-  input  logic [              2:0] wb_cti_i,
-  input  logic [              1:0] wb_bte_i,
-
-  output logic [WB_DATA_WIDTH-1:0] wb_dat_o,
-  output logic                     wb_ack_o,
-  output logic                     wb_err_o,
-  output logic                     wb_rty_o
+  input  logic                     clk_i,
+  input  logic                     rst_i,
+  output logic                     irq,
+  input  logic [WB_ADDR_WIDTH-1:0] adr_i,
+  input  logic [WB_DATA_WIDTH-1:0] dat_i,
+  input  logic [ WB_SEL_WIDTH-1:0] sel_i,
+  input  logic                     we_i,
+  input  logic                     cyc_i,
+  input  logic                     stb_i,
+  output logic [WB_DATA_WIDTH-1:0] dat_o,
+  output logic                     ack_o,
+  output logic                     err_o
 );
 
-  logic [WB_DATA_WIDTH-1:0] memory [0:MEM_DEPTH-1];
-
-  wire [5:0] word_idx = wb_adr_i[7:2];
-  wire       addr_oob = (wb_adr_i[WB_ADDR_WIDTH-1:8] != '0);
-  wire       req_fire = wb_cyc_i && wb_stb_i && !wb_ack_o && !wb_err_o;
-
-  assign wb_rty_o = 1'b0;
-
-  integer i, b;
-
-  always @(posedge wb_clk_i) begin
-    if (wb_rst_i) begin
-      for (i = 0; i < MEM_DEPTH; i = i + 1) begin
-        memory[i] <= '0;
-      end
-      wb_dat_o <= '0;
-      wb_ack_o <= 1'b0;
-      wb_err_o <= 1'b0;
-    end else begin
-      wb_ack_o <= 1'b0;
-      wb_err_o <= 1'b0;
-
-      if (req_fire) begin
-        if (addr_oob) begin
-          wb_err_o <= 1'b1;
-          wb_dat_o <= '0;
-        end else begin
-          wb_ack_o <= 1'b1;
-          if (wb_we_i) begin
-            for (b = 0; b < WB_SEL_WIDTH; b = b + 1) begin
-              if (wb_sel_i[b]) begin
-                memory[word_idx][8*b +: 8] <= wb_dat_i[8*b +: 8];
-              end
-            end
-          end else begin
-            wb_dat_o <= memory[word_idx];
-          end
-        end
-      end
-    end
-  end
+  peripheral_noc_wb #(
+    .DIMENSIONS     (DIMENSIONS),
+    .MESH_X         (MESH_X),
+    .MESH_Y         (MESH_Y),
+    .MESH_Z         (MESH_Z),
+    .MESH_T         (MESH_T),
+    .CHANNELS       (CHANNELS),
+    .BUFFER_SIZE_IN (BUFFER_SIZE_IN),
+    .BUFFER_SIZE_OUT(BUFFER_SIZE_OUT),
+    .WB_WORD_ADDRESSING(WB_WORD_ADDRESSING),
+    .BASE_ADDR      (BASE_ADDR)
+  ) u_noc (
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .irq  (irq),
+    .adr_i(adr_i),
+    .dat_i(dat_i),
+    .sel_i(sel_i),
+    .we_i (we_i),
+    .cyc_i(cyc_i),
+    .stb_i(stb_i),
+    .dat_o(dat_o),
+    .ack_o(ack_o),
+    .err_o(err_o)
+  );
 
 endmodule

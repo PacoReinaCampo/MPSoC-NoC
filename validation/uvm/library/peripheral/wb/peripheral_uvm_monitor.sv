@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Monitor Class                                  //
-//              WishBone B4 Bus Interface                                     //
+//              UVM PERIPHERAL Monitor                                        //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -57,15 +57,17 @@ class peripheral_uvm_monitor extends uvm_monitor;
   task run_phase(uvm_phase phase);
     peripheral_uvm_sequence_item obs;
     forever begin
-      @(posedge vif.wb_clk_i);
-      if (!vif.wb_rst_i && vif.wb_cyc_i && vif.wb_stb_i && (vif.wb_ack_o || vif.wb_err_o)) begin
+      @(posedge vif.clk_i);
+      if (!vif.rst_i && vif.cyc_i && vif.stb_i && (vif.ack_o || vif.err_o)) begin
         obs = peripheral_uvm_sequence_item::type_id::create("obs");
-        obs.addr     = vif.wb_adr_i;
-        obs.is_write = vif.wb_we_i;
-        obs.strb     = vif.wb_sel_i;
-        obs.wdata    = vif.wb_dat_i;
-        obs.rdata    = vif.wb_dat_o;
-        obs.err      = vif.wb_err_o;
+        obs.addr     = vif.adr_i;
+        obs.is_write = vif.we_i;
+        obs.strb     = vif.sel_i;
+        obs.wdata    = vif.dat_i;
+        obs.rdata    = vif.dat_o;
+        obs.err      = vif.err_o;
+        @(negedge vif.clk_i);
+        obs.irq      = vif.irq;
         item_collect_port.write(obs);
       end
     end

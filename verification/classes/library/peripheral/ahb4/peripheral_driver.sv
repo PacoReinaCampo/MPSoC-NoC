@@ -14,7 +14,7 @@
 //              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -59,22 +59,19 @@ class peripheral_driver;
       vif.hwrite = tr.is_write;
       vif.hsize  = (tr.strb == 4'b0001) ? HSIZE_BYTE :
                    (tr.strb == 4'b0011) ? HSIZE_HWORD : HSIZE_WORD;
-      vif.hready = vif.hreadyout;
       @(posedge vif.hclk);
-
       // AHB4 Data Phase
       @(negedge vif.hclk);
       vif.hsel   = 1'b0;
       vif.htrans = HTRANS_IDLE;
+      vif.hwrite = 1'b0;
       vif.hwdata = tr.wdata;
-      vif.hready = vif.hreadyout;
       @(posedge vif.hclk);
       if (vif.hreadyout === 1'b0) begin
-        // 2-cycle ERROR response second beat
-        @(negedge vif.hclk);
-        vif.hready = vif.hreadyout;
+        // 2-cycle AHB4 ERROR response second beat
         @(posedge vif.hclk);
       end
+      repeat (tr.wait_cycles) @(posedge vif.hclk);
     end
   endtask
 endclass

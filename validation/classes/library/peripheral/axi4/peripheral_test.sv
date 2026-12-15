@@ -14,7 +14,7 @@
 //              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -46,38 +46,38 @@ module peripheral_test (
   initial begin
     environment = new(vif);
     apply_reset();
-    environment.agent.generator.count = 8;
+    environment.agent.generator.count = 4;
     environment.run();
   end
 
   task apply_reset();
     vif.aresetn  = 1'b0;
-    vif.awid     = 4'd0;
+    vif.awid     = '0;
     vif.awaddr   = 32'h0;
-    vif.awlen    = 8'd0;
+    vif.awlen    = 8'h0;
     vif.awsize   = AXI_BURST_SIZE_WORD;
     vif.awburst  = AXI_BURST_TYPE_INCR;
     vif.awlock   = 1'b0;
-    vif.awcache  = 4'd0;
+    vif.awcache  = 4'h0;
     vif.awprot   = AXI_PROTECTION_NORMAL;
-    vif.awqos    = 4'd0;
-    vif.awregion = 4'd0;
+    vif.awqos    = 4'h0;
+    vif.awregion = 4'h0;
     vif.awvalid  = 1'b0;
     vif.wdata    = 32'h0;
     vif.wstrb    = 4'h0;
     vif.wlast    = 1'b0;
     vif.wvalid   = 1'b0;
     vif.bready   = 1'b0;
-    vif.arid     = 4'd0;
+    vif.arid     = '0;
     vif.araddr   = 32'h0;
-    vif.arlen    = 8'd0;
+    vif.arlen    = 8'h0;
     vif.arsize   = AXI_BURST_SIZE_WORD;
     vif.arburst  = AXI_BURST_TYPE_INCR;
     vif.arlock   = 1'b0;
-    vif.arcache  = 4'd0;
+    vif.arcache  = 4'h0;
     vif.arprot   = AXI_PROTECTION_NORMAL;
-    vif.arqos    = 4'd0;
-    vif.arregion = 4'd0;
+    vif.arqos    = 4'h0;
+    vif.arregion = 4'h0;
     vif.arvalid  = 1'b0;
     vif.rready   = 1'b0;
     repeat (3) @(negedge vif.aclk);

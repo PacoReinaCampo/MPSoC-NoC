@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Tasks PERIPHERAL Model Interface                              //
-//              WishBone B4 Bus Interface                                     //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -40,93 +40,180 @@
 
 import peripheral_wb_pkg::*;
 
-interface peripheral_design_if (
-  input logic wb_clk_i
+interface peripheral_design_if #(
+  parameter logic [31:0] BASE_ADDR = 32'h0000_0000
+) (
+  input logic clk_i
 );
-  logic                     wb_rst_i;
-  logic [WB_ADDR_WIDTH-1:0] wb_adr_i;
-  logic [WB_DATA_WIDTH-1:0] wb_dat_i;
-  logic [ WB_SEL_WIDTH-1:0] wb_sel_i;
-  logic                     wb_we_i;
-  logic                     wb_cyc_i;
-  logic                     wb_stb_i;
-  logic [              2:0] wb_cti_i;
-  logic [              1:0] wb_bte_i;
-  logic [WB_DATA_WIDTH-1:0] wb_dat_o;
-  logic                     wb_ack_o;
-  logic                     wb_err_o;
-  logic                     wb_rty_o;
+  logic                     rst_i;
+  logic                     irq;
+  logic [WB_ADDR_WIDTH-1:0] adr_i;
+  logic [WB_DATA_WIDTH-1:0] dat_i;
+  logic [ WB_SEL_WIDTH-1:0] sel_i;
+  logic                     we_i;
+  logic                     cyc_i;
+  logic                     stb_i;
+  logic [WB_DATA_WIDTH-1:0] dat_o;
+  logic                     ack_o;
+  logic                     err_o;
+
+  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
+
+  function automatic logic [31:0] tile_addr(input int tile, input logic [31:0] reg_off);
+    return BASE_ADDR + (tile * 32) + reg_off;
+  endfunction
+
+  function automatic logic [31:0] exp_node_info(input int tile);
+    return {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+  endfunction
 
   task automatic reset_bus;
-    wb_rst_i = 1'b1;
-    wb_adr_i = '0;
-    wb_dat_i = '0;
-    wb_sel_i = '0;
-    wb_we_i  = READ;
-    wb_cyc_i = 1'b0;
-    wb_stb_i = 1'b0;
-    wb_cti_i = CTI_CLASSIC;
-    wb_bte_i = BTE_LINEAR;
-    repeat (2) @(negedge wb_clk_i);
-    wb_rst_i = 1'b0;
-    @(negedge wb_clk_i);
+    rst_i = 1'b1;
+    adr_i = 32'h0;
+    dat_i = 32'h0;
+    sel_i = 4'h0;
+    we_i  = 1'b0;
+    cyc_i = 1'b0;
+    stb_i = 1'b0;
+    repeat (2) @(negedge clk_i);
+    if (irq !== 1'b0 || ack_o !== 1'b0 || err_o !== 1'b0)
+      $fatal(1, "WB reset state failed (irq=%b ack_o=%b err_o=%b)", irq, ack_o, err_o);
+    rst_i = 1'b0;
+    @(negedge clk_i);
   endtask
 
-  task automatic wb_access(
-    input logic [WB_ADDR_WIDTH-1:0] addr,
-    input logic [WB_DATA_WIDTH-1:0] value,
-    input logic [ WB_SEL_WIDTH-1:0] sel,
-    input logic                     we,
-    input bit                       expect_err
+  task automatic write_transfer(
+    input logic [31:0] address,
+    input logic [31:0] data,
+    input logic [ 3:0] sel     = 4'hF,
+    input bit          exp_err = 1'b0
   );
-    int cycles;
-    bit done;
+    @(negedge clk_i);
+    adr_i = address;
+    dat_i = data;
+    sel_i = sel;
+    we_i  = 1'b1;
+    cyc_i = 1'b1;
+    stb_i = 1'b1;
+    do @(posedge clk_i); while (!ack_o && !err_o);
+    if (ack_o && err_o)
+      $fatal(1, "WB ack_o and err_o asserted simultaneously");
+    if (exp_err ? (err_o !== 1'b1) : (ack_o !== 1'b1))
+      $fatal(1, "WB write at %h failed (ack_o=%b err_o=%b exp_err=%b)", address, ack_o, err_o, exp_err);
+    @(negedge clk_i);
+    cyc_i = 1'b0;
+    stb_i = 1'b0;
+    we_i  = 1'b0;
+    sel_i = 4'h0;
+  endtask
 
-    @(negedge wb_clk_i);
-    wb_adr_i = addr;
-    wb_dat_i = value;
-    wb_sel_i = sel;
-    wb_we_i  = we;
-    wb_cyc_i = 1'b1;
-    wb_stb_i = 1'b1;
-    wb_cti_i = CTI_CLASSIC;
-    wb_bte_i = BTE_LINEAR;
+  task automatic read_transfer(
+    input  logic [31:0] address,
+    output logic [31:0] rdata_out,
+    input  bit          exp_err = 1'b0
+  );
+    @(negedge clk_i);
+    adr_i = address;
+    dat_i = 32'h0;
+    sel_i = 4'hF;
+    we_i  = 1'b0;
+    cyc_i = 1'b1;
+    stb_i = 1'b1;
+    do @(posedge clk_i); while (!ack_o && !err_o);
+    if (ack_o && err_o)
+      $fatal(1, "WB ack_o and err_o asserted simultaneously");
+    if (exp_err ? (err_o !== 1'b1) : (ack_o !== 1'b1))
+      $fatal(1, "WB read at %h failed (ack_o=%b err_o=%b exp_err=%b)", address, ack_o, err_o, exp_err);
+    rdata_out = dat_o;
+    @(negedge clk_i);
+    cyc_i = 1'b0;
+    stb_i = 1'b0;
+    sel_i = 4'h0;
+  endtask
 
-    done = 1'b0;
-    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
-      @(posedge wb_clk_i);
-      #1;
-      if (wb_ack_o === 1'b1 || wb_err_o === 1'b1) begin
-        done = 1'b1;
-        if (expect_err) begin
-          if (wb_err_o !== 1'b1 || wb_ack_o !== 1'b0)
-            $fatal(1, "WB expected err at %h, got ack=%b err=%b", addr, wb_ack_o, wb_err_o);
-        end else begin
-          if (wb_ack_o !== 1'b1 || wb_err_o !== 1'b0)
-            $fatal(1, "WB expected ack at %h, got ack=%b err=%b", addr, wb_ack_o, wb_err_o);
-          if (we == READ && wb_dat_o !== value)
-            $fatal(1, "WB read at %h returned %h, expected %h", addr, wb_dat_o, value);
+  task automatic send_and_verify_packet(
+    input int          src_tile,
+    input int          dst_tile,
+    input logic [31:0] payload,
+    input bit          irq_first
+  );
+    logic [31:0] rd;
+    bit          arrived;
+    if (irq_first) begin
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      if (irq !== 1'b0) $fatal(1, "WB IRQ must be low before packet arrival");
+    end
+    write_transfer(tile_addr(src_tile, REG_TX_DATA), payload);
+    write_transfer(tile_addr(src_tile, REG_TX_DEST), dst_tile[31:0]);
+    write_transfer(tile_addr(src_tile, REG_COMMAND), 32'h0000_0001);
+    arrived = 1'b0;
+    for (int cyc = 0; cyc < 100; cyc++) begin
+      @(posedge clk_i);
+      if (irq_first && irq === 1'b1) begin
+        arrived = 1'b1;
+        break;
+      end else if (!irq_first && cyc >= 24) begin
+        read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+        if (rd[1]) begin
+          arrived = 1'b1;
+          break;
         end
       end
     end
-    if (!done) $fatal(1, "WB timeout at %h", addr);
-
-    @(negedge wb_clk_i);
-    wb_cyc_i = 1'b0;
-    wb_stb_i = 1'b0;
-    @(posedge wb_clk_i);
+    if (!arrived) $fatal(1, "WB packet timeout %0d -> %0d", src_tile, dst_tile);
+    if (!irq_first) begin
+      if (irq !== 1'b0) $fatal(1, "WB IRQ asserted while masked");
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      @(negedge clk_i);
+      if (irq !== 1'b1) $fatal(1, "WB IRQ did not assert on unmask");
+    end
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b1) $fatal(1, "WB STATUS.rx_valid not set");
+    read_transfer(tile_addr(dst_tile, REG_RX_SOURCE), rd);
+    if (rd !== src_tile[31:0]) $fatal(1, "WB RX_SOURCE mismatch: got %0d exp %0d", rd, src_tile);
+    if (irq !== 1'b1) $fatal(1, "WB IRQ cleared prematurely by RX_SOURCE read");
+    read_transfer(tile_addr(dst_tile, REG_RX_DATA), rd);
+    if (rd !== payload) $fatal(1, "WB RX_DATA mismatch: got %h exp %h", rd, payload);
+    @(negedge clk_i);
+    if (irq !== 1'b0) $fatal(1, "WB IRQ did not clear after RX_DATA pop");
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b0) $fatal(1, "WB STATUS.rx_valid did not clear after pop");
+    write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
   endtask
 
   task automatic run;
+    logic [31:0] rd;
     reset_bus();
-    wb_access(32'h0000_0004, 32'h1234_5678, 4'b1111, WRITE, 1'b0);
-    wb_access(32'h0000_0008, 32'h96a5_5a69, 4'b1111, WRITE, 1'b0);
-    wb_access(32'h0000_0004, 32'h1234_5678, 4'b1111, READ,  1'b0);
-    wb_access(32'h0000_0008, 32'h96a5_5a69, 4'b1111, READ,  1'b0);
-    // Partial byte-select write
-    wb_access(32'h0000_0004, 32'h00de_ad00, 4'b0110, WRITE, 1'b0);
-    wb_access(32'h0000_0004, 32'h12de_ad78, 4'b1111, READ,  1'b0);
-    // Out-of-range error check
-    wb_access(32'h0000_0400, 32'h0000_0000, 4'b1111, READ,  1'b1);
+    read_transfer(tile_addr(0, REG_NODE_INFO), rd);
+    if (rd !== exp_node_info(0)) $fatal(1, "WB NODE_INFO[0] mismatch: %h", rd);
+    read_transfer(tile_addr(3, REG_NODE_INFO), rd);
+    if (rd !== exp_node_info(3)) $fatal(1, "WB NODE_INFO[3] mismatch: %h", rd);
+
+    // Full and partial SEL register writes
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'h1234_5678, 4'b1111);
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'h0000_AA00, 4'b0010);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    if (rd !== 32'h1234_AA78) $fatal(1, "WB byte SEL mismatch: %h", rd);
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'hBEEF_0000, 4'b1100);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    if (rd !== 32'hBEEF_AA78) $fatal(1, "WB halfword SEL mismatch: %h", rd);
+
+    // Multi-hop, reverse, loopback, and diagonal NoC packets + IRQ
+    send_and_verify_packet(0, 3, 32'hDEAD_BEEF, 1'b1);
+    send_and_verify_packet(3, 0, 32'hCAFE_BABE, 1'b0);
+    send_and_verify_packet(1, 1, 32'h1357_9BDF, 1'b1);
+    send_and_verify_packet(2, 1, 32'hA55A_1234, 1'b1);
+
+    // Protocol error checks (ERR_O)
+    read_transfer (BASE_ADDR + 32'h0000_0400, rd, 1'b1);
+    write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0004, 4'b1111, 1'b1);
+    write_transfer(tile_addr(0, REG_NODE_INFO), 32'h5555_5555, 4'b1111, 1'b1);
   endtask
 endinterface

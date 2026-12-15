@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Monitor Class                                  //
-//              TileLink TL-UL Bus Interface                                  //
+//              UVM PERIPHERAL Monitor                                        //
+//              TileLink (TL-UL) Bus Interface                                //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -55,28 +55,32 @@ class peripheral_uvm_monitor extends uvm_monitor;
   endfunction
 
   task run_phase(uvm_phase phase);
+    logic [31:0] cap_addr;
+    logic [31:0] cap_data;
+    logic [ 3:0] cap_mask;
+    logic        cap_write;
     peripheral_uvm_sequence_item obs;
     forever begin
       @(posedge vif.clk);
-      if (vif.rst_n && vif.a_valid && vif.a_ready) begin
-        logic [31:0] cap_addr;
-        logic        cap_write;
-        logic [ 3:0] cap_mask;
-        logic [31:0] cap_data;
-        cap_addr  = vif.a_address;
-        cap_write = (vif.a_opcode != TL_A_GET);
-        cap_mask  = vif.a_mask;
-        cap_data  = vif.a_data;
-        @(posedge vif.clk);
-        while (!(vif.d_valid && vif.d_ready)) @(posedge vif.clk);
-        obs = peripheral_uvm_sequence_item::type_id::create("obs");
-        obs.addr     = cap_addr;
-        obs.is_write = cap_write;
-        obs.strb     = cap_mask;
-        obs.wdata    = cap_data;
-        obs.rdata    = vif.d_data;
-        obs.err      = vif.d_denied;
-        item_collect_port.write(obs);
+      if (!vif.rst) begin
+        if (vif.a_valid && vif.a_ready) begin
+          cap_addr  = vif.a_address;
+          cap_data  = vif.a_data;
+          cap_mask  = vif.a_mask;
+          cap_write = (vif.a_opcode == TL_A_PUT_FULL_DATA || vif.a_opcode == TL_A_PUT_PARTIAL_DATA);
+        end
+        if (vif.d_valid && vif.d_ready) begin
+          obs = peripheral_uvm_sequence_item::type_id::create("obs");
+          obs.addr     = cap_addr;
+          obs.is_write = cap_write;
+          obs.strb     = cap_mask;
+          obs.wdata    = cap_data;
+          obs.rdata    = vif.d_data;
+          obs.err      = vif.d_denied;
+          @(negedge vif.clk);
+          obs.irq      = vif.irq;
+          item_collect_port.write(obs);
+        end
       end
     end
   endtask

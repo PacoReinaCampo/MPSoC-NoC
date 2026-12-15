@@ -14,7 +14,7 @@
 --              AMBA4 AHB-Lite Bus Interface                                  --
 --                                                                            --
 --------------------------------------------------------------------------------
--- Copyright (c) 2022-2025 by the author(s)
+-- Copyright (c) 2022-2026 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -45,190 +45,86 @@ use work.peripheral_ahb4_pkg.all;
 
 package peripheral_types_model_pkg is
 
-  component peripheral_types_model is
-    generic (
-    MEM_DEPTH : positive := 64
-    );
-    port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
+  -- Per-tile 32-byte NoC register offsets
+  constant NOC_TILE_STRIDE : natural := 32;
+  constant REG_TX_DATA     : natural := 0;
+  constant REG_TX_DEST     : natural := 4;
+  constant REG_COMMAND     : natural := 8;
+  constant REG_RX_DATA     : natural := 12;
+  constant REG_RX_SOURCE   : natural := 16;
+  constant REG_STATUS      : natural := 20;
+  constant REG_IRQ_ENABLE  : natural := 24;
+  constant REG_NODE_INFO   : natural := 28;
 
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
+  function noc_tile_addr(
+    base_addr : std_logic_vector(31 downto 0);
+    tile      : natural;
+    reg_off   : natural
+  ) return std_logic_vector;
 
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
-    );
-  end component peripheral_types_model;
+  function noc_exp_node_info(
+    dims   : positive;
+    mesh_x : positive;
+    mesh_y : positive;
+    mesh_z : positive;
+    mesh_t : positive;
+    tile   : natural
+  ) return std_logic_vector;
 
-  type bus_tx_t is record
-    is_write : boolean;
-    addr     : std_logic_vector(31 downto 0);
-    size     : std_logic_vector(2 downto 0);
-    wdata    : std_logic_vector(31 downto 0);
-    exp_data : std_logic_vector(31 downto 0);
-    exp_resp : std_logic;
+  type noc_pkt_case_t is record
+    src_tile  : natural;
+    dst_tile  : natural;
+    payload   : std_logic_vector(31 downto 0);
+    irq_first : boolean;
   end record;
-  type bus_cases_t is array (natural range <>) of bus_tx_t;
 
-  constant BUS_TEST_VECTOR : bus_cases_t(0 to 6) := (
-    (true,  x"00000004", HSIZE_WORD,  x"12345678", x"00000000", HRESP_OKAY),
-    (true,  x"00000008", HSIZE_WORD,  x"96A55A69", x"00000000", HRESP_OKAY),
-    (false, x"00000004", HSIZE_WORD,  x"00000000", x"12345678", HRESP_OKAY),
-    (true,  x"00000005", HSIZE_BYTE,  x"0000EF00", x"00000000", HRESP_OKAY),
-    (false, x"00000004", HSIZE_WORD,  x"00000000", x"1234EF78", HRESP_OKAY),
-    (true,  x"0000000A", HSIZE_HWORD, x"BEEF0000", x"00000000", HRESP_OKAY),
-    (false, x"00000008", HSIZE_WORD,  x"00000000", x"BEEF5A69", HRESP_OKAY)
+  type noc_pkt_cases_t is array (natural range <>) of noc_pkt_case_t;
+
+  constant NOC_PKT_VECTORS : noc_pkt_cases_t(0 to 3) := (
+    (0, 3, x"DEADBEEF", true),
+    (3, 0, x"CAFEBABE", false),
+    (1, 1, x"13579BDF", true),
+    (2, 1, x"A55A1234", true)
   );
 
 end package peripheral_types_model_pkg;
 
-library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+package body peripheral_types_model_pkg is
 
-entity peripheral_types_model is
-  generic (
-    MEM_DEPTH : positive := 64
-  );
-  port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
-
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
-
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
-  );
-end entity peripheral_types_model;
-
-architecture behavioral of peripheral_types_model is
-  type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(31 downto 0);
-  signal memory   : mem_t := (others => (others => '0'));
-  signal active_q : std_logic := '0';
-  signal write_q  : std_logic := '0';
-  signal oob_q    : std_logic := '0';
-  signal err_cyc  : std_logic := '0';
-  signal addr_q   : std_logic_vector(31 downto 0) := (others => '0');
-  signal size_q   : std_logic_vector(2 downto 0)  := HSIZE_WORD;
-  signal hrdata_q : std_logic_vector(31 downto 0) := (others => '0');
-  signal hready_q : std_logic := '1';
-  signal hresp_q  : std_logic := HRESP_OKAY;
-begin
-  hrdata    <= hrdata_q;
-  hreadyout <= hready_q;
-  hresp     <= hresp_q;
-
-  process (hclk, hresetn)
-    variable idx      : integer range 0 to MEM_DEPTH - 1;
-    variable next_idx : integer range 0 to MEM_DEPTH - 1;
-    variable next_oob : boolean;
-    variable strb     : std_logic_vector(3 downto 0);
-    variable word_v   : std_logic_vector(31 downto 0);
+  function noc_tile_addr(
+    base_addr : std_logic_vector(31 downto 0);
+    tile      : natural;
+    reg_off   : natural
+  ) return std_logic_vector is
   begin
-    if hresetn = '0' then
-      memory   <= (others => (others => '0'));
-      active_q <= '0';
-      write_q  <= '0';
-      oob_q    <= '0';
-      err_cyc  <= '0';
-      addr_q   <= (others => '0');
-      size_q   <= HSIZE_WORD;
-      hrdata_q <= (others => '0');
-      hready_q <= '1';
-      hresp_q  <= HRESP_OKAY;
-    elsif rising_edge(hclk) then
-      if err_cyc = '1' then
-        -- Second cycle of two-cycle AHB4 ERROR response
-        err_cyc  <= '0';
-        hready_q <= '1';
-        hresp_q  <= HRESP_ERROR;
-        active_q <= '0';
-      elsif hready = '1' then
-        -- Complete previous data phase if it was a valid write
-        if active_q = '1' and write_q = '1' and oob_q = '0' then
-          idx := to_integer(unsigned(addr_q(7 downto 2)));
-          case size_q is
-            when HSIZE_BYTE =>
-              case addr_q(1 downto 0) is
-                when "00"   => strb := "0001";
-                when "01"   => strb := "0010";
-                when "10"   => strb := "0100";
-                when others => strb := "1000";
-              end case;
-            when HSIZE_HWORD =>
-              if addr_q(1) = '1' then
-                strb := "1100";
-              else
-                strb := "0011";
-              end if;
-            when others =>
-              strb := "1111";
-          end case;
-          word_v := memory(idx);
-          for b in 0 to 3 loop
-            if strb(b) = '1' then
-              word_v(8 * b + 7 downto 8 * b) := hwdata(8 * b + 7 downto 8 * b);
-            end if;
-          end loop;
-          memory(idx) <= word_v;
-        end if;
+    return std_logic_vector(unsigned(base_addr) + to_unsigned(tile * NOC_TILE_STRIDE + reg_off, 32));
+  end function;
 
-        -- Capture new address phase
-        if hsel = '1' and (htrans = HTRANS_NONSEQ or htrans = HTRANS_SEQ) then
-          next_oob := (haddr(31 downto 8) /= x"000000");
-          next_idx := to_integer(unsigned(haddr(7 downto 2)));
-          active_q <= '1';
-          write_q  <= hwrite;
-          addr_q   <= haddr;
-          size_q   <= hsize;
-          if next_oob then
-            oob_q    <= '1';
-            err_cyc  <= '1';
-            hready_q <= '0';
-            hresp_q  <= HRESP_ERROR;
-            hrdata_q <= (others => '0');
-          else
-            oob_q    <= '0';
-            hready_q <= '1';
-            hresp_q  <= HRESP_OKAY;
-            if hwrite = '0' then
-              -- Read-after-write bypass if same word written in this cycle
-              if active_q = '1' and write_q = '1' and oob_q = '0' and
-                 addr_q(7 downto 2) = haddr(7 downto 2) then
-                hrdata_q <= word_v;
-              else
-                hrdata_q <= memory(next_idx);
-              end if;
-            end if;
-          end if;
-        else
-          active_q <= '0';
-          oob_q    <= '0';
-          hready_q <= '1';
-          hresp_q  <= HRESP_OKAY;
-        end if;
-      end if;
+  function noc_exp_node_info(
+    dims   : positive;
+    mesh_x : positive;
+    mesh_y : positive;
+    mesh_z : positive;
+    mesh_t : positive;
+    tile   : natural
+  ) return std_logic_vector is
+    variable z4 : std_logic_vector(3 downto 0);
+    variable t4 : std_logic_vector(3 downto 0);
+  begin
+    if dims >= 3 then
+      z4 := std_logic_vector(to_unsigned(mesh_z, 4));
+    else
+      z4 := (others => '0');
     end if;
-  end process;
-end architecture behavioral;
+    if dims = 4 then
+      t4 := std_logic_vector(to_unsigned(mesh_t, 4));
+    else
+      t4 := (others => '0');
+    end if;
+    return t4 & z4 &
+           std_logic_vector(to_unsigned(mesh_y, 8)) &
+           std_logic_vector(to_unsigned(mesh_x, 8)) &
+           std_logic_vector(to_unsigned(tile, 8));
+  end function;
+
+end package body peripheral_types_model_pkg;

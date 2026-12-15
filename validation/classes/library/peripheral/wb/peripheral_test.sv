@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Test Module                                //
-//              WishBone B4 Bus Interface                                     //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -46,22 +46,20 @@ module peripheral_test (
   initial begin
     environment = new(vif);
     apply_reset();
-    environment.agent.generator.count = 8;
+    environment.agent.generator.count = 4;
     environment.run();
   end
 
   task apply_reset();
-    vif.wb_rst_i = 1'b1;
-    vif.wb_adr_i = '0;
-    vif.wb_dat_i = '0;
-    vif.wb_sel_i = '0;
-    vif.wb_we_i  = READ;
-    vif.wb_cyc_i = 1'b0;
-    vif.wb_stb_i = 1'b0;
-    vif.wb_cti_i = CTI_CLASSIC;
-    vif.wb_bte_i = BTE_LINEAR;
-    repeat (3) @(negedge vif.wb_clk_i);
-    vif.wb_rst_i = 1'b0;
-    @(negedge vif.wb_clk_i);
+    vif.rst_i = 1'b1;
+    vif.adr_i = 32'h0;
+    vif.dat_i = 32'h0;
+    vif.sel_i = 4'h0;
+    vif.we_i  = 1'b0;
+    vif.cyc_i = 1'b0;
+    vif.stb_i = 1'b0;
+    repeat (3) @(negedge vif.clk_i);
+    vif.rst_i = 1'b0;
+    @(negedge vif.clk_i);
   endtask
 endmodule

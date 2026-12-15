@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Scoreboard Class                           //
-//              WishBone B4 Bus Interface                                     //
+//              Wishbone B4 Bus Interface                                     //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -39,16 +39,37 @@
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 class peripheral_scoreboard;
-  int compare_cnt;
-  int errors;
-  logic [31:0] golden [0:63];
+  localparam logic [31:0] BASE_ADDR = 32'h0000_0000;
+  localparam int          NODES     = 4;
+
+  int          compare_cnt;
+  int          errors;
+  logic [31:0] tx_data   [0:NODES-1];
+  logic [31:0] tx_dest   [0:NODES-1];
+  logic        irq_en    [0:NODES-1];
+  logic        rx_valid  [0:NODES-1];
+  logic [31:0] rx_source [0:NODES-1];
+  logic [31:0] rx_data   [0:NODES-1];
   mailbox #(peripheral_transaction) monitor_to_scoreboard;
 
   function new(mailbox #(peripheral_transaction) monitor_to_scoreboard);
     this.monitor_to_scoreboard = monitor_to_scoreboard;
     compare_cnt = 0;
     errors      = 0;
-    for (int i = 0; i < 64; i++) golden[i] = '0;
+    for (int i = 0; i < NODES; i++) begin
+      tx_data[i]   = 32'h0;
+      tx_dest[i]   = 32'h0;
+      irq_en[i]    = 1'b0;
+      rx_valid[i]  = 1'b0;
+      rx_source[i] = 32'h0;
+      rx_data[i]   = 32'h0;
+    end
+  endfunction
+
+  function bit calc_irq();
+    bit res = 1'b0;
+    for (int i = 0; i < NODES; i++) res |= (rx_valid[i] & irq_en[i]);
+    return res;
   endfunction
 
   task run();
@@ -56,26 +77,73 @@ class peripheral_scoreboard;
     forever begin
       monitor_to_scoreboard.get(tr);
       begin
-        string msg;
-        bit oob;
-        logic [5:0] idx;
-        oob = (tr.addr[31:8] != 24'h0);
-        idx = tr.addr[7:2];
-        if (tr.err !== oob) begin
-          msg = $sformatf("WB error flag mismatch at %h: got %b expected %b", tr.addr, tr.err, oob);
+        logic [31:0] rel;
+        bit          in_win;
+        bit          exp_err;
+        int          tile;
+        logic [ 2:0] reg_id;
+        logic [31:0] exp_rdata;
+
+        rel    = tr.addr - BASE_ADDR;
+        in_win = (tr.addr >= BASE_ADDR) && (rel < (NODES * 32));
+        tile   = int'(rel[31:5]);
+        reg_id = rel[4:2];
+
+        exp_err = !in_win;
+        if (in_win && tr.is_write) begin
+          if (reg_id == 3'd3 || reg_id == 3'd4 || reg_id == 3'd5 || reg_id == 3'd7)
+            exp_err = 1'b1;
+          else if (reg_id == 3'd1 && tr.wdata >= NODES)
+            exp_err = 1'b1;
+        end
+
+        if (tr.err !== exp_err) begin
           errors++;
-          $fatal(1, "%s", msg);
-        end else if (!oob) begin
+          $fatal(1, "WB error flag mismatch at %h: got %b exp %b", tr.addr, tr.err, exp_err);
+        end else if (!exp_err) begin
           if (tr.is_write) begin
-            for (int b = 0; b < 4; b++) begin
-              if (tr.strb[b]) golden[idx][8*b +: 8] = tr.wdata[8*b +: 8];
-            end
+            case (reg_id)
+              3'd0: begin // REG_TX_DATA
+                for (int b = 0; b < 4; b++)
+                  if (tr.strb[b]) tx_data[tile][8*b +: 8] = tr.wdata[8*b +: 8];
+              end
+              3'd1: tx_dest[tile] = tr.wdata;
+              3'd2: begin // REG_COMMAND
+                if (tr.wdata[0]) begin
+                  int dst = int'(tx_dest[tile]);
+                  rx_valid[dst]  = 1'b1;
+                  rx_source[dst] = tile[31:0];
+                  rx_data[dst]   = tx_data[tile];
+                end
+              end
+              3'd6: irq_en[tile] = tr.wdata[0];
+              default: ;
+            endcase
           end else begin
-            if (tr.rdata !== golden[idx]) begin
-              msg = $sformatf("WB read mismatch at %h: got %h expected %h", tr.addr, tr.rdata, golden[idx]);
+            case (reg_id)
+              3'd0: exp_rdata = tx_data[tile];
+              3'd1: exp_rdata = tx_dest[tile];
+              3'd3: begin
+                exp_rdata      = rx_data[tile];
+                rx_valid[tile] = 1'b0;
+              end
+              3'd4: exp_rdata = rx_source[tile];
+              3'd5: exp_rdata = {30'h0, rx_valid[tile], 1'b1};
+              3'd6: exp_rdata = {31'h0, irq_en[tile]};
+              3'd7: exp_rdata = {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+              default: exp_rdata = 32'h0;
+            endcase
+            if (tr.rdata !== exp_rdata) begin
               errors++;
-              $fatal(1, "%s", msg);
+              $fatal(1, "WB read mismatch at %h: got %h exp %h", tr.addr, tr.rdata, exp_rdata);
             end
+          end
+        end
+
+        if (!(in_win && tr.is_write && reg_id == 3'd2)) begin
+          if (tr.irq !== calc_irq()) begin
+            errors++;
+            $fatal(1, "WB IRQ mismatch at %h: got %b exp %b", tr.addr, tr.irq, calc_irq());
           end
         end
         compare_cnt++;

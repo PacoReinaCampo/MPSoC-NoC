@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Test Class                                     //
-//              TileLink TL-UL Bus Interface                                  //
+//              UVM PERIPHERAL Test                                           //
+//              TileLink (TL-UL) Bus Interface                                //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -56,19 +56,19 @@ class peripheral_uvm_test extends uvm_test;
   endfunction
 
   task apply_reset();
-    vif.rst_n     = 1'b0;
+    vif.rst       = 1'b1;
     vif.a_valid   = 1'b0;
     vif.a_opcode  = TL_A_GET;
     vif.a_param   = 3'd0;
-    vif.a_size    = 2'd2;
-    vif.a_source  = 4'd0;
+    vif.a_size    = 3'd2;
+    vif.a_source  = '0;
     vif.a_address = 32'h0;
-    vif.a_mask    = 4'h0;
+    vif.a_mask    = 4'hF;
     vif.a_data    = 32'h0;
     vif.a_corrupt = 1'b0;
     vif.d_ready   = 1'b0;
     repeat (3) @(negedge vif.clk);
-    vif.rst_n     = 1'b1;
+    vif.rst       = 1'b0;
     @(negedge vif.clk);
   endtask
 
@@ -76,8 +76,8 @@ class peripheral_uvm_test extends uvm_test;
     phase.raise_objection(this);
     apply_reset();
     base_sequence = peripheral_uvm_sequence::type_id::create("base_sequence");
-    base_sequence.count = 8;
-    environment.scoreboard.expected_cnt = 2 * base_sequence.count + 1;
+    base_sequence.count = 4;
+    environment.scoreboard.expected_cnt = base_sequence.total_transactions();
     base_sequence.start(environment.agent.sequencer);
     repeat (4) @(posedge vif.clk);
     phase.drop_objection(this);

@@ -14,7 +14,7 @@
 //              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -48,41 +48,42 @@ class peripheral_monitor;
   endfunction
 
   task run();
+    logic [31:0] cap_awaddr;
+    logic [31:0] cap_wdata;
+    logic [ 3:0] cap_wstrb;
+    logic [31:0] cap_araddr;
     peripheral_transaction obs;
     forever begin
       @(posedge vif.aclk);
       if (vif.aresetn) begin
-        if (vif.awvalid && vif.awready) begin
-          logic [31:0] cap_addr;
-          logic [31:0] cap_wdata;
-          logic [ 3:0] cap_wstrb;
-          cap_addr = vif.awaddr;
-          @(posedge vif.aclk);
-          while (!(vif.wvalid && vif.wready)) @(posedge vif.aclk);
+        if (vif.awvalid && vif.awready) cap_awaddr = vif.awaddr;
+        if (vif.wvalid  && vif.wready) begin
           cap_wdata = vif.wdata;
           cap_wstrb = vif.wstrb;
-          @(posedge vif.aclk);
-          while (!(vif.bvalid && vif.bready)) @(posedge vif.aclk);
-          obs = new();
-          obs.addr     = cap_addr;
+        end
+        if (vif.bvalid && vif.bready) begin
+          obs          = new();
+          obs.addr     = cap_awaddr;
           obs.is_write = 1'b1;
           obs.strb     = cap_wstrb;
           obs.wdata    = cap_wdata;
           obs.rdata    = 32'h0;
           obs.err      = (vif.bresp != AXI_RESPONSE_OKAY);
+          @(negedge vif.aclk);
+          obs.irq      = vif.irq;
           monitor_to_scoreboard.put(obs);
-        end else if (vif.arvalid && vif.arready) begin
-          logic [31:0] cap_addr;
-          cap_addr = vif.araddr;
-          @(posedge vif.aclk);
-          while (!(vif.rvalid && vif.rready)) @(posedge vif.aclk);
-          obs = new();
-          obs.addr     = cap_addr;
+        end
+        if (vif.arvalid && vif.arready) cap_araddr = vif.araddr;
+        if (vif.rvalid  && vif.rready) begin
+          obs          = new();
+          obs.addr     = cap_araddr;
           obs.is_write = 1'b0;
-          obs.strb     = 4'b1111;
+          obs.strb     = 4'hF;
           obs.wdata    = 32'h0;
           obs.rdata    = vif.rdata;
           obs.err      = (vif.rresp != AXI_RESPONSE_OKAY);
+          @(negedge vif.aclk);
+          obs.irq      = vif.irq;
           monitor_to_scoreboard.put(obs);
         end
       end

@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Monitor Class                                  //
+//              UVM PERIPHERAL Monitor                                        //
 //              AMBA4 AHB-Lite Bus Interface                                  //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -66,7 +66,6 @@ class peripheral_uvm_monitor extends uvm_monitor;
         cap_addr  = vif.haddr;
         cap_write = vif.hwrite;
         cap_size  = vif.hsize;
-        // Wait for data phase completion
         @(posedge vif.hclk);
         while (vif.hreadyout !== 1'b1) @(posedge vif.hclk);
         obs = peripheral_uvm_sequence_item::type_id::create("obs");
@@ -77,6 +76,8 @@ class peripheral_uvm_monitor extends uvm_monitor;
         obs.wdata    = vif.hwdata;
         obs.rdata    = vif.hrdata;
         obs.err      = (vif.hresp == HRESP_ERROR);
+        @(negedge vif.hclk);
+        obs.irq      = vif.irq;
         item_collect_port.write(obs);
       end
     end

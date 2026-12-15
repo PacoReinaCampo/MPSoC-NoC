@@ -1,3 +1,17 @@
 sv work ../../../../../../../rtl/verilog/code/pkg/peripheral/apb4/peripheral_apb4_pkg.sv
+sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv
+sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv
+sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_demux.sv
+sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv
+sv work ../../../../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv
+sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup_slice.sv
+sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup.sv
+sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv
+sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv
+sv work ../../../../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv
+sv work ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv
+sv work ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv
+sv work ../../../../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv
+sv work ../../../../../../../rtl/verilog/code/peripheral/apb4/peripheral_noc_apb4.sv
 sv work ../../../../../../../verification/uvm/application/peripheral/apb4/peripheral_design.sv
 sv work ../../../../../../../verification/uvm/library/peripheral/apb4/peripheral_testbench.sv

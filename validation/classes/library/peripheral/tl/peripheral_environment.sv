@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Environment Class                          //
-//              TileLink TL-UL Bus Interface                                  //
+//              TileLink (TL-UL) Bus Interface                                //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -51,7 +51,7 @@ class peripheral_environment;
 
   task run();
     int expected_total;
-    expected_total = 2 * agent.generator.count + 1;
+    expected_total = agent.generator.total_transactions();
     fork
       agent.run();
       scoreboard.run();
@@ -59,8 +59,8 @@ class peripheral_environment;
 
     wait (scoreboard.compare_cnt == expected_total);
     if (scoreboard.errors != 0)
-      $fatal(1, "Peripheral classes TL FAILED (%0d errors)", scoreboard.errors);
-    $display("Peripheral classes TL template PASS (%0d transactions)", scoreboard.compare_cnt);
+      $fatal(1, "Peripheral classes TL NoC FAILED (%0d errors)", scoreboard.errors);
+    $display("Peripheral classes TL NoC PASS (%0d transactions)", scoreboard.compare_cnt);
     $finish;
   endtask
 endclass

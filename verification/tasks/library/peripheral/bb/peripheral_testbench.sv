@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Tasks PERIPHERAL Testbench                                    //
-//              openMSP430 BackBone Bus Interface                             //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -50,22 +50,25 @@ module peripheral_testbench;
   peripheral_design_if vif (mclk);
 
   peripheral_design #(
-    .BASE_ADDR(BB_BASE_ADDR)
+    .DIMENSIONS(2),
+    .MESH_X    (2),
+    .MESH_Y    (2)
   ) dut (
-    .per_dout(vif.per_dout),
     .mclk    (vif.mclk),
+    .puc_rst (vif.puc_rst),
+    .irq     (vif.irq),
     .per_addr(vif.per_addr),
-    .per_din (vif.per_din),
     .per_en  (vif.per_en),
     .per_we  (vif.per_we),
-    .puc_rst (vif.puc_rst)
+    .per_din (vif.per_din),
+    .per_dout(vif.per_dout)
   );
 
   initial begin
     $dumpfile("dump.vcd");
     $dumpvars(0, peripheral_testbench);
     vif.run();
-    $display("Peripheral tasks BB template PASS");
+    $display("Peripheral tasks BB NoC PASS");
     $finish;
   end
 endmodule

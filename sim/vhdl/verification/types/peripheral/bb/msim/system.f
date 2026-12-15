@@ -42,9 +42,22 @@
 ##                                                                               ##
 ###################################################################################
 
+../../../../../../../rtl/vhdl/code/pkg/core/vhdl_pkg.vhd
+../../../../../../../rtl/vhdl/code/core/main/peripheral_arbiter_rr.vhd
+../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_buffer.vhd
+../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_demux.vhd
+../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd
+../../../../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd
+../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup_slice.vhd
+../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup.vhd
+../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd
+../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd
+../../../../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd
+../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd
+../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd
+../../../../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd
 ../../../../../../../rtl/vhdl/code/pkg/peripheral/bb/peripheral_bb_pkg.vhd
+../../../../../../../rtl/vhdl/code/peripheral/bb/peripheral_noc_bb.vhd
 ../../../../../../../verification/types/application/peripheral/bb/peripheral_design.vhd
-
 ../../../../../../../verification/types/library/peripheral/bb/peripheral_model.vhd
-
 ../../../../../../../verification/types/library/peripheral/bb/peripheral_testbench.vhd

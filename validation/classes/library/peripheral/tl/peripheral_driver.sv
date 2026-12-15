@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Driver Class                               //
-//              TileLink TL-UL Bus Interface                                  //
+//              TileLink (TL-UL) Bus Interface                                //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -41,10 +41,12 @@
 class peripheral_driver;
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) generator_to_driver;
+  logic [3:0] next_src;
 
   function new(mailbox #(peripheral_transaction) generator_to_driver, virtual peripheral_design_if vif);
     this.generator_to_driver = generator_to_driver;
-    this.vif = vif;
+    this.vif      = vif;
+    this.next_src = 4'h1;
   endfunction
 
   task run();
@@ -53,24 +55,24 @@ class peripheral_driver;
       generator_to_driver.get(tr);
       @(negedge vif.clk);
       vif.a_valid   = 1'b1;
-      vif.a_opcode  = tr.is_write ? ((tr.strb == 4'b1111) ? TL_A_PUT_FULL_DATA : TL_A_PUT_PARTIAL_DATA) : TL_A_GET;
+      vif.a_opcode  = tr.is_write ? ((tr.strb == 4'hF) ? TL_A_PUT_FULL_DATA : TL_A_PUT_PARTIAL_DATA)
+                                  : TL_A_GET;
       vif.a_param   = 3'd0;
-      vif.a_size    = 2'd2;
-      vif.a_source  = tr.addr[5:2];
+      vif.a_size    = 3'd2;
+      vif.a_source  = next_src;
       vif.a_address = tr.addr;
-      vif.a_mask    = tr.is_write ? tr.strb : 4'b1111;
+      vif.a_mask    = tr.is_write ? tr.strb : 4'hF;
       vif.a_data    = tr.wdata;
       vif.a_corrupt = 1'b0;
-      vif.d_ready   = 1'b1;
-      @(posedge vif.clk);
-      while (vif.a_ready !== 1'b1) @(posedge vif.clk);
-
+      do @(posedge vif.clk); while (!vif.a_ready);
       @(negedge vif.clk);
-      vif.a_valid   = 1'b0;
-      @(posedge vif.clk);
-      while (vif.d_valid !== 1'b1) @(posedge vif.clk);
+      vif.a_valid = 1'b0;
+      vif.d_ready = 1'b1;
+      do @(posedge vif.clk); while (!vif.d_valid);
       @(negedge vif.clk);
-      vif.d_ready   = 1'b0;
+      vif.d_ready = 1'b0;
+      next_src = next_src + 4'h1;
+      repeat (tr.wait_cycles) @(posedge vif.clk);
     end
   endtask
 endclass

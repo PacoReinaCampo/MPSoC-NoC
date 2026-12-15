@@ -10,11 +10,11 @@
 --                                                                            --
 --                                                                            --
 --              MPSoC-NoC Verification Template                               --
---              Osvvm PERIPHERAL Design Template                              --
+--              Osvvm PERIPHERAL Design Wrapper                               --
 --              openMSP430 BackBone Bus Interface                             --
 --                                                                            --
 --------------------------------------------------------------------------------
--- Copyright (c) 2022-2025 by the author(s)
+-- Copyright (c) 2022-2026 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -47,18 +47,25 @@ package peripheral_osvvm_design_pkg is
 
   component peripheral_osvvm_design is
     generic (
-    BASE_ADDR : std_logic_vector(14 downto 0) := BB_BASE_ADDR
+      DIMENSIONS      : positive                      := 2;
+      MESH_X          : positive                      := 2;
+      MESH_Y          : positive                      := 2;
+      MESH_Z          : positive                      := 1;
+      MESH_T          : positive                      := 1;
+      CHANNELS        : positive                      := 1;
+      BUFFER_SIZE_IN  : positive                      := 4;
+      BUFFER_SIZE_OUT : positive                      := 4;
+      BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000180"
     );
     port (
     mclk     : in  std_logic;
     puc_rst  : in  std_logic;
-
-    per_addr : in  std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
-    per_din  : in  std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
+    irq      : out std_logic;
+    per_addr : in  std_logic_vector(BB_ADDR_WIDTH-1 downto 0);
     per_en   : in  std_logic;
-    per_we   : in  std_logic_vector(BB_WE_WIDTH - 1 downto 0);
-
-    per_dout : out std_logic_vector(BB_DATA_WIDTH - 1 downto 0)
+    per_we   : in  std_logic_vector(BB_WE_WIDTH-1 downto 0);
+    per_din  : in  std_logic_vector(BB_DATA_WIDTH-1 downto 0);
+    per_dout : out std_logic_vector(BB_DATA_WIDTH-1 downto 0)
     );
   end component peripheral_osvvm_design;
 
@@ -71,74 +78,45 @@ use work.peripheral_bb_pkg.all;
 
 entity peripheral_osvvm_design is
   generic (
-    BASE_ADDR : std_logic_vector(14 downto 0) := BB_BASE_ADDR
+    DIMENSIONS      : positive                      := 2;
+    MESH_X          : positive                      := 2;
+    MESH_Y          : positive                      := 2;
+    MESH_Z          : positive                      := 1;
+    MESH_T          : positive                      := 1;
+    CHANNELS        : positive                      := 1;
+    BUFFER_SIZE_IN  : positive                      := 4;
+    BUFFER_SIZE_OUT : positive                      := 4;
+    BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000180"
   );
   port (
     mclk     : in  std_logic;
     puc_rst  : in  std_logic;
-
-    per_addr : in  std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
-    per_din  : in  std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
+    irq      : out std_logic;
+    per_addr : in  std_logic_vector(BB_ADDR_WIDTH-1 downto 0);
     per_en   : in  std_logic;
-    per_we   : in  std_logic_vector(BB_WE_WIDTH - 1 downto 0);
-
-    per_dout : out std_logic_vector(BB_DATA_WIDTH - 1 downto 0)
+    per_we   : in  std_logic_vector(BB_WE_WIDTH-1 downto 0);
+    per_din  : in  std_logic_vector(BB_DATA_WIDTH-1 downto 0);
+    per_dout : out std_logic_vector(BB_DATA_WIDTH-1 downto 0)
   );
 end entity peripheral_osvvm_design;
 
 architecture rtl of peripheral_osvvm_design is
-  -- openMSP430 template_periph_16b: 4 x 16-bit registers (CNTRL1..CNTRL4)
-  signal reg_sel  : std_logic;
-  signal reg_wr   : std_logic_vector(1 downto 0);
-  signal reg_rd   : std_logic;
-  signal cntrl1   : std_logic_vector(15 downto 0) := (others => '0');
-  signal cntrl2   : std_logic_vector(15 downto 0) := (others => '0');
-  signal cntrl3   : std_logic_vector(15 downto 0) := (others => '0');
-  signal cntrl4   : std_logic_vector(15 downto 0) := (others => '0');
 begin
-  reg_sel <= '1' when (per_en = '1' and per_addr(13 downto 2) = BASE_ADDR(14 downto 3)) else '0';
-  reg_wr  <= per_we when reg_sel = '1' else "00";
-  reg_rd  <= '1' when (reg_sel = '1' and per_we = "00") else '0';
-
-  process (mclk, puc_rst)
-  begin
-    if puc_rst = '1' then
-      cntrl1 <= (others => '0');
-      cntrl2 <= (others => '0');
-      cntrl3 <= (others => '0');
-      cntrl4 <= (others => '0');
-    elsif rising_edge(mclk) then
-      if reg_sel = '1' then
-        case per_addr(1 downto 0) is
-          when BB_CNTRL1 =>
-            if reg_wr(0) = '1' then cntrl1(7 downto 0)  <= per_din(7 downto 0);  end if;
-            if reg_wr(1) = '1' then cntrl1(15 downto 8) <= per_din(15 downto 8); end if;
-          when BB_CNTRL2 =>
-            if reg_wr(0) = '1' then cntrl2(7 downto 0)  <= per_din(7 downto 0);  end if;
-            if reg_wr(1) = '1' then cntrl2(15 downto 8) <= per_din(15 downto 8); end if;
-          when BB_CNTRL3 =>
-            if reg_wr(0) = '1' then cntrl3(7 downto 0)  <= per_din(7 downto 0);  end if;
-            if reg_wr(1) = '1' then cntrl3(15 downto 8) <= per_din(15 downto 8); end if;
-          when others =>
-            if reg_wr(0) = '1' then cntrl4(7 downto 0)  <= per_din(7 downto 0);  end if;
-            if reg_wr(1) = '1' then cntrl4(15 downto 8) <= per_din(15 downto 8); end if;
-        end case;
-      end if;
-    end if;
-  end process;
-
-  -- openMSP430 OR-bus combinational read mux (drives 0x0000 when unselected or during write)
-  process (reg_rd, per_addr, cntrl1, cntrl2, cntrl3, cntrl4)
-  begin
-    if reg_rd = '1' then
-      case per_addr(1 downto 0) is
-        when BB_CNTRL1 => per_dout <= cntrl1;
-        when BB_CNTRL2 => per_dout <= cntrl2;
-        when BB_CNTRL3 => per_dout <= cntrl3;
-        when others    => per_dout <= cntrl4;
-      end case;
-    else
-      per_dout <= (others => '0');
-    end if;
-  end process;
+  noc_dut : entity work.peripheral_noc_bb
+    generic map (
+      DIMENSIONS      => DIMENSIONS,
+      MESH_X          => MESH_X,
+      MESH_Y          => MESH_Y,
+      MESH_Z          => MESH_Z,
+      MESH_T          => MESH_T,
+      CHANNELS        => CHANNELS,
+      BUFFER_SIZE_IN  => BUFFER_SIZE_IN,
+      BUFFER_SIZE_OUT => BUFFER_SIZE_OUT,
+      BASE_ADDR       => BASE_ADDR
+    )
+    port map (
+      mclk => mclk, puc_rst => puc_rst, irq => irq,
+      per_addr => per_addr, per_en => per_en, per_we => per_we,
+      per_din => per_din, per_dout => per_dout
+    );
 end architecture rtl;

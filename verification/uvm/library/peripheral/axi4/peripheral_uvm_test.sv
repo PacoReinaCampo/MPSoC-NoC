@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              UVM PERIPHERAL Test Class                                     //
+//              UVM PERIPHERAL Test                                           //
 //              AMBA4 AXI4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -57,32 +57,32 @@ class peripheral_uvm_test extends uvm_test;
 
   task apply_reset();
     vif.aresetn  = 1'b0;
-    vif.awid     = 4'd0;
+    vif.awid     = '0;
     vif.awaddr   = 32'h0;
-    vif.awlen    = 8'd0;
+    vif.awlen    = 8'h0;
     vif.awsize   = AXI_BURST_SIZE_WORD;
     vif.awburst  = AXI_BURST_TYPE_INCR;
     vif.awlock   = 1'b0;
-    vif.awcache  = 4'd0;
+    vif.awcache  = 4'h0;
     vif.awprot   = AXI_PROTECTION_NORMAL;
-    vif.awqos    = 4'd0;
-    vif.awregion = 4'd0;
+    vif.awqos    = 4'h0;
+    vif.awregion = 4'h0;
     vif.awvalid  = 1'b0;
     vif.wdata    = 32'h0;
     vif.wstrb    = 4'h0;
     vif.wlast    = 1'b0;
     vif.wvalid   = 1'b0;
     vif.bready   = 1'b0;
-    vif.arid     = 4'd0;
+    vif.arid     = '0;
     vif.araddr   = 32'h0;
-    vif.arlen    = 8'd0;
+    vif.arlen    = 8'h0;
     vif.arsize   = AXI_BURST_SIZE_WORD;
     vif.arburst  = AXI_BURST_TYPE_INCR;
     vif.arlock   = 1'b0;
-    vif.arcache  = 4'd0;
+    vif.arcache  = 4'h0;
     vif.arprot   = AXI_PROTECTION_NORMAL;
-    vif.arqos    = 4'd0;
-    vif.arregion = 4'd0;
+    vif.arqos    = 4'h0;
+    vif.arregion = 4'h0;
     vif.arvalid  = 1'b0;
     vif.rready   = 1'b0;
     repeat (3) @(negedge vif.aclk);
@@ -94,8 +94,8 @@ class peripheral_uvm_test extends uvm_test;
     phase.raise_objection(this);
     apply_reset();
     base_sequence = peripheral_uvm_sequence::type_id::create("base_sequence");
-    base_sequence.count = 8;
-    environment.scoreboard.expected_cnt = 2 * base_sequence.count + 1;
+    base_sequence.count = 4;
+    environment.scoreboard.expected_cnt = base_sequence.total_transactions();
     base_sequence.start(environment.agent.sequencer);
     repeat (4) @(posedge vif.aclk);
     phase.drop_objection(this);

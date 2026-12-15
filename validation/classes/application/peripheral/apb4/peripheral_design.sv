@@ -10,11 +10,11 @@
 //                                                                            //
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
-//              Classes PERIPHERAL Design Template                            //
+//              Classes PERIPHERAL Design Wrapper                             //
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -41,63 +41,55 @@
 import peripheral_apb4_pkg::*;
 
 module peripheral_design #(
-  parameter MEM_DEPTH = 64
+  parameter int          DIMENSIONS      = 2,
+  parameter int          MESH_X          = 2,
+  parameter int          MESH_Y          = 2,
+  parameter int          MESH_Z          = 1,
+  parameter int          MESH_T          = 1,
+  parameter int          CHANNELS        = 1,
+  parameter int          BUFFER_SIZE_IN  = 4,
+  parameter int          BUFFER_SIZE_OUT = 4,
+  parameter logic [31:0] BASE_ADDR       = 32'h0000_0000
 ) (
-  input  logic                  pclk,
-  input  logic                  presetn,
-
-  input  logic [PADDR_SIZE-1:0] paddr,
-  input  logic [           2:0] pprot,
-  input  logic                  psel,
-  input  logic                  penable,
-  input  logic                  pwrite,
-  input  logic [PDATA_SIZE-1:0] pwdata,
-  input  logic [PSTRB_SIZE-1:0] pstrb,
-
-  output logic                  pready,
-  output logic [PDATA_SIZE-1:0] prdata,
-  output logic                  pslverr
+  input  logic        pclk,
+  input  logic        presetn,
+  output logic        irq,
+  input  logic        psel,
+  input  logic        penable,
+  input  logic [31:0] paddr,
+  input  logic        pwrite,
+  input  logic [ 2:0] pprot,
+  input  logic [31:0] pwdata,
+  input  logic [ 3:0] pstrb,
+  output logic [31:0] prdata,
+  output logic        pready,
+  output logic        pslverr
 );
 
-  logic [PDATA_SIZE-1:0] memory [0:MEM_DEPTH-1];
-
-  wire [5:0] word_idx = paddr[7:2];
-  wire       addr_oob = (paddr[PADDR_SIZE-1:8] != '0);
-
-  integer i, b;
-
-  always @(posedge pclk or negedge presetn) begin
-    if (!presetn) begin
-      for (i = 0; i < MEM_DEPTH; i = i + 1) begin
-        memory[i] <= '0;
-      end
-      pready  <= 1'b0;
-      prdata  <= '0;
-      pslverr <= PSLVERR_OKAY;
-    end else begin
-      if (psel && !penable) begin
-        // SETUP phase: prepare 0-wait-state response for ACCESS phase
-        pready  <= 1'b1;
-        pslverr <= addr_oob ? PSLVERR_ERROR : PSLVERR_OKAY;
-        if (!pwrite) begin
-          prdata <= addr_oob ? '0 : memory[word_idx];
-        end
-      end else if (psel && penable && pready) begin
-        // ACCESS phase completes on this rising edge
-        if (pwrite && !addr_oob) begin
-          for (b = 0; b < PSTRB_SIZE; b = b + 1) begin
-            if (pstrb[b]) begin
-              memory[word_idx][8*b +: 8] <= pwdata[8*b +: 8];
-            end
-          end
-        end
-        pready  <= 1'b0;
-        pslverr <= PSLVERR_OKAY;
-      end else begin
-        pready  <= 1'b0;
-        pslverr <= PSLVERR_OKAY;
-      end
-    end
-  end
+  peripheral_noc_apb4 #(
+    .DIMENSIONS     (DIMENSIONS),
+    .MESH_X         (MESH_X),
+    .MESH_Y         (MESH_Y),
+    .MESH_Z         (MESH_Z),
+    .MESH_T         (MESH_T),
+    .CHANNELS       (CHANNELS),
+    .BUFFER_SIZE_IN (BUFFER_SIZE_IN),
+    .BUFFER_SIZE_OUT(BUFFER_SIZE_OUT),
+    .BASE_ADDR      (BASE_ADDR)
+  ) u_noc (
+    .pclk   (pclk),
+    .presetn(presetn),
+    .irq    (irq),
+    .psel   (psel),
+    .penable(penable),
+    .paddr  (paddr),
+    .pwrite (pwrite),
+    .pprot  (pprot),
+    .pwdata (pwdata),
+    .pstrb  (pstrb),
+    .prdata (prdata),
+    .pready (pready),
+    .pslverr(pslverr)
+  );
 
 endmodule

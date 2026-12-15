@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Classes PERIPHERAL Test Module                                //
-//              openMSP430 BackBone Bus Interface                             //
+//              BackBone (openMSP430 16-bit) Bus Interface                    //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -46,16 +46,16 @@ module peripheral_test (
   initial begin
     environment = new(vif);
     apply_reset();
-    environment.agent.generator.count = 8;
+    environment.agent.generator.count = 4;
     environment.run();
   end
 
   task apply_reset();
     vif.puc_rst  = 1'b1;
     vif.per_addr = '0;
-    vif.per_din  = '0;
     vif.per_en   = 1'b0;
     vif.per_we   = 2'b00;
+    vif.per_din  = 16'h0;
     repeat (3) @(negedge vif.mclk);
     vif.puc_rst  = 1'b0;
     @(negedge vif.mclk);

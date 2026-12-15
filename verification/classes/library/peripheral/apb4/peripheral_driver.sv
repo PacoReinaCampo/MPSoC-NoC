@@ -14,7 +14,7 @@
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -51,25 +51,25 @@ class peripheral_driver;
     peripheral_transaction tr;
     forever begin
       generator_to_driver.get(tr);
-      // APB4 SETUP phase
+      // APB4 SETUP Phase
       @(negedge vif.pclk);
-      vif.paddr   = tr.addr;
-      vif.pprot   = PPROT_NORMAL;
-      vif.pwrite  = tr.is_write;
-      vif.pstrb   = tr.is_write ? tr.strb : 4'b0000;
-      vif.pwdata  = tr.wdata;
       vif.psel    = 1'b1;
       vif.penable = 1'b0;
-
-      // APB4 ACCESS phase
+      vif.paddr   = tr.addr;
+      vif.pwrite  = tr.is_write;
+      vif.pwdata  = tr.wdata;
+      vif.pstrb   = tr.is_write ? tr.strb : 4'h0;
+      @(posedge vif.pclk);
+      // APB4 ACCESS Phase
       @(negedge vif.pclk);
       vif.penable = 1'b1;
-      @(posedge vif.pclk);
-      while (vif.pready !== 1'b1) @(posedge vif.pclk);
-
+      do @(posedge vif.pclk); while (vif.pready !== 1'b1);
       @(negedge vif.pclk);
       vif.psel    = 1'b0;
       vif.penable = 1'b0;
+      vif.pwrite  = 1'b0;
+      vif.pstrb   = 4'h0;
+      repeat (tr.wait_cycles) @(posedge vif.pclk);
     end
   endtask
 endclass

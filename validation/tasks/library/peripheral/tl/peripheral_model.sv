@@ -11,10 +11,10 @@
 //                                                                            //
 //              MPSoC-NoC Verification Template                               //
 //              Tasks PERIPHERAL Model Interface                              //
-//              TileLink TL-UL Bus Interface                                  //
+//              TileLink (TL-UL) Bus Interface                                //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -40,125 +40,206 @@
 
 import peripheral_tl_pkg::*;
 
-interface peripheral_design_if (
+interface peripheral_design_if #(
+  parameter int          SOURCE_WIDTH = 4,
+  parameter logic [31:0] BASE_ADDR    = 32'h0000_0000
+) (
   input logic clk
 );
-  logic                       rst_n;
-  logic                       a_valid;
-  logic                       a_ready;
-  logic [                2:0] a_opcode;
-  logic [                2:0] a_param;
-  logic [  TL_SIZE_WIDTH-1:0] a_size;
-  logic [TL_SOURCE_WIDTH-1:0] a_source;
-  logic [  TL_ADDR_WIDTH-1:0] a_address;
-  logic [  TL_MASK_WIDTH-1:0] a_mask;
-  logic [  TL_DATA_WIDTH-1:0] a_data;
-  logic                       a_corrupt;
+  logic                    rst;
+  logic                    irq;
+  logic                    a_valid;
+  logic                    a_ready;
+  logic [             2:0] a_opcode;
+  logic [             2:0] a_param;
+  logic [             2:0] a_size;
+  logic [SOURCE_WIDTH-1:0] a_source;
+  logic [            31:0] a_address;
+  logic [             3:0] a_mask;
+  logic [            31:0] a_data;
+  logic                    a_corrupt;
+  logic                    d_valid;
+  logic                    d_ready;
+  logic [             2:0] d_opcode;
+  logic [             1:0] d_param;
+  logic [             2:0] d_size;
+  logic [SOURCE_WIDTH-1:0] d_source;
+  logic                    d_sink;
+  logic                    d_denied;
+  logic [            31:0] d_data;
+  logic                    d_corrupt;
 
-  logic                       d_valid;
-  logic                       d_ready;
-  logic [                2:0] d_opcode;
-  logic [                1:0] d_param;
-  logic [  TL_SIZE_WIDTH-1:0] d_size;
-  logic [TL_SOURCE_WIDTH-1:0] d_source;
-  logic                       d_sink;
-  logic                       d_denied;
-  logic [  TL_DATA_WIDTH-1:0] d_data;
-  logic                       d_corrupt;
+  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
+
+  function automatic logic [31:0] tile_addr(input int tile, input logic [31:0] reg_off);
+    return BASE_ADDR + (tile * 32) + reg_off;
+  endfunction
+
+  function automatic logic [31:0] exp_node_info(input int tile);
+    return {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+  endfunction
 
   task automatic reset_bus;
-    rst_n     = 1'b0;
+    rst       = 1'b1;
     a_valid   = 1'b0;
     a_opcode  = TL_A_GET;
     a_param   = 3'd0;
-    a_size    = 2'd2;
-    a_source  = 4'd0;
+    a_size    = 3'd2;
+    a_source  = '0;
     a_address = 32'h0;
-    a_mask    = 4'h0;
+    a_mask    = 4'hF;
     a_data    = 32'h0;
     a_corrupt = 1'b0;
     d_ready   = 1'b0;
     repeat (2) @(negedge clk);
-    rst_n = 1'b1;
+    if (irq !== 1'b0 || d_valid !== 1'b0)
+      $fatal(1, "TL reset state failed (irq=%b d_valid=%b)", irq, d_valid);
+    rst = 1'b0;
     @(negedge clk);
   endtask
 
-  task automatic send_req(
-    input logic [                2:0] opcode,
-    input logic [TL_SOURCE_WIDTH-1:0] src,
-    input logic [  TL_ADDR_WIDTH-1:0] addr,
-    input logic [  TL_MASK_WIDTH-1:0] mask,
-    input logic [  TL_DATA_WIDTH-1:0] data,
-    input logic [  TL_DATA_WIDTH-1:0] exp_data,
-    input bit                         exp_denied,
-    input int                         d_stall
+  task automatic write_transfer(
+    input logic [            31:0] address,
+    input logic [            31:0] data,
+    input logic [             3:0] mask       = 4'hF,
+    input logic [             2:0] opcode     = TL_A_PUT_FULL_DATA,
+    input logic [SOURCE_WIDTH-1:0] src_id     = 4'h3,
+    input bit                      exp_denied = 1'b0
   );
-    int cycles;
-    bit done;
-    logic [2:0] exp_d_op;
-
-    exp_d_op = (opcode == TL_A_GET) ? TL_D_ACCESS_ACK_DATA : TL_D_ACCESS_ACK;
-
-    // Channel A request
     @(negedge clk);
     a_valid   = 1'b1;
     a_opcode  = opcode;
     a_param   = 3'd0;
-    a_size    = 2'd2;
-    a_source  = src;
-    a_address = addr;
+    a_size    = 3'd2;
+    a_source  = src_id;
+    a_address = address;
     a_mask    = mask;
     a_data    = data;
     a_corrupt = 1'b0;
-    d_ready   = 1'b0;
-
-    done = 1'b0;
-    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
-      @(posedge clk);
-      if (a_ready === 1'b1) done = 1'b1;
-    end
-    if (!done) $fatal(1, "TileLink Channel A timeout at %h", addr);
-
+    do @(posedge clk); while (!a_ready);
     @(negedge clk);
     a_valid = 1'b0;
-
-    // Optional Channel D backpressure
-    if (d_stall > 0) begin
-      for (cycles = 0; cycles < d_stall; cycles = cycles + 1) begin
-        @(posedge clk);
-        if (d_valid !== 1'b1)
-          $fatal(1, "TileLink d_valid dropped during stall at %h", addr);
-      end
-      @(negedge clk);
-    end
     d_ready = 1'b1;
-
-    done = 1'b0;
-    for (cycles = 0; cycles < 16 && !done; cycles = cycles + 1) begin
-      @(posedge clk);
-      if (d_valid === 1'b1) begin
-        done = 1'b1;
-        if (d_opcode !== exp_d_op || d_source !== src || d_denied !== exp_denied ||
-            (opcode == TL_A_GET && !exp_denied && d_data !== exp_data))
-          $fatal(1, "TileLink Channel D mismatch at %h: op=%0d src=%0d denied=%b data=%h exp=%h",
-                 addr, d_opcode, d_source, d_denied, d_data, exp_data);
-      end
-    end
-    if (!done) $fatal(1, "TileLink Channel D timeout at %h", addr);
+    do @(posedge clk); while (!d_valid);
+    if (d_opcode !== TL_D_ACCESS_ACK || d_source !== src_id || d_size !== 3'd2 || d_denied !== exp_denied)
+      $fatal(1, "TL put at %h failed (op=%0d src=%h denied=%b exp=%b)", address, d_opcode, d_source, d_denied, exp_denied);
     @(negedge clk);
     d_ready = 1'b0;
   endtask
 
+  task automatic read_transfer(
+    input  logic [            31:0] address,
+    output logic [            31:0] rdata_out,
+    input  logic [SOURCE_WIDTH-1:0] src_id     = 4'h5,
+    input  bit                      exp_denied = 1'b0
+  );
+    @(negedge clk);
+    a_valid   = 1'b1;
+    a_opcode  = TL_A_GET;
+    a_param   = 3'd0;
+    a_size    = 3'd2;
+    a_source  = src_id;
+    a_address = address;
+    a_mask    = 4'hF;
+    a_data    = 32'h0;
+    a_corrupt = 1'b0;
+    do @(posedge clk); while (!a_ready);
+    @(negedge clk);
+    a_valid = 1'b0;
+    d_ready = 1'b1;
+    do @(posedge clk); while (!d_valid);
+    if (d_opcode !== TL_D_ACCESS_ACK_DATA || d_source !== src_id || d_size !== 3'd2 || d_denied !== exp_denied)
+      $fatal(1, "TL get at %h failed (op=%0d src=%h denied=%b exp=%b)", address, d_opcode, d_source, d_denied, exp_denied);
+    if (exp_denied && d_corrupt !== 1'b1)
+      $fatal(1, "TL denied AccessAckData must set d_corrupt=1");
+    rdata_out = d_data;
+    @(negedge clk);
+    d_ready = 1'b0;
+  endtask
+
+  task automatic send_and_verify_packet(
+    input int          src_tile,
+    input int          dst_tile,
+    input logic [31:0] payload,
+    input bit          irq_first
+  );
+    logic [31:0] rd;
+    bit          arrived;
+    if (irq_first) begin
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      if (irq !== 1'b0) $fatal(1, "TL IRQ must be low before packet arrival");
+    end
+    write_transfer(tile_addr(src_tile, REG_TX_DATA), payload);
+    write_transfer(tile_addr(src_tile, REG_TX_DEST), dst_tile[31:0]);
+    write_transfer(tile_addr(src_tile, REG_COMMAND), 32'h0000_0001);
+    arrived = 1'b0;
+    for (int cyc = 0; cyc < 100; cyc++) begin
+      @(posedge clk);
+      if (irq_first && irq === 1'b1) begin
+        arrived = 1'b1;
+        break;
+      end else if (!irq_first && cyc >= 24) begin
+        read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+        if (rd[1]) begin
+          arrived = 1'b1;
+          break;
+        end
+      end
+    end
+    if (!arrived) $fatal(1, "TL packet timeout %0d -> %0d", src_tile, dst_tile);
+    if (!irq_first) begin
+      if (irq !== 1'b0) $fatal(1, "TL IRQ asserted while masked");
+      write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001);
+      @(negedge clk);
+      if (irq !== 1'b1) $fatal(1, "TL IRQ did not assert on unmask");
+    end
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b1) $fatal(1, "TL STATUS.rx_valid not set");
+    read_transfer(tile_addr(dst_tile, REG_RX_SOURCE), rd);
+    if (rd !== src_tile[31:0]) $fatal(1, "TL RX_SOURCE mismatch: got %0d exp %0d", rd, src_tile);
+    if (irq !== 1'b1) $fatal(1, "TL IRQ cleared prematurely by RX_SOURCE read");
+    read_transfer(tile_addr(dst_tile, REG_RX_DATA), rd);
+    if (rd !== payload) $fatal(1, "TL RX_DATA mismatch: got %h exp %h", rd, payload);
+    @(negedge clk);
+    if (irq !== 1'b0) $fatal(1, "TL IRQ did not clear after RX_DATA pop");
+    read_transfer(tile_addr(dst_tile, REG_STATUS), rd);
+    if (rd[1] !== 1'b0) $fatal(1, "TL STATUS.rx_valid did not clear after pop");
+    write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
+  endtask
+
   task automatic run;
+    logic [31:0] rd;
     reset_bus();
-    send_req(TL_A_PUT_FULL_DATA,    4'd1, 32'h0000_0004, 4'b1111, 32'h1234_5678, 32'h0,        1'b0, 0);
-    send_req(TL_A_PUT_FULL_DATA,    4'd2, 32'h0000_0008, 4'b1111, 32'h96a5_5a69, 32'h0,        1'b0, 0);
-    send_req(TL_A_GET,              4'd3, 32'h0000_0004, 4'b1111, 32'h0,         32'h1234_5678, 1'b0, 0);
-    send_req(TL_A_GET,              4'd4, 32'h0000_0008, 4'b1111, 32'h0,         32'h96a5_5a69, 1'b0, 2);
-    // Partial data write + readback
-    send_req(TL_A_PUT_PARTIAL_DATA, 4'd5, 32'h0000_0004, 4'b1010, 32'haa00_bb00, 32'h0,        1'b0, 0);
-    send_req(TL_A_GET,              4'd6, 32'h0000_0004, 4'b1111, 32'h0,         32'haa34_bb78, 1'b0, 0);
-    // Out-of-range denied check
-    send_req(TL_A_GET,              4'd7, 32'h0000_0400, 4'b1111, 32'h0,         32'h0,        1'b1, 0);
+    read_transfer(tile_addr(0, REG_NODE_INFO), rd, 4'h1);
+    if (rd !== exp_node_info(0)) $fatal(1, "TL NODE_INFO[0] mismatch: %h", rd);
+    read_transfer(tile_addr(3, REG_NODE_INFO), rd, 4'h2);
+    if (rd !== exp_node_info(3)) $fatal(1, "TL NODE_INFO[3] mismatch: %h", rd);
+
+    // PutFullData and PutPartialData writes
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'h1234_5678, 4'b1111, TL_A_PUT_FULL_DATA, 4'h3);
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'h0000_AA00, 4'b0010, TL_A_PUT_PARTIAL_DATA, 4'h4);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd, 4'h5);
+    if (rd !== 32'h1234_AA78) $fatal(1, "TL PutPartialData byte write mismatch: %h", rd);
+    write_transfer(tile_addr(0, REG_TX_DATA), 32'hBEEF_0000, 4'b1100, TL_A_PUT_PARTIAL_DATA, 4'h6);
+    read_transfer (tile_addr(0, REG_TX_DATA), rd, 4'h7);
+    if (rd !== 32'hBEEF_AA78) $fatal(1, "TL PutPartialData halfword write mismatch: %h", rd);
+
+    // Multi-hop, reverse, loopback, and diagonal NoC packets + IRQ
+    send_and_verify_packet(0, 3, 32'hDEAD_BEEF, 1'b1);
+    send_and_verify_packet(3, 0, 32'hCAFE_BABE, 1'b0);
+    send_and_verify_packet(1, 1, 32'h1357_9BDF, 1'b1);
+    send_and_verify_packet(2, 1, 32'hA55A_1234, 1'b1);
+
+    // Protocol error checks (d_denied / d_corrupt)
+    read_transfer (BASE_ADDR + 32'h0000_0400, rd, 4'h8, 1'b1);
+    write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0004, 4'b1111, TL_A_PUT_FULL_DATA, 4'h9, 1'b1);
+    write_transfer(tile_addr(0, REG_NODE_INFO), 32'h5555_5555, 4'b1111, TL_A_PUT_FULL_DATA, 4'hA, 1'b1);
   endtask
 endinterface

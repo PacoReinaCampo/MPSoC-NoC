@@ -14,7 +14,7 @@
 --              AMBA4 APB4 Bus Interface                                      --
 --                                                                            --
 --------------------------------------------------------------------------------
--- Copyright (c) 2022-2025 by the author(s)
+-- Copyright (c) 2022-2026 by the author(s)
 --
 -- Permission is hereby granted, free of charge, to any person obtaining a copy
 -- of this software and associated documentation files (the "Software"), to deal
@@ -45,144 +45,106 @@ use work.peripheral_apb4_pkg.all;
 
 package peripheral_types_model_pkg is
 
-  component peripheral_types_model is
-    generic (
-    MEM_DEPTH : positive := 64
-    );
-    port (
-    pclk    : in  std_logic;
-    presetn : in  std_logic;
+  -- Per-tile 32-byte NoC register offsets
+  constant NOC_TILE_STRIDE : natural := 32;
+  constant REG_TX_DATA     : natural := 0;
+  constant REG_TX_DEST     : natural := 4;
+  constant REG_COMMAND     : natural := 8;
+  constant REG_RX_DATA     : natural := 12;
+  constant REG_RX_SOURCE   : natural := 16;
+  constant REG_STATUS      : natural := 20;
+  constant REG_IRQ_ENABLE  : natural := 24;
+  constant REG_NODE_INFO   : natural := 28;
 
-    paddr   : in  std_logic_vector(PADDR_SIZE - 1 downto 0);
-    pprot   : in  std_logic_vector(2 downto 0);
-    psel    : in  std_logic;
-    penable : in  std_logic;
-    pwrite  : in  std_logic;
-    pwdata  : in  std_logic_vector(PDATA_SIZE - 1 downto 0);
-    pstrb   : in  std_logic_vector(PSTRB_SIZE - 1 downto 0);
+  function noc_tile_addr(
+    base_addr : std_logic_vector(31 downto 0);
+    tile      : natural;
+    reg_off   : natural
+  ) return std_logic_vector;
 
-    pready  : out std_logic;
-    prdata  : out std_logic_vector(PDATA_SIZE - 1 downto 0);
-    pslverr : out std_logic
-    );
-  end component peripheral_types_model;
+  function noc_exp_node_info(
+    dims   : positive;
+    mesh_x : positive;
+    mesh_y : positive;
+    mesh_z : positive;
+    mesh_t : positive;
+    tile   : natural
+  ) return std_logic_vector;
 
-  procedure check_apb4_word(
+  procedure check_noc_word(
     constant label_s : in string;
-    constant dut_val : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-    constant ref_val : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-    constant exp_val : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-    constant dut_err : in std_logic;
-    constant ref_err : in std_logic;
-    constant exp_err : in std_logic
+    constant got_val : in std_logic_vector(31 downto 0);
+    constant exp_val : in std_logic_vector(31 downto 0)
+  );
+
+  procedure check_noc_bit(
+    constant label_s : in string;
+    constant got_bit : in std_logic;
+    constant exp_bit : in std_logic
   );
 
 end package peripheral_types_model_pkg;
 
 package body peripheral_types_model_pkg is
-  procedure check_apb4_word(
+
+  function noc_tile_addr(
+    base_addr : std_logic_vector(31 downto 0);
+    tile      : natural;
+    reg_off   : natural
+  ) return std_logic_vector is
+  begin
+    return std_logic_vector(unsigned(base_addr) + to_unsigned(tile * NOC_TILE_STRIDE + reg_off, 32));
+  end function;
+
+  function noc_exp_node_info(
+    dims   : positive;
+    mesh_x : positive;
+    mesh_y : positive;
+    mesh_z : positive;
+    mesh_t : positive;
+    tile   : natural
+  ) return std_logic_vector is
+    variable z4 : std_logic_vector(3 downto 0);
+    variable t4 : std_logic_vector(3 downto 0);
+  begin
+    if dims >= 3 then
+      z4 := std_logic_vector(to_unsigned(mesh_z, 4));
+    else
+      z4 := (others => '0');
+    end if;
+    if dims = 4 then
+      t4 := std_logic_vector(to_unsigned(mesh_t, 4));
+    else
+      t4 := (others => '0');
+    end if;
+    return t4 & z4 &
+           std_logic_vector(to_unsigned(mesh_y, 8)) &
+           std_logic_vector(to_unsigned(mesh_x, 8)) &
+           std_logic_vector(to_unsigned(tile, 8));
+  end function;
+
+  procedure check_noc_word(
     constant label_s : in string;
-    constant dut_val : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-    constant ref_val : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-    constant exp_val : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-    constant dut_err : in std_logic;
-    constant ref_err : in std_logic;
-    constant exp_err : in std_logic
+    constant got_val : in std_logic_vector(31 downto 0);
+    constant exp_val : in std_logic_vector(31 downto 0)
   ) is
   begin
-    assert dut_err = exp_err and ref_err = exp_err
-      report "APB4 pslverr mismatch in " & label_s severity failure;
-    if exp_err = PSLVERR_OKAY then
-      assert dut_val = exp_val and ref_val = exp_val
-        report "APB4 prdata mismatch in " & label_s &
-               " dut=" & to_hstring(dut_val) & " exp=" & to_hstring(exp_val)
-        severity failure;
-    end if;
+    assert got_val = exp_val
+      report "NoC APB4 word mismatch in " & label_s &
+             " got=" & to_hstring(got_val) & " exp=" & to_hstring(exp_val)
+      severity failure;
   end procedure;
-end package body peripheral_types_model_pkg;
 
-library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_apb4_pkg.all;
-
-entity peripheral_types_model is
-  generic (
-    MEM_DEPTH : positive := 64
-  );
-  port (
-    pclk    : in  std_logic;
-    presetn : in  std_logic;
-
-    paddr   : in  std_logic_vector(PADDR_SIZE - 1 downto 0);
-    pprot   : in  std_logic_vector(2 downto 0);
-    psel    : in  std_logic;
-    penable : in  std_logic;
-    pwrite  : in  std_logic;
-    pwdata  : in  std_logic_vector(PDATA_SIZE - 1 downto 0);
-    pstrb   : in  std_logic_vector(PSTRB_SIZE - 1 downto 0);
-
-    pready  : out std_logic;
-    prdata  : out std_logic_vector(PDATA_SIZE - 1 downto 0);
-    pslverr : out std_logic
-  );
-end entity peripheral_types_model;
-
-architecture behavioral of peripheral_types_model is
-  type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(PDATA_SIZE - 1 downto 0);
-  signal memory    : mem_t := (others => (others => '0'));
-  signal pready_q  : std_logic := '0';
-  signal prdata_q  : std_logic_vector(PDATA_SIZE - 1 downto 0) := (others => '0');
-  signal pslverr_q : std_logic := PSLVERR_OKAY;
-begin
-  pready  <= pready_q;
-  prdata  <= prdata_q;
-  pslverr <= pslverr_q;
-
-  process (pclk, presetn)
-    variable idx      : integer range 0 to MEM_DEPTH - 1;
-    variable addr_oob : boolean;
-    variable word_v   : std_logic_vector(PDATA_SIZE - 1 downto 0);
+  procedure check_noc_bit(
+    constant label_s : in string;
+    constant got_bit : in std_logic;
+    constant exp_bit : in std_logic
+  ) is
   begin
-    if presetn = '0' then
-      memory    <= (others => (others => '0'));
-      pready_q  <= '0';
-      prdata_q  <= (others => '0');
-      pslverr_q <= PSLVERR_OKAY;
-    elsif rising_edge(pclk) then
-      addr_oob := (paddr(PADDR_SIZE - 1 downto 8) /= x"000000");
-      idx      := to_integer(unsigned(paddr(7 downto 2)));
-      if psel = '1' and penable = '0' then
-        -- APB4 SETUP phase
-        pready_q <= '1';
-        if addr_oob then
-          pslverr_q <= PSLVERR_ERROR;
-          if pwrite = '0' then
-            prdata_q <= (others => '0');
-          end if;
-        else
-          pslverr_q <= PSLVERR_OKAY;
-          if pwrite = '0' then
-            prdata_q <= memory(idx);
-          end if;
-        end if;
-      elsif psel = '1' and penable = '1' and pready_q = '1' then
-        -- APB4 ACCESS phase
-        if pwrite = '1' and not addr_oob then
-          word_v := memory(idx);
-          for b in 0 to PSTRB_SIZE - 1 loop
-            if pstrb(b) = '1' then
-              word_v(8 * b + 7 downto 8 * b) := pwdata(8 * b + 7 downto 8 * b);
-            end if;
-          end loop;
-          memory(idx) <= word_v;
-        end if;
-        pready_q  <= '0';
-        pslverr_q <= PSLVERR_OKAY;
-      else
-        pready_q  <= '0';
-        pslverr_q <= PSLVERR_OKAY;
-      end if;
-    end if;
-  end process;
-end architecture behavioral;
+    assert got_bit = exp_bit
+      report "NoC APB4 bit mismatch in " & label_s &
+             " got=" & std_logic'image(got_bit) & " exp=" & std_logic'image(exp_bit)
+      severity failure;
+  end procedure;
+
+end package body peripheral_types_model_pkg;

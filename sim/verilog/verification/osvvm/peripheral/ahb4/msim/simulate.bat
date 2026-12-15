@@ -46,6 +46,10 @@
 call ../../../../../../../settings64_msim.bat
 
 vlib work
+if not exist modelsim.ini vmap -c
+vlib osvvm
+vmap osvvm osvvm
+vcom -2008 -work osvvm -f system.osvvm.f
 vcom -2008 -f system.f
 vsim -c -do run.do work.peripheral_osvvm_testbench
 pause

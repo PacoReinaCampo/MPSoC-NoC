@@ -14,7 +14,7 @@
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -49,18 +49,23 @@ module peripheral_testbench;
 
   peripheral_design_if vif (pclk);
 
-  peripheral_design dut (
+  peripheral_design #(
+    .DIMENSIONS(2),
+    .MESH_X    (2),
+    .MESH_Y    (2)
+  ) dut (
     .pclk   (vif.pclk),
     .presetn(vif.presetn),
-    .paddr  (vif.paddr),
-    .pprot  (vif.pprot),
+    .irq    (vif.irq),
     .psel   (vif.psel),
     .penable(vif.penable),
+    .paddr  (vif.paddr),
     .pwrite (vif.pwrite),
+    .pprot  (vif.pprot),
     .pwdata (vif.pwdata),
     .pstrb  (vif.pstrb),
-    .pready (vif.pready),
     .prdata (vif.prdata),
+    .pready (vif.pready),
     .pslverr(vif.pslverr)
   );
 
@@ -68,7 +73,7 @@ module peripheral_testbench;
     $dumpfile("dump.vcd");
     $dumpvars(0, peripheral_testbench);
     vif.run();
-    $display("Peripheral tasks APB4 template PASS");
+    $display("Peripheral tasks APB4 NoC PASS");
     $finish;
   end
 endmodule

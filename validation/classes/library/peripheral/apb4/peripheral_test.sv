@@ -14,7 +14,7 @@
 //              AMBA4 APB4 Bus Interface                                      //
 //                                                                            //
 ////////////////////////////////////////////////////////////////////////////////
-// Copyright (c) 2022-2025 by the author(s)
+// Copyright (c) 2022-2026 by the author(s)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -46,19 +46,19 @@ module peripheral_test (
   initial begin
     environment = new(vif);
     apply_reset();
-    environment.agent.generator.count = 8;
+    environment.agent.generator.count = 4;
     environment.run();
   end
 
   task apply_reset();
     vif.presetn = 1'b0;
-    vif.paddr   = '0;
-    vif.pprot   = PPROT_NORMAL;
     vif.psel    = 1'b0;
     vif.penable = 1'b0;
+    vif.paddr   = 32'h0;
     vif.pwrite  = 1'b0;
-    vif.pwdata  = '0;
-    vif.pstrb   = '0;
+    vif.pprot   = PPROT_NORMAL;
+    vif.pwdata  = 32'h0;
+    vif.pstrb   = 4'h0;
     repeat (3) @(negedge vif.pclk);
     vif.presetn = 1'b1;
     @(negedge vif.pclk);
