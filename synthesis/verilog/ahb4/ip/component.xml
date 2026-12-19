@@ -8,7 +8,7 @@
     <spirit:busInterface>
       <spirit:name>s_ahb4</spirit:name>
       <spirit:busType spirit:vendor="xilinx.com" spirit:library="interface" spirit:name="ahblite" spirit:version="2.0"/>
-      <spirit:abstractionType spirit:vendor="xilinx.com" spirit:library="interface" spirit:name="ahblite_rtl" spirit:version="2.0"/>
+      <spirit:abstractionType spirit:vendor="queenfield.tech" spirit:library="interface" spirit:name="ahb4_rtl" spirit:version="1.0"/>
       <spirit:slave>
         <spirit:memoryMapRef spirit:memoryMapRef="s_ahb4"/>
       </spirit:slave>
@@ -638,11 +638,11 @@
       <xilinx:displayName>MPSoC NoC AHB4 (Verilog)</xilinx:displayName>
       <xilinx:definitionSource>package_project</xilinx:definitionSource>
       <xilinx:coreRevision>1</xilinx:coreRevision>
-      <xilinx:coreCreationDateTime>2026-12-18T23:35:24Z</xilinx:coreCreationDateTime>
+      <xilinx:coreCreationDateTime>2026-12-19T11:26:29Z</xilinx:coreCreationDateTime>
     </xilinx:coreExtensions>
     <xilinx:packagingInfo>
       <xilinx:xilinxVersion>2022.2</xilinx:xilinxVersion>
-      <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="deb62a21"/>
+      <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="3163c669"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="4ee5bc7d"/>
       <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="4de0f713"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="9e399e09"/>

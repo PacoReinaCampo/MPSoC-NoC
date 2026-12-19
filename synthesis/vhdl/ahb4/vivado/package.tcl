@@ -49,6 +49,8 @@ set top peripheral_noc_ahb4_vhdl
 
 create_project -in_memory -part xc7z020clg484-1
 set_property target_language VHDL [current_project]
+set_property ip_repo_paths [list $ip_dir/interfaces] [current_project]
+update_ip_catalog
 
 foreach source_file $sources {
   file copy -force $source_file $ip_dir/src
@@ -80,7 +82,7 @@ foreach item [ipx::get_address_spaces -of_objects $core] {
 foreach name {s_ahb4} {
   set bus [ipx::add_bus_interface $name $core]
   set_property bus_type_vlnv xilinx.com:interface:ahblite:2.0 $bus
-  set_property abstraction_type_vlnv xilinx.com:interface:ahblite_rtl:2.0 $bus
+  set_property abstraction_type_vlnv queenfield.tech:interface:ahb4_rtl:1.0 $bus
   set_property interface_mode slave $bus
   foreach {logical physical} {
     SEL             hsel
