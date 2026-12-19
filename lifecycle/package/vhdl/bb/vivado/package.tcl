@@ -42,10 +42,30 @@
 ##                                                                               ##
 ###################################################################################
 
-# Package the AHB4 peripheral and its RTL sources.
-set ip_dir [file normalize ../ip]
+# Package the BB peripheral and its RTL sources.
+set script_dir [file dirname [file normalize [info script]]]
+set ip_dir [file normalize $script_dir/../ip]
+set rtl_dir [file normalize $script_dir/../../../../../rtl]
+
+set sources [list \
+  $rtl_dir/vhdl/code/pkg/core/vhdl_pkg.vhd \
+  $rtl_dir/vhdl/code/pkg/peripheral/bb/peripheral_bb_pkg.vhd \
+  $rtl_dir/vhdl/code/core/main/peripheral_arbiter_rr.vhd \
+  $rtl_dir/vhdl/code/core/main/peripheral_noc_buffer.vhd \
+  $rtl_dir/vhdl/code/core/main/peripheral_noc_mux.vhd \
+  $rtl_dir/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd \
+  $rtl_dir/vhdl/code/core/router/peripheral_noc_router_lookup_slice.vhd \
+  $rtl_dir/vhdl/code/core/router/peripheral_noc_router_lookup.vhd \
+  $rtl_dir/vhdl/code/core/router/peripheral_noc_router_input.vhd \
+  $rtl_dir/vhdl/code/core/router/peripheral_noc_router_output.vhd \
+  $rtl_dir/vhdl/code/core/router/peripheral_noc_router.vhd \
+  $rtl_dir/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd \
+  $rtl_dir/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd \
+  $rtl_dir/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd \
+  $rtl_dir/vhdl/code/peripheral/bb/peripheral_noc_bb.vhd]
+
 file mkdir $ip_dir/src
-set top peripheral_noc_ahb4_vhdl
+set top peripheral_noc_bb_vhdl
 
 create_project -in_memory -part xc7z020clg484-1
 set_property target_language VHDL [current_project]
@@ -65,8 +85,8 @@ update_compile_order -fileset sources_1
 ipx::package_project -root_dir $ip_dir -vendor queenfield.tech -library peripheral -taxonomy /UserIP -force_update_compile_order -force
 set core [ipx::current_core]
 set_property name $top $core
-set_property display_name {MPSoC NoC AHB4 (VHDL)} $core
-set_property description {NoC with AHB4 interfaces} $core
+set_property display_name {MPSoC NoC BB (VHDL)} $core
+set_property description {NoC with BB interfaces} $core
 
 # Replace inferred interfaces with the exact port maps of this configuration.
 foreach item [ipx::get_bus_interfaces -of_objects $core] {
@@ -79,50 +99,36 @@ foreach item [ipx::get_address_spaces -of_objects $core] {
   ipx::remove_address_space [get_property name $item] $core
 }
 
-foreach name {s_ahb4} {
+foreach name {s_bb} {
   set bus [ipx::add_bus_interface $name $core]
-  set_property bus_type_vlnv xilinx.com:interface:ahblite:2.0 $bus
-  set_property abstraction_type_vlnv queenfield.tech:interface:ahb4_rtl:1.0 $bus
+  set_property bus_type_vlnv queenfield.tech:interface:bb:1.0 $bus
+  set_property abstraction_type_vlnv queenfield.tech:interface:bb_rtl:1.0 $bus
   set_property interface_mode slave $bus
   foreach {logical physical} {
-    SEL             hsel
-    HADDR           haddr
-    HTRANS          htrans
-    HWRITE          hwrite
-    HSIZE           hsize
-    HBURST          hburst
-    HPROT           hprot
-    HMASTLOCK       hmastlock
-    HWDATA          hwdata
-    HREADY_IN       hready
-    HRDATA          hrdata
-    HREADY_OUT      hreadyout
-    HRESP           hresp
+    ADDR            addr
+    EN              en
+    WE              we
+    DIN             din
+    DOUT            dout
   } {
     set_property physical_name ${name}_$physical [ipx::add_port_map $logical $bus]
   }
-  set map [ipx::add_memory_map $name $core]
-  set_property slave_memory_map_ref $name $bus
-  set block [ipx::add_address_block reg0 $map]
-  set_property base_address 0 $block
-  set_property width 32 $block
-  set_property range 4096 $block
 }
 
-set reset [ipx::add_bus_interface hresetn $core]
+set reset [ipx::add_bus_interface puc_rst $core]
 set_property bus_type_vlnv xilinx.com:signal:reset:1.0 $reset
 set_property abstraction_type_vlnv xilinx.com:signal:reset_rtl:1.0 $reset
 set_property interface_mode slave $reset
-set_property physical_name hresetn [ipx::add_port_map RST $reset]
-set_property value ACTIVE_LOW [ipx::add_bus_parameter POLARITY $reset]
+set_property physical_name puc_rst [ipx::add_port_map RST $reset]
+set_property value ACTIVE_HIGH [ipx::add_bus_parameter POLARITY $reset]
 
-set clock [ipx::add_bus_interface hclk $core]
+set clock [ipx::add_bus_interface mclk $core]
 set_property bus_type_vlnv xilinx.com:signal:clock:1.0 $clock
 set_property abstraction_type_vlnv xilinx.com:signal:clock_rtl:1.0 $clock
 set_property interface_mode slave $clock
-set_property physical_name hclk [ipx::add_port_map CLK $clock]
-set_property value s_ahb4 [ipx::add_bus_parameter ASSOCIATED_BUSIF $clock]
-set_property value hresetn [ipx::add_bus_parameter ASSOCIATED_RESET $clock]
+set_property physical_name mclk [ipx::add_port_map CLK $clock]
+set_property value s_bb [ipx::add_bus_parameter ASSOCIATED_BUSIF $clock]
+set_property value puc_rst [ipx::add_bus_parameter ASSOCIATED_RESET $clock]
 
 # The wrapper and its dependencies use VHDL-2008.
 foreach group [ipx::get_file_groups -of_objects $core] {

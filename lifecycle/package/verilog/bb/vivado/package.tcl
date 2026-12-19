@@ -42,34 +42,90 @@
 ##                                                                               ##
 ###################################################################################
 
-# Package the AXI4 slave and its RTL sources.
-set ip_dir [file normalize ../ip]
+# Package the BB peripheral and its RTL sources.
+set script_dir [file dirname [file normalize [info script]]]
+set ip_dir [file normalize $script_dir/../ip]
+set rtl_dir [file normalize $script_dir/../../../../../rtl]
+
+set sources [list \
+  $rtl_dir/verilog/code/pkg/peripheral/bb/peripheral_bb_pkg.sv \
+  $rtl_dir/verilog/code/core/main/peripheral_arbiter_rr.sv \
+  $rtl_dir/verilog/code/core/main/peripheral_noc_buffer.sv \
+  $rtl_dir/verilog/code/core/main/peripheral_noc_mux.sv \
+  $rtl_dir/verilog/code/core/main/peripheral_noc_vchannel_mux.sv \
+  $rtl_dir/verilog/code/core/router/peripheral_noc_router_lookup_slice.sv \
+  $rtl_dir/verilog/code/core/router/peripheral_noc_router_lookup.sv \
+  $rtl_dir/verilog/code/core/router/peripheral_noc_router_input.sv \
+  $rtl_dir/verilog/code/core/router/peripheral_noc_router_output.sv \
+  $rtl_dir/verilog/code/core/router/peripheral_noc_router.sv \
+  $rtl_dir/verilog/code/core/topology/peripheral_noc_mesh2d.sv \
+  $rtl_dir/verilog/code/core/topology/peripheral_noc_mesh3d.sv \
+  $rtl_dir/verilog/code/core/topology/peripheral_noc_mesh4d.sv \
+  $rtl_dir/verilog/code/peripheral/bb/peripheral_noc_bb.sv]
+
 file mkdir $ip_dir/src
-set top peripheral_noc_axi4_vhdl
+set top peripheral_noc_bb_verilog
 
 create_project -in_memory -part xc7z020clg484-1
-set_property target_language VHDL [current_project]
+set_property target_language Verilog [current_project]
+set_property ip_repo_paths [list $ip_dir/interfaces] [current_project]
+update_ip_catalog
 
 foreach source_file $sources {
   file copy -force $source_file $ip_dir/src
   add_files -norecurse $ip_dir/src/[file tail $source_file]
 }
-add_files -norecurse $ip_dir/src/peripheral_noc_axi4_vhdl.vhd
-set_property file_type {VHDL 2008} [get_files *.vhd]
-set_property file_type VHDL [get_files peripheral_noc_axi4_vhdl.vhd]
+add_files -norecurse $ip_dir/src/$top.v
 set_property top $top [current_fileset]
 update_compile_order -fileset sources_1
 
 ipx::package_project -root_dir $ip_dir -vendor queenfield.tech -library peripheral -taxonomy /UserIP -force_update_compile_order -force
 set core [ipx::current_core]
 set_property name $top $core
-set_property display_name {MPSoC NoC AXI4 (VHDL)} $core
-set_property description {2 x 2 NoC with AXI4 slave interface and receive mailbox interrupt} $core
+set_property display_name {MPSoC NoC BB (Verilog)} $core
+set_property description {NoC with BB interfaces} $core
 
-# The NoC accepts byte, half-word and word transfers.
-set bus [ipx::get_bus_interfaces s_axi -of_objects $core]
-set_property value AXI4 [ipx::add_bus_parameter PROTOCOL $bus]
-set_property value 1 [ipx::add_bus_parameter SUPPORTS_NARROW_BURST $bus]
+# Replace inferred interfaces with the exact port maps of this configuration.
+foreach item [ipx::get_bus_interfaces -of_objects $core] {
+  ipx::remove_bus_interface [get_property name $item] $core
+}
+foreach item [ipx::get_memory_maps -of_objects $core] {
+  ipx::remove_memory_map [get_property name $item] $core
+}
+foreach item [ipx::get_address_spaces -of_objects $core] {
+  ipx::remove_address_space [get_property name $item] $core
+}
+
+foreach name {s_bb} {
+  set bus [ipx::add_bus_interface $name $core]
+  set_property bus_type_vlnv queenfield.tech:interface:bb:1.0 $bus
+  set_property abstraction_type_vlnv queenfield.tech:interface:bb_rtl:1.0 $bus
+  set_property interface_mode slave $bus
+  foreach {logical physical} {
+    ADDR            addr
+    EN              en
+    WE              we
+    DIN             din
+    DOUT            dout
+  } {
+    set_property physical_name ${name}_$physical [ipx::add_port_map $logical $bus]
+  }
+}
+
+set reset [ipx::add_bus_interface puc_rst $core]
+set_property bus_type_vlnv xilinx.com:signal:reset:1.0 $reset
+set_property abstraction_type_vlnv xilinx.com:signal:reset_rtl:1.0 $reset
+set_property interface_mode slave $reset
+set_property physical_name puc_rst [ipx::add_port_map RST $reset]
+set_property value ACTIVE_HIGH [ipx::add_bus_parameter POLARITY $reset]
+
+set clock [ipx::add_bus_interface mclk $core]
+set_property bus_type_vlnv xilinx.com:signal:clock:1.0 $clock
+set_property abstraction_type_vlnv xilinx.com:signal:clock_rtl:1.0 $clock
+set_property interface_mode slave $clock
+set_property physical_name mclk [ipx::add_port_map CLK $clock]
+set_property value s_bb [ipx::add_bus_parameter ASSOCIATED_BUSIF $clock]
+set_property value puc_rst [ipx::add_bus_parameter ASSOCIATED_RESET $clock]
 
 ipx::create_xgui_files $core
 ipx::update_checksums $core

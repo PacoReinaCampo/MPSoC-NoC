@@ -75,4 +75,3 @@ write_edif -force system.edif
 write_checkpoint -force system.dcp
 
 close_project
-source package.tcl

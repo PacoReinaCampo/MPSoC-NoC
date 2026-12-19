@@ -59,10 +59,9 @@ set sources [list \
   ../../../../rtl/verilog/code/peripheral/axi4/peripheral_noc_axi4.sv]
 
 read_verilog -sv $sources
-read_verilog ../ip/src/peripheral_noc_axi4_verilog.v
 read_xdc system.xdc
 
-synth_design -part xc7z020clg484-1 -mode out_of_context -top peripheral_noc_axi4_verilog
+synth_design -part xc7z020clg484-1 -mode out_of_context -top peripheral_noc_axi4
 
 opt_design
 place_design
@@ -75,4 +74,3 @@ write_edif -force system.edif
 write_checkpoint -force system.dcp
 
 close_project
-source package.tcl
