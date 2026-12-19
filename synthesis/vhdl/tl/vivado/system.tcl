@@ -9,7 +9,7 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              MPSoC-UART CPU                                                   ##
+##              MPSoC-NoC CPU                                                    ##
 ##              Synthesis Test Makefile                                          ##
 ##                                                                               ##
 ###################################################################################
@@ -42,27 +42,37 @@
 ##                                                                               ##
 ###################################################################################
 
-read_vhdl -vhdl2008 ../../../../rtl/vhdl/tl/pkg/mpsoc_uart_tl_pkg.vhd
+set sources [list \
+  ../../../../rtl/vhdl/code/pkg/core/vhdl_pkg.vhd \
+  ../../../../rtl/vhdl/code/pkg/peripheral/tl/peripheral_tl_pkg.vhd \
+  ../../../../rtl/vhdl/code/core/main/peripheral_arbiter_rr.vhd \
+  ../../../../rtl/vhdl/code/core/main/peripheral_noc_buffer.vhd \
+  ../../../../rtl/vhdl/code/core/main/peripheral_noc_mux.vhd \
+  ../../../../rtl/vhdl/code/core/main/peripheral_noc_vchannel_mux.vhd \
+  ../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup_slice.vhd \
+  ../../../../rtl/vhdl/code/core/router/peripheral_noc_router_lookup.vhd \
+  ../../../../rtl/vhdl/code/core/router/peripheral_noc_router_input.vhd \
+  ../../../../rtl/vhdl/code/core/router/peripheral_noc_router_output.vhd \
+  ../../../../rtl/vhdl/code/core/router/peripheral_noc_router.vhd \
+  ../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh2d.vhd \
+  ../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh3d.vhd \
+  ../../../../rtl/vhdl/code/core/topology/peripheral_noc_mesh4d.vhd \
+  ../../../../rtl/vhdl/code/peripheral/tl/peripheral_noc_tl.vhd]
 
-read_vhdl -vhdl2008 ../../../../rtl/vhdl/tl/core/mpsoc_bridge_apb2ahb.vhd
-read_vhdl -vhdl2008 ../../../../rtl/vhdl/tl/core/mpsoc_tl_uart.vhd
-read_vhdl -vhdl2008 ../../../../rtl/vhdl/tl/core/mpsoc_uart_fifo.vhd
-read_vhdl -vhdl2008 ../../../../rtl/vhdl/tl/core/mpsoc_uart_interrupt.vhd
-read_vhdl -vhdl2008 ../../../../rtl/vhdl/tl/core/mpsoc_uart_rx.vhd
-read_vhdl -vhdl2008 ../../../../rtl/vhdl/tl/core/mpsoc_uart_tx.vhd
-
-read_vhdl -vhdl2008 mpsoc_uart_synthesis.vhd
-
+read_vhdl -vhdl2008 $sources
 read_xdc system.xdc
 
-synth_design -part xc7z020-clg484-1 -top mpsoc_uart_synthesis
+synth_design -part xc7z020clg484-1 -mode out_of_context -top peripheral_noc_tl
 
 opt_design
 place_design
 route_design
 
-report_utilization
-report_timing
+report_utilization -file utilization.rpt
+report_timing_summary -file timing.rpt
 
 write_edif -force system.edif
-write_bitstream -force system.bit
+write_checkpoint -force system.dcp
+
+close_project
+source package.tcl

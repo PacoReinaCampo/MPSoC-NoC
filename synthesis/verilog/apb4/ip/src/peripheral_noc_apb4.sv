@@ -1,0 +1,463 @@
+////////////////////////////////////////////////////////////////////////////////
+//                                            __ _      _     _               //
+//                                           / _(_)    | |   | |              //
+//                __ _ _   _  ___  ___ _ __ | |_ _  ___| | __| |              //
+//               / _` | | | |/ _ \/ _ \ '_ \|  _| |/ _ \ |/ _` |              //
+//              | (_| | |_| |  __/  __/ | | | | | |  __/ | (_| |              //
+//               \__, |\__,_|\___|\___|_| |_|_| |_|\___|_|\__,_|              //
+//                  | |                                                       //
+//                  |_|                                                       //
+//                                                                            //
+//                                                                            //
+//              Peripheral-NoC for MPSoC                                      //
+//              Network on Chip for MPSoC                                     //
+//              AMBA4 APB4 Bus Interface                                      //
+//                                                                            //
+////////////////////////////////////////////////////////////////////////////////
+// Copyright (c) 2018-2026 by the author(s)
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
+//
+////////////////////////////////////////////////////////////////////////////////
+// Author(s):
+//   Paco Reina Campo <pacoreinacampo@queenfield.tech>
+
+import peripheral_apb4_pkg::*;
+
+module peripheral_noc_apb4 #(
+  parameter int          DIMENSIONS      = 2,
+  parameter int          MESH_X          = 2,
+  parameter int          MESH_Y          = 2,
+  parameter int          MESH_Z          = 1,
+  parameter int          MESH_T          = 1,
+  parameter int          CHANNELS        = 1,
+  parameter int          BUFFER_SIZE_IN  = 4,
+  parameter int          BUFFER_SIZE_OUT = 4,
+  parameter logic [31:0] BASE_ADDR       = 32'h0000_0000
+) (
+  input  logic        pclk,
+  input  logic        presetn,
+
+  // Active-high level interrupt from any enabled receive mailbox
+  output logic        irq,
+
+  // AMBA 4 APB4 bus interface
+  input  logic        psel,
+  input  logic        penable,
+  input  logic [31:0] paddr,
+  input  logic        pwrite,
+  input  logic [ 2:0] pprot,
+  input  logic [31:0] pwdata,
+  input  logic [ 3:0] pstrb,
+  output logic [31:0] prdata,
+  output logic        pready,
+  output logic        pslverr
+);
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Constants
+  //////////////////////////////////////////////////////////////////////////////
+
+  localparam int FLIT_WIDTH  = 32;
+  localparam int EFF_Z       = (DIMENSIONS >= 3) ? MESH_Z : 1;
+  localparam int EFF_T       = (DIMENSIONS == 4) ? MESH_T : 1;
+  localparam int NODES       = MESH_X * MESH_Y * EFF_Z * EFF_T;
+  localparam int TILE_STRIDE = 32;
+  localparam int WINDOW_SIZE = NODES * TILE_STRIDE;
+
+  // Per-tile 32-byte register map (word offsets 0..7)
+  localparam logic [2:0] REG_TX_DATA    = 3'd0;  // 0x00 R/W: staged 32-bit payload
+  localparam logic [2:0] REG_TX_DEST    = 3'd1;  // 0x04 R/W: destination tile ID
+  localparam logic [2:0] REG_COMMAND    = 3'd2;  // 0x08 W  : bit 0 injects packet
+  localparam logic [2:0] REG_RX_DATA    = 3'd3;  // 0x0C R  : consumes receive mailbox
+  localparam logic [2:0] REG_RX_SOURCE  = 3'd4;  // 0x10 R  : source tile of arrival
+  localparam logic [2:0] REG_STATUS     = 3'd5;  // 0x14 R  : bit 0 TX ready, bit 1 RX valid
+  localparam logic [2:0] REG_IRQ_ENABLE = 3'd6;  // 0x18 R/W: bit 0 enables RX interrupt
+  localparam logic [2:0] REG_NODE_INFO  = 3'd7;  // 0x1C R  : tile, X, Y, Z, T geometry
+
+  // Endpoint TX FSM states (2-flit wormhole packet: header + payload)
+  localparam logic [1:0] TX_IDLE    = 2'd0;
+  localparam logic [1:0] TX_HEADER  = 2'd1;
+  localparam logic [1:0] TX_PAYLOAD = 2'd2;
+
+  // Endpoint RX FSM states
+  localparam logic RX_WAIT_HDR  = 1'b0;
+  localparam logic RX_WAIT_DATA = 1'b1;
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Variables
+  //////////////////////////////////////////////////////////////////////////////
+
+  genvar g, c;
+
+  logic                                           noc_rst;
+
+  // Core NoC mesh local port interfaces
+  logic [NODES-1:0][CHANNELS-1:0][FLIT_WIDTH-1:0] mesh_in_flit;
+  logic [NODES-1:0][CHANNELS-1:0]                 mesh_in_last;
+  logic [NODES-1:0][CHANNELS-1:0]                 mesh_in_valid;
+  logic [NODES-1:0][CHANNELS-1:0]                 mesh_in_ready;
+
+  logic [NODES-1:0][CHANNELS-1:0][FLIT_WIDTH-1:0] mesh_out_flit;
+  logic [NODES-1:0][CHANNELS-1:0]                 mesh_out_last;
+  logic [NODES-1:0][CHANNELS-1:0]                 mesh_out_valid;
+  logic [NODES-1:0][CHANNELS-1:0]                 mesh_out_ready;
+
+  // Per-tile endpoint registers
+  logic [NODES-1:0][31:0]                         tx_data_q;
+  logic [NODES-1:0][ 7:0]                         tx_dest_q;
+  logic [NODES-1:0][31:0]                         tx_pkt_data_q;
+  logic [NODES-1:0][ 7:0]                         tx_pkt_dest_q;
+  logic [NODES-1:0][ 1:0]                         tx_state_q;
+
+  logic [NODES-1:0]                               rx_state_q;
+  logic [NODES-1:0][ 7:0]                         rx_hdr_src_q;
+  logic [NODES-1:0]                               rx_valid_q;
+  logic [NODES-1:0][ 7:0]                         rx_source_q;
+  logic [NODES-1:0][31:0]                         rx_data_q;
+
+  logic [NODES-1:0]                               irq_enable_q;
+  logic [NODES-1:0]                               tile_irq;
+
+  // Saved APB4 SETUP phase state
+  logic                                           apb_setup_q;
+  logic [31:0]                                    apb_addr_q;
+  logic                                           apb_write_q;
+  logic [31:0]                                    apb_wdata_q;
+  logic [ 3:0]                                    apb_strb_q;
+
+  // Combinational ACCESS phase decode
+  logic                                           apb_access;
+  logic [31:0]                                    acc_delta;
+  logic                                           acc_in_window;
+  logic [ 4:0]                                    acc_tile;
+  logic [ 2:0]                                    acc_reg;
+  logic [ 3:0]                                    acc_mask;
+  logic [31:0]                                    acc_bmask;
+  logic [31:0]                                    acc_cur_val;
+  logic [31:0]                                    acc_new_val;
+  logic [31:0]                                    acc_rdata;
+  logic                                           acc_err;
+  logic                                           acc_commit;
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Functions
+  //////////////////////////////////////////////////////////////////////////////
+
+  function automatic logic [31:0] expand_mask(input logic [3:0] m);
+    expand_mask = {{8{m[3]}}, {8{m[2]}}, {8{m[1]}}, {8{m[0]}}};
+  endfunction
+
+  function automatic logic [31:0] read_tile_reg(
+    input logic [4:0] tile_id,
+    input logic [2:0] reg_id
+  );
+    logic [3:0] z_info;
+    logic [3:0] t_info;
+    logic [7:0] x_info;
+    logic [7:0] y_info;
+
+    z_info = (DIMENSIONS >= 3) ? EFF_Z[3:0] : 4'd0;
+    t_info = (DIMENSIONS == 4) ? EFF_T[3:0] : 4'd0;
+    x_info = MESH_X[7:0];
+    y_info = MESH_Y[7:0];
+
+    if (int'(tile_id) < NODES) begin
+      case (reg_id)
+        REG_TX_DATA:    read_tile_reg = tx_data_q[tile_id];
+        REG_TX_DEST:    read_tile_reg = {24'd0, tx_dest_q[tile_id]};
+        REG_RX_DATA:    read_tile_reg = rx_valid_q[tile_id] ? rx_data_q[tile_id] : 32'd0;
+        REG_RX_SOURCE:  read_tile_reg = {24'd0, rx_source_q[tile_id]};
+        REG_STATUS:     read_tile_reg = {30'd0, rx_valid_q[tile_id], (tx_state_q[tile_id] == TX_IDLE)};
+        REG_IRQ_ENABLE: read_tile_reg = {31'd0, irq_enable_q[tile_id]};
+        REG_NODE_INFO:  read_tile_reg = {t_info, z_info, y_info, x_info, 3'd0, tile_id};
+        default:        read_tile_reg = 32'd0;
+      endcase
+    end else begin
+      read_tile_reg = 32'd0;
+    end
+  endfunction
+
+  //////////////////////////////////////////////////////////////////////////////
+  // Body
+  //////////////////////////////////////////////////////////////////////////////
+
+  // Parameter sanity checks
+  initial begin
+    if (DIMENSIONS < 2 || DIMENSIONS > 4) begin
+      $fatal(1, "peripheral_noc_apb4: DIMENSIONS must be 2, 3, or 4");
+    end
+    if (MESH_X < 1 || MESH_Y < 1 || EFF_Z < 1 || EFF_T < 1 || NODES > 32) begin
+      $fatal(1, "peripheral_noc_apb4: total NODES must be between 1 and 32");
+    end
+    if (BASE_ADDR[1:0] != 2'b00) begin
+      $fatal(1, "peripheral_noc_apb4: BASE_ADDR must be word aligned");
+    end
+  end
+
+  // Core NoC uses active-high synchronous reset
+  assign noc_rst = ~presetn;
+
+  // Generalized 2D / 3D / 4D NoC topology instantiation
+  generate
+    if (DIMENSIONS == 2) begin : gen_mesh2d
+      peripheral_noc_mesh2d #(
+        .FLIT_WIDTH      (FLIT_WIDTH),
+        .CHANNELS        (CHANNELS),
+        .ENABLE_VCHANNELS(1'b1),
+        .X               (MESH_X),
+        .Y               (MESH_Y),
+        .BUFFER_SIZE_IN  (BUFFER_SIZE_IN),
+        .BUFFER_SIZE_OUT (BUFFER_SIZE_OUT),
+        .NODES           (NODES)
+      ) noc_mesh2d (
+        .clk      (pclk),
+        .rst      (noc_rst),
+        .in_flit  (mesh_in_flit),
+        .in_last  (mesh_in_last),
+        .in_valid (mesh_in_valid),
+        .in_ready (mesh_in_ready),
+        .out_flit (mesh_out_flit),
+        .out_last (mesh_out_last),
+        .out_valid(mesh_out_valid),
+        .out_ready(mesh_out_ready)
+      );
+    end else if (DIMENSIONS == 3) begin : gen_mesh3d
+      peripheral_noc_mesh3d #(
+        .FLIT_WIDTH      (FLIT_WIDTH),
+        .CHANNELS        (CHANNELS),
+        .ENABLE_VCHANNELS(1'b1),
+        .X               (MESH_X),
+        .Y               (MESH_Y),
+        .Z               (EFF_Z),
+        .BUFFER_SIZE_IN  (BUFFER_SIZE_IN),
+        .BUFFER_SIZE_OUT (BUFFER_SIZE_OUT),
+        .NODES           (NODES)
+      ) noc_mesh3d (
+        .clk      (pclk),
+        .rst      (noc_rst),
+        .in_flit  (mesh_in_flit),
+        .in_last  (mesh_in_last),
+        .in_valid (mesh_in_valid),
+        .in_ready (mesh_in_ready),
+        .out_flit (mesh_out_flit),
+        .out_last (mesh_out_last),
+        .out_valid(mesh_out_valid),
+        .out_ready(mesh_out_ready)
+      );
+    end else begin : gen_mesh4d
+      peripheral_noc_mesh4d #(
+        .FLIT_WIDTH      (FLIT_WIDTH),
+        .CHANNELS        (CHANNELS),
+        .ENABLE_VCHANNELS(1'b1),
+        .T               (EFF_T),
+        .X               (MESH_X),
+        .Y               (MESH_Y),
+        .Z               (EFF_Z),
+        .BUFFER_SIZE_IN  (BUFFER_SIZE_IN),
+        .BUFFER_SIZE_OUT (BUFFER_SIZE_OUT),
+        .NODES           (NODES)
+      ) noc_mesh4d (
+        .clk      (pclk),
+        .rst      (noc_rst),
+        .in_flit  (mesh_in_flit),
+        .in_last  (mesh_in_last),
+        .in_valid (mesh_in_valid),
+        .in_ready (mesh_in_ready),
+        .out_flit (mesh_out_flit),
+        .out_last (mesh_out_last),
+        .out_valid(mesh_out_valid),
+        .out_ready(mesh_out_ready)
+      );
+    end
+
+    // Per-tile NoC local port wiring and interrupt aggregation
+    for (g = 0; g < NODES; g = g + 1) begin : gen_tile_io
+      localparam logic [7:0] TILE_ID_U8 = g[7:0];
+
+      assign mesh_in_valid[g][0]  = (tx_state_q[g] == TX_HEADER) || (tx_state_q[g] == TX_PAYLOAD);
+      assign mesh_in_last[g][0]   = (tx_state_q[g] == TX_PAYLOAD);
+      assign mesh_in_flit[g][0]   = (tx_state_q[g] == TX_HEADER) ?
+                                    {tx_pkt_dest_q[g][4:0], 11'd0, tx_pkt_dest_q[g], TILE_ID_U8} :
+                                    tx_pkt_data_q[g];
+      assign mesh_out_ready[g][0] = ~rx_valid_q[g];
+
+      for (c = 1; c < CHANNELS; c = c + 1) begin : gen_unused_vc
+        assign mesh_in_valid[g][c]  = 1'b0;
+        assign mesh_in_last[g][c]   = 1'b0;
+        assign mesh_in_flit[g][c]   = {FLIT_WIDTH{1'b0}};
+        assign mesh_out_ready[g][c] = 1'b0;
+      end
+
+      assign tile_irq[g] = irq_enable_q[g] & rx_valid_q[g];
+    end
+  endgenerate
+
+  assign irq = |tile_irq;
+
+  // Combinational APB4 ACCESS phase decode and response
+  always_comb begin
+    apb_access    = psel && penable;
+    acc_delta     = apb_addr_q - BASE_ADDR;
+    acc_in_window = (acc_delta < WINDOW_SIZE[31:0]);
+    acc_tile      = acc_delta[9:5];
+    acc_reg       = acc_delta[4:2];
+    // Per AMBA APB4 spec, PSTRB is ignored for reads (full 32-bit read)
+    acc_mask      = apb_write_q ? apb_strb_q : 4'b1111;
+    acc_bmask     = expand_mask(acc_mask);
+    acc_cur_val   = acc_in_window ? read_tile_reg(acc_tile, acc_reg) : 32'd0;
+    acc_new_val   = (acc_cur_val & ~acc_bmask) | (apb_wdata_q & acc_bmask);
+    acc_rdata     = 32'd0;
+    acc_err       = 1'b0;
+
+    if (!apb_setup_q || (apb_addr_q[1:0] != 2'b00) || !acc_in_window) begin
+      acc_err = 1'b1;
+    end else if (!apb_write_q) begin
+      acc_rdata = acc_cur_val;
+    end else if (acc_mask != 4'b0000) begin
+      case (acc_reg)
+        REG_TX_DATA: begin
+          acc_err = 1'b0;
+        end
+        REG_TX_DEST: begin
+          if (acc_new_val >= NODES[31:0]) begin
+            acc_err = 1'b1;
+          end
+        end
+        REG_COMMAND: begin
+          if (acc_new_val[0] && (tx_state_q[acc_tile] != TX_IDLE)) begin
+            acc_err = 1'b1;
+          end
+        end
+        REG_IRQ_ENABLE: begin
+          acc_err = 1'b0;
+        end
+        default: begin
+          acc_err = 1'b1;
+        end
+      endcase
+    end
+
+    // APB4 outputs: PREADY/PSLVERR only asserted during ACCESS phase
+    pready     = apb_access;
+    pslverr    = (apb_access && acc_err) ? PSLVERR_ERROR : PSLVERR_OKAY;
+    prdata     = (apb_access && !acc_err) ? acc_rdata : 32'd0;
+    acc_commit = apb_access && !acc_err;
+  end
+
+  // Sequential state update (APB4 SETUP/ACCESS + per-tile TX/RX endpoints)
+  always_ff @(posedge pclk or negedge presetn) begin
+    if (!presetn) begin
+      apb_setup_q <= 1'b0;
+      apb_addr_q  <= 32'd0;
+      apb_write_q <= 1'b0;
+      apb_wdata_q <= 32'd0;
+      apb_strb_q  <= 4'd0;
+
+      for (int i = 0; i < NODES; i = i + 1) begin
+        tx_data_q[i]     <= 32'd0;
+        tx_dest_q[i]     <= 8'd0;
+        tx_pkt_data_q[i] <= 32'd0;
+        tx_pkt_dest_q[i] <= 8'd0;
+        tx_state_q[i]    <= TX_IDLE;
+
+        rx_state_q[i]    <= RX_WAIT_HDR;
+        rx_hdr_src_q[i]  <= 8'd0;
+        rx_valid_q[i]    <= 1'b0;
+        rx_source_q[i]   <= 8'd0;
+        rx_data_q[i]     <= 32'd0;
+
+        irq_enable_q[i]  <= 1'b0;
+      end
+    end else begin
+      // 1. Advance per-tile TX and RX endpoint FSMs on NoC handshakes
+      for (int i = 0; i < NODES; i = i + 1) begin
+        if (mesh_in_valid[i][0] && mesh_in_ready[i][0]) begin
+          if (tx_state_q[i] == TX_HEADER) begin
+            tx_state_q[i] <= TX_PAYLOAD;
+          end else if (tx_state_q[i] == TX_PAYLOAD) begin
+            tx_state_q[i] <= TX_IDLE;
+          end
+        end
+
+        if (mesh_out_valid[i][0] && mesh_out_ready[i][0]) begin
+          if (rx_state_q[i] == RX_WAIT_HDR) begin
+            rx_hdr_src_q[i] <= mesh_out_flit[i][0][7:0];
+            if (mesh_out_last[i][0]) begin
+              rx_source_q[i] <= mesh_out_flit[i][0][7:0];
+              rx_data_q[i]   <= mesh_out_flit[i][0];
+              rx_valid_q[i]  <= 1'b1;
+            end else begin
+              rx_state_q[i] <= RX_WAIT_DATA;
+            end
+          end else begin
+            rx_source_q[i] <= rx_hdr_src_q[i];
+            rx_data_q[i]   <= mesh_out_flit[i][0];
+            rx_valid_q[i]  <= 1'b1;
+            rx_state_q[i]  <= RX_WAIT_HDR;
+          end
+        end
+      end
+
+      // 2. Capture SETUP or complete ACCESS phase
+      if (!psel) begin
+        apb_setup_q <= 1'b0;
+      end else if (!penable) begin
+        apb_setup_q <= 1'b1;
+        apb_addr_q  <= paddr;
+        apb_write_q <= pwrite;
+        apb_wdata_q <= pwdata;
+        apb_strb_q  <= pstrb;
+      end else begin
+        apb_setup_q <= 1'b0;
+      end
+
+      // 3. Commit register side effects in ACCESS phase
+      if (acc_commit) begin
+        if (!apb_write_q) begin
+          if (acc_reg == REG_RX_DATA) begin
+            rx_valid_q[acc_tile] <= 1'b0;
+          end
+        end else if (acc_mask != 4'b0000) begin
+          case (acc_reg)
+            REG_TX_DATA: begin
+              tx_data_q[acc_tile] <= acc_new_val;
+            end
+            REG_TX_DEST: begin
+              tx_dest_q[acc_tile] <= acc_new_val[7:0];
+            end
+            REG_COMMAND: begin
+              if (acc_new_val[0]) begin
+                tx_pkt_dest_q[acc_tile] <= tx_dest_q[acc_tile];
+                tx_pkt_data_q[acc_tile] <= tx_data_q[acc_tile];
+                tx_state_q[acc_tile]    <= TX_HEADER;
+              end
+            end
+            REG_IRQ_ENABLE: begin
+              irq_enable_q[acc_tile] <= acc_new_val[0];
+            end
+            default: begin
+            end
+          endcase
+        end
+      end
+    end
+  end
+
+endmodule

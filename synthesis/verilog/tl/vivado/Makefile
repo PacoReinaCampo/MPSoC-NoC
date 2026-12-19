@@ -9,7 +9,7 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              MPSoC-SPRAM CPU                                                  ##
+##              MPSoC-NoC CPU                                                    ##
 ##              Synthesis Test Makefile                                          ##
 ##                                                                               ##
 ###################################################################################
@@ -42,10 +42,13 @@
 ##                                                                               ##
 ###################################################################################
 
+.PHONY: all synthesize clean
+
 all: synthesize
 
 synthesize:
-	vivado -nojournal -log system.log -mode batch -source system.tcl
+	. ../../../../settings64_vivado.sh && vivado -nojournal -log system.log -mode batch -source system.tcl
 
 clean:
-	rm -rf *.vcd .Xil usage_statistics_webtalk.* *.log *.bit *.edif
+	rm -f system.log system_*.backup.log system.edif system.dcp utilization.rpt timing.rpt usage_statistics_webtalk.*
+	rm -rf .Xil .hbs

@@ -9,7 +9,7 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              MPSoC-UARRT CPU                                                  ##
+##              MPSoC-NoC CPU                                                    ##
 ##              Synthesis Test Makefile                                          ##
 ##                                                                               ##
 ###################################################################################
@@ -42,25 +42,36 @@
 ##                                                                               ##
 ###################################################################################
 
-read_verilog -sv ../../../../rtl/verilog/ahb4/core/mpsoc_bridge_apb2ahb.sv
-read_verilog -sv ../../../../rtl/verilog/ahb4/core/mpsoc_ahb4_uart.sv
-read_verilog -sv ../../../../rtl/verilog/ahb4/core/mpsoc_uart_fifo.sv
-read_verilog -sv ../../../../rtl/verilog/ahb4/core/mpsoc_uart_interrupt.sv
-read_verilog -sv ../../../../rtl/verilog/ahb4/core/mpsoc_uart_rx.sv
-read_verilog -sv ../../../../rtl/verilog/ahb4/core/mpsoc_uart_tx.sv
+set sources [list \
+  ../../../../rtl/verilog/code/pkg/peripheral/ahb4/peripheral_ahb4_pkg.sv \
+  ../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv \
+  ../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv \
+  ../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv \
+  ../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv \
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup_slice.sv \
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup.sv \
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv \
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv \
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv \
+  ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv \
+  ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv \
+  ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv \
+  ../../../../rtl/verilog/code/peripheral/ahb4/peripheral_noc_ahb4.sv]
 
-read_verilog -sv mpsoc_uart_synthesis.sv
-
+read_verilog -sv $sources
 read_xdc system.xdc
 
-synth_design -part xc7z020-clg484-1 -include_dirs ../../../../rtl/verilog/ahb4/pkg -top mpsoc_uart_synthesis
+synth_design -part xc7z020clg484-1 -mode out_of_context -top peripheral_noc_ahb4
 
 opt_design
 place_design
 route_design
 
-report_utilization
-report_timing
+report_utilization -file utilization.rpt
+report_timing_summary -file timing.rpt
 
 write_edif -force system.edif
-write_bitstream -force system.bit
+write_checkpoint -force system.dcp
+
+close_project
+source package.tcl

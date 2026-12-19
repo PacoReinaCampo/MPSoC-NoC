@@ -43,7 +43,26 @@
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
 @echo off
-call ../../../../settings64_yosys.bat
+cd /d "%~dp0" || exit /b 1
+call ..\..\..\..\settings64_yosys.bat
+
+if not defined SV2V set "SV2V=sv2v"
+"%SV2V%" -DSYNTHESIS --top=peripheral_noc_tl ^
+  ../../../../rtl/verilog/code/pkg/peripheral/tl/peripheral_tl_pkg.sv ^
+  ../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv ^
+  ../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv ^
+  ../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv ^
+  ../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv ^
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup_slice.sv ^
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup.sv ^
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv ^
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv ^
+  ../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv ^
+  ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv ^
+  ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv ^
+  ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv ^
+  ../../../../rtl/verilog/code/peripheral/tl/peripheral_noc_tl.sv > system.v
+if errorlevel 1 exit /b 1
 
 yosys -s system.ys
-pause
+exit /b %errorlevel%

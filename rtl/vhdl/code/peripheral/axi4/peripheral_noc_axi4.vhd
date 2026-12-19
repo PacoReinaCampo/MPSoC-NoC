@@ -279,7 +279,7 @@ architecture rtl of peripheral_noc_axi4 is
       return false;
     end if;
 
-    step_v  := 2 ** to_integer(unsigned(sz));
+    step_v  := to_integer(shift_left(to_unsigned(1, 8), to_integer(unsigned(sz))));
     low_off := to_integer(unsigned(addr(11 downto 0)));
     cnt_n   := to_integer(count);
 

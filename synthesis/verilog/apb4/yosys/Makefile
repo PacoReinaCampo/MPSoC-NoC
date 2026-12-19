@@ -9,7 +9,7 @@
 ##                  |_|                                                          ##
 ##                                                                               ##
 ##                                                                               ##
-##              MPSoC-SPRAM CPU                                                  ##
+##              MPSoC-NoC CPU                                                    ##
 ##              Synthesis Test Makefile                                          ##
 ##                                                                               ##
 ###################################################################################
@@ -42,10 +42,31 @@
 ##                                                                               ##
 ###################################################################################
 
+SV2V ?= sv2v
+export PATH := $(PATH):$(HOME)/.local/bin
+
+SOURCES = ../../../../rtl/verilog/code/pkg/peripheral/apb4/peripheral_apb4_pkg.sv \
+          ../../../../rtl/verilog/code/core/main/peripheral_arbiter_rr.sv \
+          ../../../../rtl/verilog/code/core/main/peripheral_noc_buffer.sv \
+          ../../../../rtl/verilog/code/core/main/peripheral_noc_mux.sv \
+          ../../../../rtl/verilog/code/core/main/peripheral_noc_vchannel_mux.sv \
+          ../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup_slice.sv \
+          ../../../../rtl/verilog/code/core/router/peripheral_noc_router_lookup.sv \
+          ../../../../rtl/verilog/code/core/router/peripheral_noc_router_input.sv \
+          ../../../../rtl/verilog/code/core/router/peripheral_noc_router_output.sv \
+          ../../../../rtl/verilog/code/core/router/peripheral_noc_router.sv \
+          ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh2d.sv \
+          ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh3d.sv \
+          ../../../../rtl/verilog/code/core/topology/peripheral_noc_mesh4d.sv \
+          ../../../../rtl/verilog/code/peripheral/apb4/peripheral_noc_apb4.sv
+
+.PHONY: all synthesize clean
+
 all: synthesize
 
 synthesize:
+	$(SV2V) -DSYNTHESIS --top=peripheral_noc_apb4 $(SOURCES) > system.v
 	yosys -s system.ys
 
 clean:
-	rm -rf *.edif
+	rm -f system.v system.edif abc.history

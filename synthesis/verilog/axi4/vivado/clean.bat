@@ -42,5 +42,8 @@
 ::                                                                               ::
 :::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 
-del usage_statistics_webtalk.* *.log *.bit *.edif
-rmdir /s /q .hbs .Xil
+@echo off
+cd /d "%~dp0" || exit /b 1
+
+for %%f in (system.log system_*.backup.log system.edif system.dcp utilization.rpt timing.rpt usage_statistics_webtalk.*) do if exist "%%f" del /q "%%f"
+for %%d in (.hbs .Xil) do if exist "%%d" rmdir /s /q "%%d"
