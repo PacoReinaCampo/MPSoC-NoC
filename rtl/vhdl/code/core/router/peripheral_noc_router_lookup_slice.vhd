@@ -40,47 +40,56 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.vhdl_pkg.all;
 
-use work.vhdl_pkg.all;
+-- Absorb backpressure between route lookup and output arbitration.
 
 entity peripheral_noc_router_lookup_slice is
   generic (
+    -- Configure the payload width in bits and the link geometry.
     FLIT_WIDTH : integer := 32;
     OUTPUTS    : integer := 7
-    );
+  );
   port (
-    clk : in std_logic;
-    rst : in std_logic;
+    -- Clock and reset for this interface.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
-    in_flit  : in  std_logic_vector(FLIT_WIDTH-1 downto 0);
-    in_last  : in  std_logic;
-    in_valid : in  std_logic_vector(OUTPUTS-1 downto 0);
-    in_ready : out std_logic;
+    -- Incoming flits and packet boundaries use the valid and ready handshake.
+    in_flit  : in    std_logic_vector(FLIT_WIDTH - 1 downto 0);
+    in_last  : in    std_logic;
+    in_valid : in    std_logic_vector(OUTPUTS - 1 downto 0);
+    in_ready : out   std_logic;
 
-    out_valid : out std_logic_vector(OUTPUTS-1 downto 0);
-    out_last  : out std_logic;
-    out_flit  : out std_logic_vector(FLIT_WIDTH-1 downto 0);
-    out_ready : in  std_logic_vector(OUTPUTS-1 downto 0)
-    );
-end peripheral_noc_router_lookup_slice;
+    -- Downstream validity and acceptance are tracked per channel.
+    out_valid : out   std_logic_vector(OUTPUTS - 1 downto 0);
+    out_last  : out   std_logic;
+    out_flit  : out   std_logic_vector(FLIT_WIDTH - 1 downto 0);
+    out_ready : in    std_logic_vector(OUTPUTS - 1 downto 0)
+  );
+end entity peripheral_noc_router_lookup_slice;
+
+-- Absorb backpressure between route lookup and output arbitration.
 
 architecture rtl of peripheral_noc_router_lookup_slice is
+
   ------------------------------------------------------------------------------
   -- Variables
   ------------------------------------------------------------------------------
 
   -- This is an intermediate register that we use to avoid
   -- stop-and-go behavior
-  signal reg_flit  : std_logic_vector(FLIT_WIDTH-1 downto 0);
+  signal reg_flit  : std_logic_vector(FLIT_WIDTH - 1 downto 0);
   signal reg_last  : std_logic;
-  signal reg_valid : std_logic_vector(OUTPUTS-1 downto 0);
+  signal reg_valid : std_logic_vector(OUTPUTS - 1 downto 0);
 
   -- This signal selects where to store the next incoming flit
   signal pressure : std_logic;
 
 begin
+
   ------------------------------------------------------------------------------
   -- Module Body
   ------------------------------------------------------------------------------
@@ -89,9 +98,14 @@ begin
   -- input with one cycle delay
   in_ready <= not pressure;
 
-  processing_0 : process (clk)
-    variable out_valid_sgn : std_logic_vector(OUTPUTS-1 downto 0);
+  -- Retain the stalled flit until downstream backpressure clears.
+  p_pipeline_flit : process (clk)
+
+    -- Internal output validity for the selected route.
+    variable out_valid_sgn : std_logic_vector(OUTPUTS - 1 downto 0);
+
   begin
+
     if (rising_edge(clk)) then
       if (rst = '1') then
         pressure      <= '0';
@@ -120,13 +134,15 @@ begin
       elsif (reduce_or(out_ready) = '1') then
         -- If the output accepted this flit, go back to
         -- accepting input flits.
-        out_flit  <= reg_flit;
-        out_last  <= reg_last;
+        out_flit      <= reg_flit;
+        out_last      <= reg_last;
         out_valid_sgn := reg_valid;
-        pressure  <= '0';
+        pressure      <= '0';
       end if;
     end if;
 
     out_valid <= out_valid_sgn;
-  end process;
-end rtl;
+
+  end process p_pipeline_flit;
+
+end architecture rtl;

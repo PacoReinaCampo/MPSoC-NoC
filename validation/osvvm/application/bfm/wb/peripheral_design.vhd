@@ -39,84 +39,110 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_wb_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_wb_pkg.all;
 
+-- Declare the Wishbone component for the test harness.
 package peripheral_osvvm_design_pkg is
 
+  -- Match the interface of the osvvm design entity.
   component peripheral_osvvm_design is
     generic (
-    MEM_DEPTH : positive := 64
+      -- Set the number of addressable memory words.
+      MEM_DEPTH : positive := 64
     );
     port (
-    wb_clk_i : in  std_logic;
-    wb_rst_i : in  std_logic;
+      -- Wishbone clock, active-high reset and cycle controls.
+      wb_clk_i : in    std_logic;
+      wb_rst_i : in    std_logic;
 
-    wb_adr_i : in  std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
-    wb_dat_i : in  std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-    wb_sel_i : in  std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
-    wb_we_i  : in  std_logic;
-    wb_cyc_i : in  std_logic;
-    wb_stb_i : in  std_logic;
-    wb_cti_i : in  std_logic_vector(2 downto 0);
-    wb_bte_i : in  std_logic_vector(1 downto 0);
+      -- Supply the address, byte lanes and cycle controls.
+      wb_adr_i : in    std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
+      wb_dat_i : in    std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      wb_sel_i : in    std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
+      wb_we_i  : in    std_logic;
+      wb_cyc_i : in    std_logic;
+      wb_stb_i : in    std_logic;
+      wb_cti_i : in    std_logic_vector(2 downto 0);
+      wb_bte_i : in    std_logic_vector(1 downto 0);
 
-    wb_dat_o : out std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-    wb_ack_o : out std_logic;
-    wb_err_o : out std_logic;
-    wb_rty_o : out std_logic
+      -- Return read data and cycle termination status.
+      wb_dat_o : out   std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      wb_ack_o : out   std_logic;
+      wb_err_o : out   std_logic;
+      wb_rty_o : out   std_logic
     );
   end component peripheral_osvvm_design;
 
 end package peripheral_osvvm_design_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_wb_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_wb_pkg.all;
+
+-- Implement the Wishbone test target.
 
 entity peripheral_osvvm_design is
   generic (
+    -- Set the number of addressable memory words.
     MEM_DEPTH : positive := 64
   );
   port (
-    wb_clk_i : in  std_logic;
-    wb_rst_i : in  std_logic;
+    -- Wishbone clock, active-high reset and cycle controls.
+    wb_clk_i : in    std_logic;
+    wb_rst_i : in    std_logic;
 
-    wb_adr_i : in  std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
-    wb_dat_i : in  std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-    wb_sel_i : in  std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
-    wb_we_i  : in  std_logic;
-    wb_cyc_i : in  std_logic;
-    wb_stb_i : in  std_logic;
-    wb_cti_i : in  std_logic_vector(2 downto 0);
-    wb_bte_i : in  std_logic_vector(1 downto 0);
+    -- Supply the address, byte lanes and cycle controls.
+    wb_adr_i : in    std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
+    wb_dat_i : in    std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+    wb_sel_i : in    std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
+    wb_we_i  : in    std_logic;
+    wb_cyc_i : in    std_logic;
+    wb_stb_i : in    std_logic;
+    wb_cti_i : in    std_logic_vector(2 downto 0);
+    wb_bte_i : in    std_logic_vector(1 downto 0);
 
-    wb_dat_o : out std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-    wb_ack_o : out std_logic;
-    wb_err_o : out std_logic;
-    wb_rty_o : out std_logic
+    -- Return read data and cycle termination status.
+    wb_dat_o : out   std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+    wb_ack_o : out   std_logic;
+    wb_err_o : out   std_logic;
+    wb_rty_o : out   std_logic
   );
 end entity peripheral_osvvm_design;
 
+-- Implement word storage and the Wishbone response handshake.
+
 architecture rtl of peripheral_osvvm_design is
+
+  -- Store one data word at each addressable memory index.
+
   type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
-  signal memory   : mem_t := (others => (others => '0'));
-  signal dat_o_q  : std_logic_vector(WB_DATA_WIDTH - 1 downto 0) := (others => '0');
-  signal ack_o_q  : std_logic := '0';
-  signal err_o_q  : std_logic := '0';
+
+  -- Word storage and registered transfer state.
+  signal memory  : mem_t                                        := (others => (others => '0'));
+  signal dat_o_q : std_logic_vector(WB_DATA_WIDTH - 1 downto 0) := (others => '0');
+  signal ack_o_q : std_logic                                    := '0';
+  signal err_o_q : std_logic                                    := '0';
+
 begin
+
   wb_dat_o <= dat_o_q;
   wb_ack_o <= ack_o_q;
   wb_err_o <= err_o_q;
   wb_rty_o <= '0';
 
-  process (wb_clk_i, wb_rst_i)
+  -- Complete Wishbone transactions on rising edges with asynchronous active-high reset.
+  p_wb_transfer : process (wb_clk_i, wb_rst_i)
+
+    -- Decode the memory index and prepare the selected data lanes.
     variable idx      : integer range 0 to MEM_DEPTH - 1;
     variable addr_oob : boolean;
     variable word_v   : std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+
   begin
+
     if wb_rst_i = '1' then
       memory  <= (others => (others => '0'));
       dat_o_q <= (others => '0');
@@ -135,11 +161,15 @@ begin
           ack_o_q <= '1';
           if wb_we_i = '1' then
             word_v := memory(idx);
+
             for b in 0 to WB_SEL_WIDTH - 1 loop
+
               if wb_sel_i(b) = '1' then
                 word_v(8 * b + 7 downto 8 * b) := wb_dat_i(8 * b + 7 downto 8 * b);
               end if;
+
             end loop;
+
             memory(idx) <= word_v;
           else
             dat_o_q <= memory(idx);
@@ -147,5 +177,7 @@ begin
         end if;
       end if;
     end if;
-  end process;
+
+  end process p_wb_transfer;
+
 end architecture rtl;

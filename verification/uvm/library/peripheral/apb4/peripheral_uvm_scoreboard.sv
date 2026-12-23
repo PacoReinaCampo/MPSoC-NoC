@@ -38,29 +38,34 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Check completed transactions against expected values.
 class peripheral_uvm_scoreboard extends uvm_scoreboard;
   `uvm_component_utils(peripheral_uvm_scoreboard)
 
+  // Tile address range for register access.
   localparam logic [31:0] BASE_ADDR = 32'h0000_0000;
-  localparam int          NODES     = 4;
+  localparam int NODES = 4;
 
-  uvm_analysis_imp #(peripheral_uvm_sequence_item, peripheral_uvm_scoreboard) item_collect_export;
-  int          compare_cnt;
-  int          expected_cnt;
-  int          errors;
-  logic [31:0] tx_data   [0:NODES-1];
-  logic [31:0] tx_dest   [0:NODES-1];
-  logic        irq_en    [0:NODES-1];
-  logic        rx_valid  [0:NODES-1];
-  logic [31:0] rx_source [0:NODES-1];
-  logic [31:0] rx_data   [0:NODES-1];
+  // Analysis endpoint for monitored transactions.
+  uvm_analysis_imp #(peripheral_uvm_sequence_item, peripheral_uvm_scoreboard)        item_collect_export;
+  int                                                                                compare_cnt;
+  int                                                                                expected_cnt;
+  int                                                                                errors;
+  logic                                                                       [31:0] tx_data             [0:NODES-1];
+  logic                                                                       [31:0] tx_dest             [0:NODES-1];
+  logic                                                                              irq_en              [0:NODES-1];
+  logic                                                                              rx_valid            [0:NODES-1];
+  logic                                                                       [31:0] rx_source           [0:NODES-1];
+  logic                                                                       [31:0] rx_data             [0:NODES-1];
 
-  function new(string name = "scoreboard", uvm_component parent = null);
+  // Register the component with its parent.
+  function new(input string name = "scoreboard",  // UVM instance name.
+               input uvm_component parent = null);  // Enclosing UVM component.
     super.new(name, parent);
     item_collect_export = new("item_collect_export", this);
-    compare_cnt  = 0;
-    expected_cnt = 0;
-    errors       = 0;
+    compare_cnt         = 0;
+    expected_cnt        = 0;
+    errors              = 0;
     for (int i = 0; i < NODES; i++) begin
       tx_data[i]   = 32'h0;
       tx_dest[i]   = 32'h0;
@@ -71,13 +76,17 @@ class peripheral_uvm_scoreboard extends uvm_scoreboard;
     end
   endfunction
 
+  // Combine pending receive events from tiles with interrupts enabled.
   function bit calc_irq();
+    // Accumulate the enabled interrupt sources.
     bit res = 1'b0;
     for (int i = 0; i < NODES; i++) res |= (rx_valid[i] & irq_en[i]);
     return res;
   endfunction
 
-  function void write(peripheral_uvm_sequence_item tr);
+  // Compare an observed transaction with the reference model.
+  function void write(input peripheral_uvm_sequence_item tr  /* Observed transaction. */);
+    // Decode the tile and register before predicting the response.
     logic [31:0] rel;
     bit          in_win;
     bit          exp_err;
@@ -92,10 +101,8 @@ class peripheral_uvm_scoreboard extends uvm_scoreboard;
 
     exp_err = !in_win;
     if (in_win && tr.is_write) begin
-      if (reg_id == 3'd3 || reg_id == 3'd4 || reg_id == 3'd5 || reg_id == 3'd7)
-        exp_err = 1'b1;
-      else if (reg_id == 3'd1 && tr.wdata >= NODES)
-        exp_err = 1'b1;
+      if (reg_id == 3'd3 || reg_id == 3'd4 || reg_id == 3'd5 || reg_id == 3'd7) exp_err = 1'b1;
+      else if (reg_id == 3'd1 && tr.wdata >= NODES) exp_err = 1'b1;
     end
 
     if (tr.err !== exp_err) begin
@@ -105,33 +112,33 @@ class peripheral_uvm_scoreboard extends uvm_scoreboard;
       if (tr.is_write) begin
         case (reg_id)
           3'd0: begin
-            for (int b = 0; b < 4; b++)
-              if (tr.strb[b]) tx_data[tile][8*b +: 8] = tr.wdata[8*b +: 8];
+            for (int b = 0; b < 4; b++) if (tr.strb[b]) tx_data[tile][8*b+:8] = tr.wdata[8*b+:8];
           end
-          3'd1: tx_dest[tile] = tr.wdata;
+          3'd1:    tx_dest[tile] = tr.wdata;
           3'd2: begin
             if (tr.wdata[0]) begin
+              // Destination selected by the transmit register.
               int dst = int'(tx_dest[tile]);
               rx_valid[dst]  = 1'b1;
               rx_source[dst] = tile[31:0];
               rx_data[dst]   = tx_data[tile];
             end
           end
-          3'd6: irq_en[tile] = tr.wdata[0];
+          3'd6:    irq_en[tile] = tr.wdata[0];
           default: ;
         endcase
       end else begin
         case (reg_id)
-          3'd0: exp_rdata = tx_data[tile];
-          3'd1: exp_rdata = tx_dest[tile];
+          3'd0:    exp_rdata = tx_data[tile];
+          3'd1:    exp_rdata = tx_dest[tile];
           3'd3: begin
             exp_rdata      = rx_data[tile];
             rx_valid[tile] = 1'b0;
           end
-          3'd4: exp_rdata = rx_source[tile];
-          3'd5: exp_rdata = {30'h0, rx_valid[tile], 1'b1};
-          3'd6: exp_rdata = {31'h0, irq_en[tile]};
-          3'd7: exp_rdata = {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+          3'd4:    exp_rdata = rx_source[tile];
+          3'd5:    exp_rdata = {30'h0, rx_valid[tile], 1'b1};
+          3'd6:    exp_rdata = {31'h0, irq_en[tile]};
+          3'd7:    exp_rdata = {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
           default: exp_rdata = 32'h0;
         endcase
         if (tr.rdata !== exp_rdata) begin
@@ -150,14 +157,16 @@ class peripheral_uvm_scoreboard extends uvm_scoreboard;
     compare_cnt++;
   endfunction
 
-  function void check_phase(uvm_phase phase);
+  // Check the accumulated results after stimulus completes.
+  function void check_phase(input uvm_phase phase  /* Check phase context. */);
     super.check_phase(phase);
     if (errors != 0 || compare_cnt != expected_cnt)
-      `uvm_fatal(get_type_name(), $sformatf("UVM APB4 NoC check failed: compared=%0d expected=%0d errors=%0d",
-                                            compare_cnt, expected_cnt, errors))
+      `uvm_fatal(get_type_name(), $sformatf(
+                 "UVM APB4 NoC check failed: compared=%0d expected=%0d errors=%0d", compare_cnt, expected_cnt, errors))
   endfunction
 
-  function void report_phase(uvm_phase phase);
+  // Report the final verification outcome.
+  function void report_phase(input uvm_phase phase  /* Report phase context. */);
     super.report_phase(phase);
     $display("Peripheral uvm APB4 NoC PASS (%0d transactions)", compare_cnt);
   endfunction

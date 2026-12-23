@@ -39,37 +39,43 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
+  use ieee.std_logic_1164.all;
+
+-- Map the packaged bus pins to the native NoC peripheral interface.
 
 entity peripheral_noc_bb_vhdl is
   port (
     -- Common and peripheral signals
-    mclk                      : in  std_logic;
-    puc_rst                   : in  std_logic;
-    irq                       : out std_logic;
+    mclk    : in    std_logic;
+    puc_rst : in    std_logic;
+    irq     : out   std_logic;
 
     -- BB slave interface
-    s_bb_addr                 : in  std_logic_vector(13 downto 0);
-    s_bb_en                   : in  std_logic;
-    s_bb_we                   : in  std_logic_vector(1 downto 0);
-    s_bb_din                  : in  std_logic_vector(15 downto 0);
-    s_bb_dout                 : out std_logic_vector(15 downto 0)
+    s_bb_addr : in    std_logic_vector(13 downto 0);
+    s_bb_en   : in    std_logic;
+    s_bb_we   : in    std_logic_vector(1 downto 0);
+    s_bb_din  : in    std_logic_vector(15 downto 0);
+    s_bb_dout : out   std_logic_vector(15 downto 0)
   );
 end entity peripheral_noc_bb_vhdl;
 
+-- Keep the IP bus naming separate from the core port names.
+
 architecture rtl of peripheral_noc_bb_vhdl is
+
 begin
 
+  -- Connect the packaged ports to the NoC bus interface.
   u_peripheral : entity work.peripheral_noc_bb
     port map (
-      mclk                      => mclk,
-      puc_rst                   => puc_rst,
-      irq                       => irq,
-      per_addr                  => s_bb_addr,
-      per_en                    => s_bb_en,
-      per_we                    => s_bb_we,
-      per_din                   => s_bb_din,
-      per_dout                  => s_bb_dout
+      mclk     => mclk,
+      puc_rst  => puc_rst,
+      irq      => irq,
+      per_addr => s_bb_addr,
+      per_en   => s_bb_en,
+      per_we   => s_bb_we,
+      per_din  => s_bb_din,
+      per_dout => s_bb_dout
     );
 
 end architecture rtl;

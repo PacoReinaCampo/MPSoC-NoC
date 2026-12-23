@@ -37,20 +37,25 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Drive transactions on the test interface.
 class peripheral_driver;
-  peripheral_virtual_interface vif;
+  // Interface handle for transaction-level access.
+  peripheral_virtual_interface_t vif;
 
-  function new(peripheral_virtual_interface vif);
+  // Initialize the driver with its test resources.
+  function new(input peripheral_virtual_interface_t vif  /* Shared test interface. */);
     this.vif = vif;
   endfunction
 
+  // Exercise contention and reset before sending regular traffic.
   task reset();
     repeat (3) @(posedge vif.clk);
     vif.exercise_contention();
     vif.exercise_reset();
   endtask
 
-  task drive(peripheral_transaction transaction);
+  // Drive the selected packet through the transport interface.
+  task drive(input peripheral_transaction transaction  /* Packet descriptor. */);
     vif.transfer(transaction.request, 0);
   endtask
 endclass

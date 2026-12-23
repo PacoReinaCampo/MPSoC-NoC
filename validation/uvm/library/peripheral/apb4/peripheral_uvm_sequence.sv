@@ -38,34 +38,47 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Build the test stimulus in issue order.
 class peripheral_uvm_sequence extends uvm_sequence #(peripheral_uvm_sequence_item);
   `uvm_object_utils(peripheral_uvm_sequence)
 
-  localparam logic [31:0] BASE_ADDR      = 32'h0000_0000;
-  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
-  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
-  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
-  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
-  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
-  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
+  // Tile address range for register access.
+  localparam logic [31:0] BASE_ADDR = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DATA = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS = 32'h0000_0014;
   localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
-  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
+  localparam logic [31:0] REG_NODE_INFO = 32'h0000_001C;
 
+  // Number of stimulus iterations.
   int count = 4;
 
-  function new(string name = "peripheral_uvm_sequence");
+  // Initialize the UVM object identity.
+  function new(input string name = "peripheral_uvm_sequence"  /* UVM instance name. */);
     super.new(name);
   endfunction
 
-  function logic [31:0] tile_addr(int tile, logic [31:0] reg_off);
+  // Map a register offset into the selected 32-byte tile window.
+  function logic [31:0] tile_addr(input int tile,  // Tile index.
+                                  input logic [31:0] reg_off);  // Byte offset within the tile.
     return BASE_ADDR + (tile * 32) + reg_off;
   endfunction
 
+  // Count the transfers that the scoreboard must observe.
   function int total_transactions();
     return 4 + (2 * count) + 28 + 3;
   endfunction
 
-  task do_txn(logic [31:0] addr, logic [31:0] wdata, logic [3:0] strb, bit is_wr, int wait_c = 0);
+  // Issue a register access with optional recovery cycles.
+  task do_txn(input logic [31:0] addr,  // Target address.
+              input logic [31:0] wdata,  // Write payload.
+              input logic [3:0] strb,  // Write byte strobes.
+              input bit is_wr,  // Select a write transfer.
+              input int wait_c = 0);  // Delay after the transfer in cycles.
+    // Sequence item for the current transfer.
     peripheral_uvm_sequence_item item = peripheral_uvm_sequence_item::type_id::create("item");
     start_item(item);
     item.addr        = addr;
@@ -76,7 +89,11 @@ class peripheral_uvm_sequence extends uvm_sequence #(peripheral_uvm_sequence_ite
     finish_item(item);
   endtask
 
-  task send_packet(int src_tile, int dst_tile, logic [31:0] payload, bit irq_first);
+  // Program the source, then inspect receive status and interrupt behavior.
+  task send_packet(input int src_tile,  // Transmitting tile.
+                   input int dst_tile,  // Receiving tile.
+                   input logic [31:0] payload,  // Transmit data word.
+                   input bit irq_first);  // Enable the interrupt before transmission.
     if (irq_first) begin
       do_txn(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001, 4'hF, 1'b1);
     end
@@ -87,14 +104,16 @@ class peripheral_uvm_sequence extends uvm_sequence #(peripheral_uvm_sequence_ite
       do_txn(tile_addr(dst_tile, REG_STATUS), 32'h0, 4'hF, 1'b0);
       do_txn(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001, 4'hF, 1'b1);
     end
-    do_txn(tile_addr(dst_tile, REG_STATUS),     32'h0, 4'hF, 1'b0);
-    do_txn(tile_addr(dst_tile, REG_RX_SOURCE),  32'h0, 4'hF, 1'b0);
-    do_txn(tile_addr(dst_tile, REG_RX_DATA),    32'h0, 4'hF, 1'b0);
-    do_txn(tile_addr(dst_tile, REG_STATUS),     32'h0, 4'hF, 1'b0);
+    do_txn(tile_addr(dst_tile, REG_STATUS), 32'h0, 4'hF, 1'b0);
+    do_txn(tile_addr(dst_tile, REG_RX_SOURCE), 32'h0, 4'hF, 1'b0);
+    do_txn(tile_addr(dst_tile, REG_RX_DATA), 32'h0, 4'hF, 1'b0);
+    do_txn(tile_addr(dst_tile, REG_STATUS), 32'h0, 4'hF, 1'b0);
     do_txn(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000, 4'hF, 1'b1);
   endtask
 
+  // Submit requests to the sequencer in test order.
   task body();
+    // Write request and associated sequence data.
     peripheral_uvm_sequence_item wr_item;
     for (int t = 0; t < 4; t++) begin
       do_txn(tile_addr(t, REG_NODE_INFO), 32'h0, 4'hF, 1'b0);
@@ -112,8 +131,8 @@ class peripheral_uvm_sequence extends uvm_sequence #(peripheral_uvm_sequence_ite
     send_packet(0, 3, 32'hDEAD_BEEF, 1'b1);
     send_packet(3, 0, 32'hCAFE_BABE, 1'b0);
     send_packet(1, 1, 32'h1357_9BDF, 1'b1);
-    do_txn(BASE_ADDR + 32'h0000_0400, 32'h0,          4'hF, 1'b0);
-    do_txn(tile_addr(0, REG_TX_DEST), 32'h0000_0004,  4'hF, 1'b1);
+    do_txn(BASE_ADDR + 32'h0000_0400, 32'h0, 4'hF, 1'b0);
+    do_txn(tile_addr(0, REG_TX_DEST), 32'h0000_0004, 4'hF, 1'b1);
     do_txn(tile_addr(0, REG_NODE_INFO), 32'h5555_5555, 4'hF, 1'b1);
   endtask
 endclass

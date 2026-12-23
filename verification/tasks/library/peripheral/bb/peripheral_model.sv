@@ -40,11 +40,25 @@
 
 import peripheral_bb_pkg::*;
 
+// Bundle BB requests and responses for the test environment.
 interface peripheral_design_if #(
+  // Register window base address.
   parameter logic [31:0] BASE_ADDR = 32'h0000_0180
 ) (
+  // Clock for the BB transfer interface.
   input logic mclk
 );
+  // Tile register byte offsets.
+  localparam logic [31:0] REG_TX_DATA = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO = 32'h0000_001C;
+
+  // BB reset, request and response signals.
   logic                     puc_rst;
   logic                     irq;
   logic [BB_ADDR_WIDTH-1:0] per_addr;
@@ -53,23 +67,18 @@ interface peripheral_design_if #(
   logic [BB_DATA_WIDTH-1:0] per_din;
   logic [BB_DATA_WIDTH-1:0] per_dout;
 
-  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
-  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
-  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
-  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
-  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
-  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
-  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
-  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
-
-  function automatic logic [31:0] tile_addr(input int tile, input logic [31:0] reg_off);
+  // Map a register offset into the selected 32-byte tile window.
+  function automatic logic [31:0] tile_addr(input int tile,  // Tile index.
+                                            input logic [31:0] reg_off);  // Byte offset within the tile.
     return BASE_ADDR + (tile * 32) + reg_off;
   endfunction
 
-  function automatic logic [31:0] exp_node_info(input int tile);
+  // Encode mesh dimensions and tile identity for the discovery check.
+  function automatic logic [31:0] exp_node_info(input int tile  /* Tile index. */);
     return {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
   endfunction
 
+  // Initialize request lines and deassert reset after the startup interval.
   task automatic reset_bus;
     puc_rst  = 1'b1;
     per_addr = '0;
@@ -77,17 +86,15 @@ interface peripheral_design_if #(
     per_we   = 2'b00;
     per_din  = 16'h0000;
     repeat (2) @(negedge mclk);
-    if (irq !== 1'b0 || per_dout !== 16'h0000)
-      $fatal(1, "BB reset state failed (irq=%b per_dout=%h)", irq, per_dout);
+    if (irq !== 1'b0 || per_dout !== 16'h0000) $fatal(1, "BB reset state failed (irq=%b per_dout=%h)", irq, per_dout);
     puc_rst = 1'b0;
     @(negedge mclk);
   endtask
 
-  task automatic write16(
-    input logic [31:0] byte_addr,
-    input logic [15:0] data,
-    input logic [ 1:0] we = 2'b11
-  );
+  // Write the selected bytes of a halfword.
+  task automatic write16(input logic [31:0] byte_addr,  // Byte address of the halfword.
+                         input logic [15:0] data,  // Transfer payload.
+                         input logic [1:0] we = 2'b11);  // Byte write enables.
     @(negedge mclk);
     per_addr = byte_addr[14:1];
     per_en   = 1'b1;
@@ -95,14 +102,13 @@ interface peripheral_design_if #(
     per_din  = data;
     @(posedge mclk);
     @(negedge mclk);
-    per_en   = 1'b0;
-    per_we   = 2'b00;
+    per_en = 1'b0;
+    per_we = 2'b00;
   endtask
 
-  task automatic read16(
-    input  logic [31:0] byte_addr,
-    output logic [15:0] rdata_out
-  );
+  // Sample a halfword at the selected register address.
+  task automatic read16(input logic [31:0] byte_addr,  // Byte address of the halfword.
+                        output logic [15:0] rdata_out);  // Captured read data.
     @(negedge mclk);
     per_addr = byte_addr[14:1];
     per_en   = 1'b1;
@@ -114,24 +120,30 @@ interface peripheral_design_if #(
     per_en = 1'b0;
   endtask
 
-  task automatic write_transfer(input logic [31:0] address, input logic [31:0] data);
-    write16(address,          data[15: 0], 2'b11);
-    write16(address + 32'd2,  data[31:16], 2'b11);
+  // Issue a bus write and observe the response.
+  task automatic write_transfer(input logic [31:0] address,  // Transfer address.
+                                input logic [31:0] data);  // Transfer payload.
+    write16(address, data[15:0], 2'b11);
+    write16(address + 32'd2, data[31:16], 2'b11);
   endtask
 
-  task automatic read_transfer(input logic [31:0] address, output logic [31:0] rdata_out);
-    logic [15:0] lo, hi;
-    read16(address,         lo);
+  // Issue a bus read and sample the response.
+  task automatic read_transfer(input logic [31:0] address,  // Transfer address.
+                               output logic [31:0] rdata_out);  // Captured read data.
+    // Low and high halves of the returned word.
+    logic [15:0] lo;
+    logic [15:0] hi;
+    read16(address, lo);
     read16(address + 32'd2, hi);
     rdata_out = {hi, lo};
   endtask
 
-  task automatic send_and_verify_packet(
-    input int          src_tile,
-    input int          dst_tile,
-    input logic [31:0] payload,
-    input bit          irq_first
-  );
+  // Program a transfer and check receive data, source and status.
+  task automatic send_and_verify_packet(input int src_tile,  // Transmitting tile.
+                                        input int dst_tile,  // Receiving tile.
+                                        input logic [31:0] payload,  // Transmit data word.
+                                        input bit irq_first);  // Enable the interrupt before transmission.
+    // Readback value used by the register checks.
     logic [31:0] rd;
     bit          arrived;
     if (irq_first) begin
@@ -177,7 +189,9 @@ interface peripheral_design_if #(
     write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
   endtask
 
+  // Reset the bus and exercise the directed access scenarios.
   task automatic run;
+    // Readback value used by the register checks.
     logic [31:0] rd;
     logic [15:0] rd16;
     reset_bus();
@@ -189,10 +203,10 @@ interface peripheral_design_if #(
     // 16-bit full & byte-enable writes
     write_transfer(tile_addr(0, REG_TX_DATA), 32'h1234_5678);
     write16(tile_addr(0, REG_TX_DATA), 16'hAA00, 2'b10);
-    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    read_transfer(tile_addr(0, REG_TX_DATA), rd);
     if (rd !== 32'h1234_AA78) $fatal(1, "BB high-byte write mismatch: %h", rd);
     write16(tile_addr(0, REG_TX_DATA) + 32'd2, 16'hBEEF, 2'b11);
-    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    read_transfer(tile_addr(0, REG_TX_DATA), rd);
     if (rd !== 32'hBEEF_AA78) $fatal(1, "BB upper-halfword write mismatch: %h", rd);
 
     // Multi-hop, reverse, loopback, and diagonal NoC packets + IRQ
@@ -206,10 +220,10 @@ interface peripheral_design_if #(
     if (rd16 !== 16'h0000) $fatal(1, "BB OOB read must drive 0 for OR-bus, got %h", rd16);
     write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0002);
     write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0007);
-    read_transfer (tile_addr(0, REG_TX_DEST), rd);
+    read_transfer(tile_addr(0, REG_TX_DEST), rd);
     if (rd !== 32'h0000_0002) $fatal(1, "BB invalid TX_DEST should be ignored, got %h", rd);
     write_transfer(tile_addr(0, REG_NODE_INFO), 32'h5555_5555);
-    read_transfer (tile_addr(0, REG_NODE_INFO), rd);
+    read_transfer(tile_addr(0, REG_NODE_INFO), rd);
     if (rd !== exp_node_info(0)) $fatal(1, "BB RO NODE_INFO overwritten: %h", rd);
   endtask
 endinterface

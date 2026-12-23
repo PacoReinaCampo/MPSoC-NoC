@@ -38,19 +38,24 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Select the output channel by packet class and hold the selection through the last flit.
 module peripheral_noc_demux #(
+  // Configure the payload width in bits and the link geometry.
   parameter        FLIT_WIDTH = 32,
   parameter        CHANNELS   = 7,
   parameter [63:0] MAPPING    = 'x
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input      [FLIT_WIDTH-1:0] in_flit,
   input                       in_last,
   input                       in_valid,
   output reg                  in_ready,
 
+  // Outgoing payload and packet boundaries follow the selected route.
   output     [CHANNELS-1:0][FLIT_WIDTH-1:0] out_flit,
   output     [CHANNELS-1:0]                 out_last,
   output reg [CHANNELS-1:0]                 out_valid,
@@ -70,10 +75,13 @@ module peripheral_noc_demux #(
   // Variables
   //////////////////////////////////////////////////////////////////////////////
 
-  reg  [CHANNELS-1:0] active;
-  reg  [CHANNELS-1:0] nxt_active;
+  // Current packet ownership and next route selection.
+  reg [CHANNELS-1:0] active;
+  reg [CHANNELS-1:0] nxt_active;
 
+  // Class field extracted from the packet header.
   wire [         2:0] packet_class;
+  // Channel selection for the current flit.
   reg  [CHANNELS-1:0] select;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -82,7 +90,8 @@ module peripheral_noc_demux #(
 
   assign packet_class = in_flit[CLASS_MSB:CLASS_LSB];
 
-  always @(*) begin : gen_select
+  // Map the header class to a channel selection mask.
+  always @(*) begin : p_decode_class
     select = MAPPING[8*packet_class+:CHANNELS];
     if (select == 0) begin
       select = {{CHANNELS - 1{1'b0}}, 1'b1};
@@ -92,11 +101,12 @@ module peripheral_noc_demux #(
   assign out_flit = {CHANNELS{in_flit}};
   assign out_last = {CHANNELS{in_last}};
 
-  always @(*) begin
+  // Use the saved channel during the remaining flits of a packet.
+  always @(*) begin : p_select_route
     nxt_active = active;
 
-    out_valid  = 0;
-    in_ready   = 0;
+    out_valid = 0;
+    in_ready  = 0;
 
     if (active == 0) begin
       in_ready  = |(select & out_ready);
@@ -115,7 +125,8 @@ module peripheral_noc_demux #(
     end
   end
 
-  always @(posedge clk) begin
+  // Register the route selection and clear it on reset.
+  always @(posedge clk) begin : p_hold_route
     if (rst) begin
       active <= '0;
     end else begin

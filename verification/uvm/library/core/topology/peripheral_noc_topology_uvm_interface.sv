@@ -37,6 +37,8 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share virtual interface types across the test environment.
 package peripheral_noc_uvm_interface_pkg;
-  typedef virtual peripheral_noc_interface peripheral_uvm_virtual_interface;
+  // Provide a virtual handle to the shared transport.
+  typedef virtual peripheral_noc_interface peripheral_uvm_virtual_interface_t;
 endpackage

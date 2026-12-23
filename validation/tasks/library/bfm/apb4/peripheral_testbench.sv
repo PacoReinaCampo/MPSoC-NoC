@@ -42,32 +42,40 @@
 
 import peripheral_apb4_pkg::*;
 
-module peripheral_testbench;
+// Run the APB tests with task-based stimulus.
+module peripheral_tb;
+  // Simulation clock for the transfer interface.
   bit pclk;
 
-  always #5 pclk = ~pclk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    pclk = ~pclk;
+  end
 
-  peripheral_design_if vif (pclk);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (pclk);
 
-  peripheral_design dut (
-    .pclk   (vif.pclk),
-    .presetn(vif.presetn),
-    .paddr  (vif.paddr),
-    .pprot  (vif.pprot),
-    .psel   (vif.psel),
-    .penable(vif.penable),
-    .pwrite (vif.pwrite),
-    .pwdata (vif.pwdata),
-    .pstrb  (vif.pstrb),
-    .pready (vif.pready),
-    .prdata (vif.prdata),
-    .pslverr(vif.pslverr)
+  // Connect the target to the APB interface.
+  peripheral_design u_dut (
+    .pclk   (u_vif.pclk),
+    .presetn(u_vif.presetn),
+    .paddr  (u_vif.paddr),
+    .pprot  (u_vif.pprot),
+    .psel   (u_vif.psel),
+    .penable(u_vif.penable),
+    .pwrite (u_vif.pwrite),
+    .pwdata (u_vif.pwdata),
+    .pstrb  (u_vif.pstrb),
+    .pready (u_vif.pready),
+    .prdata (u_vif.prdata),
+    .pslverr(u_vif.pslverr)
   );
 
-  initial begin
+  // Start the bus test after simulation initialization.
+  initial begin : p_run_test
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_testbench);
-    vif.run();
+    $dumpvars(0, peripheral_tb);
+    u_vif.run();
     $display("Peripheral tasks APB4 template PASS");
     $finish;
   end

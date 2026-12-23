@@ -38,23 +38,31 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Drive transactions on the test interface.
 class peripheral_driver;
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) generator_to_driver;
   logic [3:0] next_id;
 
-  function new(mailbox #(peripheral_transaction) generator_to_driver, virtual peripheral_design_if vif);
+  // Initialize the driver with its test resources.
+  function new(input mailbox#(peripheral_transaction) generator_to_driver,  // Queue of generated requests.
+               input virtual peripheral_design_if vif);  // Shared test interface.
     this.generator_to_driver = generator_to_driver;
-    this.vif     = vif;
-    this.next_id = 4'h1;
+    this.vif                 = vif;
+    this.next_id             = 4'h1;
   endfunction
 
+  // Consume requests and drive the transfer signals.
   task run();
+    // Current transfer and its sampled bus values.
     peripheral_transaction tr;
     forever begin
       generator_to_driver.get(tr);
       if (tr.is_write) begin
-        bit aw_done, w_done;
+        // Track address and data acceptance independently.
+        bit aw_done;
+        bit w_done;
         @(negedge vif.aclk);
         vif.awid    = next_id;
         vif.awaddr  = tr.addr;
@@ -66,15 +74,15 @@ class peripheral_driver;
         vif.wstrb   = tr.strb;
         vif.wlast   = 1'b1;
         vif.wvalid  = 1'b1;
-        aw_done = 1'b0;
-        w_done  = 1'b0;
+        aw_done     = 1'b0;
+        w_done      = 1'b0;
         while (!aw_done || !w_done) begin
           @(posedge vif.aclk);
           if (vif.awvalid && vif.awready) aw_done = 1'b1;
-          if (vif.wvalid  && vif.wready)  w_done  = 1'b1;
+          if (vif.wvalid && vif.wready) w_done = 1'b1;
           @(negedge vif.aclk);
           if (aw_done) vif.awvalid = 1'b0;
-          if (w_done)  vif.wvalid  = 1'b0;
+          if (w_done) vif.wvalid = 1'b0;
         end
         vif.bready = 1'b1;
         do @(posedge vif.aclk); while (!vif.bvalid);
@@ -94,7 +102,7 @@ class peripheral_driver;
         vif.rready  = 1'b1;
         do @(posedge vif.aclk); while (!vif.rvalid);
         @(negedge vif.aclk);
-        vif.rready  = 1'b0;
+        vif.rready = 1'b0;
       end
       next_id = next_id + 4'h1;
       repeat (tr.wait_cycles) @(posedge vif.aclk);

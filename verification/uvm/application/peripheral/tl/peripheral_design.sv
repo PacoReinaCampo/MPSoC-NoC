@@ -40,7 +40,9 @@
 
 import peripheral_tl_pkg::*;
 
+// Connect the TileLink test interface to the NoC peripheral.
 module peripheral_design #(
+  // Mesh geometry, buffering and address decoding.
   parameter int          DIMENSIONS      = 2,
   parameter int          MESH_X          = 2,
   parameter int          MESH_Y          = 2,
@@ -52,6 +54,7 @@ module peripheral_design #(
   parameter int          SOURCE_WIDTH    = 4,
   parameter logic [31:0] BASE_ADDR       = 32'h0000_0000
 ) (
+  // TileLink transfer and control signals.
   input  logic                    clk,
   input  logic                    rst,
   output logic                    irq,
@@ -77,6 +80,7 @@ module peripheral_design #(
   output logic                    d_corrupt
 );
 
+  // Connect the TileLink bus and interrupt signals.
   peripheral_noc_tl #(
     .DIMENSIONS     (DIMENSIONS),
     .MESH_X         (MESH_X),

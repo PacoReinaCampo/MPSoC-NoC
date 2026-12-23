@@ -37,14 +37,18 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Build the test stimulus in issue order.
 class peripheral_uvm_sequence extends uvm_sequence #(peripheral_uvm_sequence_item);
   `uvm_object_utils(peripheral_uvm_sequence)
 
-  function new(string name = "peripheral_uvm_sequence");
+  // Initialize the UVM object identity.
+  function new(input string name = "peripheral_uvm_sequence"  /* UVM instance name. */);
     super.new(name);
   endfunction
 
-  task queue_packet(peripheral_noc_transaction request);
+  // Submit a packet request to the sequencer.
+  task queue_packet(input peripheral_noc_transaction_t request  /* Requested transfer. */);
+    // Sequence item for the current transfer.
     peripheral_uvm_sequence_item item;
 
     item = peripheral_uvm_sequence_item::type_id::create("item");
@@ -53,10 +57,9 @@ class peripheral_uvm_sequence extends uvm_sequence #(peripheral_uvm_sequence_ite
     finish_item(item);
   endtask
 
+  // Submit requests to the sequencer in test order.
   task body();
-    for (int index = 0; index < ROUTES; index++)
-      queue_packet(route(index));
-    for (int packet_id = 1; packet_id <= PACKETS; packet_id++)
-      queue_packet(packet(packet_id));
+    for (int index = 0; index < ROUTES; index++) queue_packet(route(index));
+    for (int packet_id = 1; packet_id <= PACKETS; packet_id++) queue_packet(packet(packet_id));
   endtask
 endclass

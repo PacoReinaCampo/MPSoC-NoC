@@ -43,34 +43,42 @@ import uvm_pkg::*;
 
 `include "peripheral_model.sv"
 
-module peripheral_uvm_testbench;
+// Run the Wishbone tests with the UVM environment.
+module peripheral_uvm_tb;
+  // Simulation clock for the transfer interface.
   bit wb_clk_i;
 
-  always #5 wb_clk_i = ~wb_clk_i;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    wb_clk_i = ~wb_clk_i;
+  end
 
-  peripheral_design_if vif (wb_clk_i);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (wb_clk_i);
 
-  peripheral_design dut (
-    .wb_clk_i(vif.wb_clk_i),
-    .wb_rst_i(vif.wb_rst_i),
-    .wb_adr_i(vif.wb_adr_i),
-    .wb_dat_i(vif.wb_dat_i),
-    .wb_sel_i(vif.wb_sel_i),
-    .wb_we_i (vif.wb_we_i),
-    .wb_cyc_i(vif.wb_cyc_i),
-    .wb_stb_i(vif.wb_stb_i),
-    .wb_cti_i(vif.wb_cti_i),
-    .wb_bte_i(vif.wb_bte_i),
-    .wb_dat_o(vif.wb_dat_o),
-    .wb_ack_o(vif.wb_ack_o),
-    .wb_err_o(vif.wb_err_o),
-    .wb_rty_o(vif.wb_rty_o)
+  // Connect the target to the Wishbone interface.
+  peripheral_design u_dut (
+    .wb_clk_i(u_vif.wb_clk_i),
+    .wb_rst_i(u_vif.wb_rst_i),
+    .wb_adr_i(u_vif.wb_adr_i),
+    .wb_dat_i(u_vif.wb_dat_i),
+    .wb_sel_i(u_vif.wb_sel_i),
+    .wb_we_i (u_vif.wb_we_i),
+    .wb_cyc_i(u_vif.wb_cyc_i),
+    .wb_stb_i(u_vif.wb_stb_i),
+    .wb_cti_i(u_vif.wb_cti_i),
+    .wb_bte_i(u_vif.wb_bte_i),
+    .wb_dat_o(u_vif.wb_dat_o),
+    .wb_ack_o(u_vif.wb_ack_o),
+    .wb_err_o(u_vif.wb_err_o),
+    .wb_rty_o(u_vif.wb_rty_o)
   );
 
-  initial begin
-    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
+  // Publish the interface handle and start the UVM test.
+  initial begin : p_run_uvm
+    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", u_vif);
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_uvm_testbench);
+    $dumpvars(0, peripheral_uvm_tb);
     run_test("peripheral_uvm_test");
   end
 endmodule

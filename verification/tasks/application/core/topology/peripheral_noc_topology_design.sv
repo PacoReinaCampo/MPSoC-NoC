@@ -37,29 +37,32 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Expose the topology design to the verification environment.
 module peripheral_design (
-  input  wire clk,
-  input  wire rst,
-  input  wire [1:0] network,
+  // Fabric selection and per-lane flit handshake signals.
+  input  wire          clk,
+  input  wire          rst,
+  input  wire [   1:0] network,
   input  wire [1023:0] in_flit,
-  input  wire [31:0] in_last,
-  input  wire [31:0] in_valid,
-  output wire [31:0] in_ready,
+  input  wire [  31:0] in_last,
+  input  wire [  31:0] in_valid,
+  output wire [  31:0] in_ready,
   output wire [1023:0] out_flit,
-  output wire [31:0] out_last,
-  output wire [31:0] out_valid,
-  input  wire [31:0] out_ready
+  output wire [  31:0] out_last,
+  output wire [  31:0] out_valid,
+  input  wire [  31:0] out_ready
 );
-  peripheral_noc_design dut (
-    .clk(clk),
-    .rst(rst),
-    .network(network),
-    .in_flit(in_flit),
-    .in_last(in_last),
-    .in_valid(in_valid),
-    .in_ready(in_ready),
-    .out_flit(out_flit),
-    .out_last(out_last),
+  // Connect the NoC design to the test signals.
+  peripheral_noc_design u_dut (
+    .clk      (clk),
+    .rst      (rst),
+    .network  (network),
+    .in_flit  (in_flit),
+    .in_last  (in_last),
+    .in_valid (in_valid),
+    .in_ready (in_ready),
+    .out_flit (out_flit),
+    .out_last (out_last),
     .out_valid(out_valid),
     .out_ready(out_ready)
   );

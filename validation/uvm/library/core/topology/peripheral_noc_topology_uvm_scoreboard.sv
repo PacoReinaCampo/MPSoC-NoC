@@ -37,32 +37,38 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Check completed transactions against expected values.
 class peripheral_uvm_scoreboard extends uvm_scoreboard;
   `uvm_component_utils(peripheral_uvm_scoreboard)
 
+  // Observed response for comparison.
   uvm_analysis_imp #(peripheral_uvm_sequence_item, peripheral_uvm_scoreboard) observed;
   int checked;
 
-  function new(string name, uvm_component parent);
+  // Register the component with its parent.
+  function new(input string name,  // UVM instance name.
+               input uvm_component parent);  // Enclosing UVM component.
     super.new(name, parent);
     observed = new("observed", this);
   endfunction
 
-  function void write(peripheral_uvm_sequence_item item);
-    peripheral_noc_transaction request;
-    int expected_id;
+  // Compare an observed transaction with the reference model.
+  function void write(input peripheral_uvm_sequence_item item  /* Transaction to check. */);
+    // Expected transaction for the current comparison.
+    peripheral_noc_transaction_t request;
+    int                          expected_id;
 
-    request = item.request;
+    request     = item.request;
     expected_id = checked < ROUTES ? FIRST_ROUTE_ID + checked : checked - ROUTES + 1;
-    if (request.packet_id != expected_id || item.index >= item.sent ||
-        item.data !== flit(item.index, request.destination, request.packet_id) ||
-        item.last !== (item.index == request.length-1))
+    if (request.packet_id != expected_id || item.index >= item.sent || item.data !== flit(
+        item.index, request.destination, request.packet_id
+      ) || item.last !== (item.index == request.length - 1))
       `uvm_fatal("NOC", $sformatf("Wrong data, order or last for packet %0d flit %0d", request.packet_id, item.index))
-    if (item.last)
-      checked++;
+    if (item.last) checked++;
   endfunction
 
-  function void check_phase(uvm_phase phase);
+  // Check the accumulated results after stimulus completes.
+  function void check_phase(input uvm_phase phase  /* Check phase context. */);
     super.check_phase(phase);
     if (checked != ROUTES + PACKETS)
       `uvm_fatal("NOC", $sformatf("Expected %0d completed NoC packets, got %0d", ROUTES + PACKETS, checked))

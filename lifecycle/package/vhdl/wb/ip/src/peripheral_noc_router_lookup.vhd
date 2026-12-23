@@ -40,35 +40,43 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.vhdl_pkg.all;
 
-use work.vhdl_pkg.all;
+-- Decode the header destination and retain its route through the packet.
 
 entity peripheral_noc_router_lookup is
   generic (
+    -- Configure the payload width in bits and the link geometry.
     FLIT_WIDTH : integer := 32;
     DEST_WIDTH : integer := 5;
     DESTS      : integer := 1;
     OUTPUTS    : integer := 1
-    );
+  );
   port (
-    clk : in std_logic;
-    rst : in std_logic;
+    -- Clock and reset for this interface.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
-    ROUTES : in std_logic_vector(DESTS*OUTPUTS-1 downto 0);
+    -- Each destination selects one slice of the output port mask table.
+    routes : in    std_logic_vector(DESTS * OUTPUTS - 1 downto 0);
 
-    in_flit  : in  std_logic_vector(FLIT_WIDTH-1 downto 0);
-    in_last  : in  std_logic;
-    in_valid : in  std_logic;
-    in_ready : out std_logic;
+    -- Incoming flits and packet boundaries use the valid and ready handshake.
+    in_flit  : in    std_logic_vector(FLIT_WIDTH - 1 downto 0);
+    in_last  : in    std_logic;
+    in_valid : in    std_logic;
+    in_ready : out   std_logic;
 
-    out_valid : out std_logic_vector(OUTPUTS-1 downto 0);
-    out_last  : out std_logic;
-    out_flit  : out std_logic_vector(FLIT_WIDTH-1 downto 0);
-    out_ready : in  std_logic_vector(OUTPUTS-1 downto 0)
-    );
-end peripheral_noc_router_lookup;
+    -- Downstream validity and acceptance are tracked per channel.
+    out_valid : out   std_logic_vector(OUTPUTS - 1 downto 0);
+    out_last  : out   std_logic;
+    out_flit  : out   std_logic_vector(FLIT_WIDTH - 1 downto 0);
+    out_ready : in    std_logic_vector(OUTPUTS - 1 downto 0)
+  );
+end entity peripheral_noc_router_lookup;
+
+-- Decode the header destination and retain its route through the packet.
 
 architecture rtl of peripheral_noc_router_lookup is
 
@@ -78,47 +86,54 @@ architecture rtl of peripheral_noc_router_lookup is
 
   component peripheral_noc_router_lookup_slice
     generic (
+      -- Configure the payload width in bits and the link geometry.
       FLIT_WIDTH : integer := 32;
       OUTPUTS    : integer := 7
-      );
+    );
     port (
-      clk : in std_logic;
-      rst : in std_logic;
+      -- Clock and reset for this interface.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
-      in_flit  : in  std_logic_vector(FLIT_WIDTH-1 downto 0);
-      in_last  : in  std_logic;
-      in_valid : in  std_logic_vector(OUTPUTS-1 downto 0);
-      in_ready : out std_logic;
+      -- Incoming flits and packet boundaries use the valid and ready handshake.
+      in_flit  : in    std_logic_vector(FLIT_WIDTH - 1 downto 0);
+      in_last  : in    std_logic;
+      in_valid : in    std_logic_vector(OUTPUTS - 1 downto 0);
+      in_ready : out   std_logic;
 
-      out_valid : out std_logic_vector(OUTPUTS-1 downto 0);
-      out_last  : out std_logic;
-      out_flit  : out std_logic_vector(FLIT_WIDTH-1 downto 0);
-      out_ready : in  std_logic_vector(OUTPUTS-1 downto 0)
-      );
+      -- Downstream validity and acceptance are tracked per channel.
+      out_valid : out   std_logic_vector(OUTPUTS - 1 downto 0);
+      out_last  : out   std_logic;
+      out_flit  : out   std_logic_vector(FLIT_WIDTH - 1 downto 0);
+      out_ready : in    std_logic_vector(OUTPUTS - 1 downto 0)
+    );
   end component;
+
   ------------------------------------------------------------------------------
   -- Variables
   ------------------------------------------------------------------------------
 
   -- We need to track worms and directly encode the output of the
   -- current worm.
-  signal worm     : std_logic_vector(OUTPUTS-1 downto 0);
-  signal nxt_worm : std_logic_vector(OUTPUTS-1 downto 0);
+  signal worm     : std_logic_vector(OUTPUTS - 1 downto 0);
+  signal nxt_worm : std_logic_vector(OUTPUTS - 1 downto 0);
 
   -- This is high if we are in a worm
   signal wormhole : std_logic;
 
   -- Extract destination from flit
-  signal dest : std_logic_vector(DEST_WIDTH-1 downto 0);
+  signal dest : std_logic_vector(DEST_WIDTH - 1 downto 0);
   signal d    : integer;
 
   -- This is the selection signal of the slave, one hot so that it
   -- directly serves as flow control valid
-  signal valid : std_logic_vector(OUTPUTS-1 downto 0);
+  signal valid : std_logic_vector(OUTPUTS - 1 downto 0);
 
+  -- Internal handshake signals used by the FIFO control logic.
   signal in_ready_sgn : std_logic;
 
 begin
+
   ------------------------------------------------------------------------------
   -- Module Body
   ------------------------------------------------------------------------------
@@ -127,15 +142,15 @@ begin
   wormhole <= reduce_or(worm);
 
   -- Extract destination from flit
-  dest <= in_flit(FLIT_WIDTH-1 downto FLIT_WIDTH-DEST_WIDTH);
+  dest <= in_flit(FLIT_WIDTH - 1 downto FLIT_WIDTH - DEST_WIDTH);
   d    <= to_integer(unsigned(dest));
 
   -- Register slice at the output.
-  router_lookup_slice : peripheral_noc_router_lookup_slice
+  u_router_lookup_slice : peripheral_noc_router_lookup_slice
     generic map (
       FLIT_WIDTH => FLIT_WIDTH,
       OUTPUTS    => OUTPUTS
-      )
+    )
     port map (
       clk => clk,
       rst => rst,
@@ -149,11 +164,16 @@ begin
       out_last  => out_last,
       out_flit  => out_flit,
       out_ready => out_ready
-      );
+    );
 
-  processing_0 : process (all)
-    variable route : std_logic_vector(OUTPUTS-1 downto 0);
+  -- Use the destination table for a header and the saved route for the remaining flits.
+  p_decode_destination : process (all)
+
+    -- Destination mask for the current header.
+    variable route : std_logic_vector(OUTPUTS - 1 downto 0);
+
   begin
+
     nxt_worm <= worm;
     valid    <= (others => '0');
 
@@ -162,7 +182,7 @@ begin
       if (in_valid = '1') then
         -- This is a header. Lookup output
         if (d < DESTS) then
-          route := ROUTES(OUTPUTS*(d+1)-1 downto OUTPUTS*d);
+          route := routes(OUTPUTS * (d + 1) - 1 downto OUTPUTS * d);
         else
           route := (others => 'X');
         end if;
@@ -182,10 +202,13 @@ begin
         nxt_worm <= (others => '0');
       end if;
     end if;
-  end process;
 
-  processing_1 : process (clk)
+  end process p_decode_destination;
+
+  -- Keep the packet route until the last flit passes.
+  p_hold_wormhole_route : process (clk)
   begin
+
     if (rising_edge(clk)) then
       if (rst = '1') then
         worm <= (others => '0');
@@ -193,7 +216,9 @@ begin
         worm <= nxt_worm;
       end if;
     end if;
-  end process;
+
+  end process p_hold_wormhole_route;
 
   in_ready <= in_ready_sgn;
-end rtl;
+
+end architecture rtl;

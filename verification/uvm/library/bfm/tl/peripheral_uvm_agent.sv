@@ -38,17 +38,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Coordinate the driver and monitor.
 class peripheral_uvm_agent extends uvm_agent;
   `uvm_component_utils(peripheral_uvm_agent)
+  // Stimulus and observation components.
   peripheral_uvm_driver    driver;
   peripheral_uvm_sequencer sequencer;
   peripheral_uvm_monitor   monitor;
 
-  function new(string name = "peripheral_uvm_agent", uvm_component parent = null);
+  // Register the component with its parent.
+  function new(input string name = "peripheral_uvm_agent",  // UVM instance name.
+               input uvm_component parent = null);  // Enclosing UVM component.
     super.new(name, parent);
   endfunction
 
-  function void build_phase(uvm_phase phase);
+  // Set up component resources before the connection phase.
+  function void build_phase(input uvm_phase phase  /* Build phase context. */);
     super.build_phase(phase);
     if (get_is_active() == UVM_ACTIVE) begin
       driver    = peripheral_uvm_driver::type_id::create("driver", this);
@@ -57,8 +62,8 @@ class peripheral_uvm_agent extends uvm_agent;
     monitor = peripheral_uvm_monitor::type_id::create("monitor", this);
   endfunction
 
-  function void connect_phase(uvm_phase phase);
-    if (get_is_active() == UVM_ACTIVE)
-      driver.seq_item_port.connect(sequencer.seq_item_export);
+  // Connect transaction ports after component construction.
+  function void connect_phase(input uvm_phase phase  /* Connection phase context. */);
+    if (get_is_active() == UVM_ACTIVE) driver.seq_item_port.connect(sequencer.seq_item_export);
   endfunction
 endclass

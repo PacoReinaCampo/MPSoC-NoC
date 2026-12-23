@@ -42,36 +42,45 @@
 
 import peripheral_wb_pkg::*;
 
-module peripheral_testbench;
+// Run the Wishbone tests with class-based stimulus.
+module peripheral_tb;
+  // Simulation clock for the transfer interface.
   bit clk_i;
 
-  always #5 clk_i = ~clk_i;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    clk_i = ~clk_i;
+  end
 
-  peripheral_design_if vif (clk_i);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (clk_i);
 
+  // Connect the Wishbone bus and interrupt signals.
   peripheral_design #(
     .DIMENSIONS(2),
     .MESH_X    (2),
     .MESH_Y    (2)
-  ) dut (
-    .clk_i(vif.clk_i),
-    .rst_i(vif.rst_i),
-    .irq  (vif.irq),
-    .adr_i(vif.adr_i),
-    .dat_i(vif.dat_i),
-    .sel_i(vif.sel_i),
-    .we_i (vif.we_i),
-    .cyc_i(vif.cyc_i),
-    .stb_i(vif.stb_i),
-    .dat_o(vif.dat_o),
-    .ack_o(vif.ack_o),
-    .err_o(vif.err_o)
+  ) u_dut (
+    .clk_i(u_vif.clk_i),
+    .rst_i(u_vif.rst_i),
+    .irq  (u_vif.irq),
+    .adr_i(u_vif.adr_i),
+    .dat_i(u_vif.dat_i),
+    .sel_i(u_vif.sel_i),
+    .we_i (u_vif.we_i),
+    .cyc_i(u_vif.cyc_i),
+    .stb_i(u_vif.stb_i),
+    .dat_o(u_vif.dat_o),
+    .ack_o(u_vif.ack_o),
+    .err_o(u_vif.err_o)
   );
 
-  peripheral_test t1 (vif);
+  // Drive the interface from the class-based test.
+  peripheral_test u_test (u_vif);
 
-  initial begin
+  // Record waveforms from the testbench hierarchy.
+  initial begin : p_capture_waveforms
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_testbench);
+    $dumpvars(0, peripheral_tb);
   end
 endmodule

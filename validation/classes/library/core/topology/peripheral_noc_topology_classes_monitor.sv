@@ -37,42 +37,49 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Capture accepted transfers for checking.
 class peripheral_monitor;
-  peripheral_virtual_interface vif;
+  // Interface handle for transaction-level access.
+  peripheral_virtual_interface_t vif;
   peripheral_scoreboard scoreboard;
-  peripheral_noc_transaction request;
-  int source_lane, output_lane, sent, received;
+  peripheral_noc_transaction_t request;
+  int source_lane;
+  int output_lane;
+  int sent;
+  int received;
   bit active;
 
-  function new(peripheral_virtual_interface vif, peripheral_scoreboard scoreboard);
-    this.vif = vif;
+  // Initialize the monitor with its test resources.
+  function new(input peripheral_virtual_interface_t vif,  // Shared test interface.
+               input peripheral_scoreboard scoreboard);  // Checker for observed transfers.
+    this.vif        = vif;
     this.scoreboard = scoreboard;
   endfunction
 
-  function void expect_packet(peripheral_noc_transaction packet);
-    request = packet;
-    source_lane = 2*request.source + request.channel;
-    output_lane = 2*request.destination + request.channel;
-    sent = 0;
-    received = 0;
-    active = 1;
+  // Initialize the expected destination and transfer counters.
+  function void expect_packet(input peripheral_noc_transaction_t packet  /* Packet under test. */);
+    request     = packet;
+    source_lane = 2 * request.source + request.channel;
+    output_lane = 2 * request.destination + request.channel;
+    sent        = 0;
+    received    = 0;
+    active      = 1;
   endfunction
 
+  // Track handshakes and compare accepted output flits.
   function void observe_cycle();
-    peripheral_noc_sample sample;
+    // Sampled handshake and response information.
+    peripheral_noc_sample_t sample;
 
     if (active) begin
       sample = vif.snapshot(source_lane, output_lane);
       if (sample.unexpected_valid)
         $fatal(1, "Unexpected destination or virtual channel for packet %0d", request.packet_id);
-      if (sample.input_handshake)
-        sent++;
+      if (sample.input_handshake) sent++;
       if (sample.output_handshake) begin
-        scoreboard.compare(request, received, sent, sample.output_data,
-                           sample.output_last);
+        scoreboard.compare(request, received, sent, sample.output_data, sample.output_last);
         received++;
-        if (received == request.length)
-          active = 0;
+        if (received == request.length) active = 0;
       end
     end
   endfunction

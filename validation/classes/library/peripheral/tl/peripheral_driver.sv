@@ -38,31 +38,37 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Drive transactions on the test interface.
 class peripheral_driver;
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) generator_to_driver;
   logic [3:0] next_src;
 
-  function new(mailbox #(peripheral_transaction) generator_to_driver, virtual peripheral_design_if vif);
+  // Initialize the driver with its test resources.
+  function new(input mailbox#(peripheral_transaction) generator_to_driver,  // Queue of generated requests.
+               input virtual peripheral_design_if vif);  // Shared test interface.
     this.generator_to_driver = generator_to_driver;
-    this.vif      = vif;
-    this.next_src = 4'h1;
+    this.vif                 = vif;
+    this.next_src            = 4'h1;
   endfunction
 
+  // Consume requests and drive the transfer signals.
   task run();
+    // Current transfer and its sampled bus values.
     peripheral_transaction tr;
     forever begin
       generator_to_driver.get(tr);
       @(negedge vif.clk);
-      vif.a_valid   = 1'b1;
-      vif.a_opcode  = tr.is_write ? ((tr.strb == 4'hF) ? TL_A_PUT_FULL_DATA : TL_A_PUT_PARTIAL_DATA)
-                                  : TL_A_GET;
-      vif.a_param   = 3'd0;
-      vif.a_size    = 3'd2;
-      vif.a_source  = next_src;
+      vif.a_valid = 1'b1;
+      vif.a_opcode = tr.is_write ? ((tr.strb == 4'hF) ? OPCODE_TL_A_PUT_FULL_DATA : OPCODE_TL_A_PUT_PARTIAL_DATA) :
+        OPCODE_TL_A_GET;
+      vif.a_param = 3'd0;
+      vif.a_size = 3'd2;
+      vif.a_source = next_src;
       vif.a_address = tr.addr;
-      vif.a_mask    = tr.is_write ? tr.strb : 4'hF;
-      vif.a_data    = tr.wdata;
+      vif.a_mask = tr.is_write ? tr.strb : 4'hF;
+      vif.a_data = tr.wdata;
       vif.a_corrupt = 1'b0;
       do @(posedge vif.clk); while (!vif.a_ready);
       @(negedge vif.clk);
@@ -71,7 +77,7 @@ class peripheral_driver;
       do @(posedge vif.clk); while (!vif.d_valid);
       @(negedge vif.clk);
       vif.d_ready = 1'b0;
-      next_src = next_src + 4'h1;
+      next_src    = next_src + 4'h1;
       repeat (tr.wait_cycles) @(posedge vif.clk);
     end
   endtask

@@ -37,26 +37,30 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Connect stimulus and checking components.
 class peripheral_environment;
+  // Agent and checking resources.
   peripheral_agent agent;
   peripheral_generator generator;
   peripheral_scoreboard scoreboard;
 
-  function new(peripheral_virtual_interface vif);
+  // Initialize the environment with its test resources.
+  function new(input peripheral_virtual_interface_t vif  /* Shared test interface. */);
     scoreboard = new();
-    generator = new();
-    agent = new(vif, scoreboard);
+    generator  = new();
+    agent      = new(vif, scoreboard);
   endfunction
 
+  // Wait for all expected comparisons before checking for failures.
   task run();
     agent.driver.reset();
     for (int index = 0; index < ROUTES; index++) begin
+      // Transaction passed to the agent.
       peripheral_transaction transaction;
       transaction = new(route(index));
       agent.transfer(transaction);
     end
-    for (int packet_id = 1; packet_id <= PACKETS; packet_id++)
-      agent.transfer(generator.generate_packet(packet_id));
+    for (int packet_id = 1; packet_id <= PACKETS; packet_id++) agent.transfer(generator.generate_packet(packet_id));
     scoreboard.report_results();
   endtask
 endclass

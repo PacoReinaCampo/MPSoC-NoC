@@ -39,144 +39,215 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-library osvvm;
-use osvvm.CoveragePkg.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
 
+library osvvm;
+  use osvvm.CoveragePkg.all;
+  use work.peripheral_ahb4_pkg.all;
+
+-- Provide the AHB4 reference model interface and coverage bins.
 package peripheral_osvvm_model_pkg is
 
+  -- Match the interface of the osvvm model entity.
   component peripheral_osvvm_model is
     generic (
-    MEM_DEPTH : positive := 64
+      -- Set the number of addressable memory words.
+      MEM_DEPTH : positive := 64
     );
     port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
+      -- AHB clock, active-low reset and transfer controls.
+      hclk    : in    std_logic;
+      hresetn : in    std_logic;
 
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
+      -- Select the slave and supply address, data and transfer attributes.
+      hsel      : in    std_logic;
+      haddr     : in    std_logic_vector(31 downto 0);
+      hwdata    : in    std_logic_vector(31 downto 0);
+      hwrite    : in    std_logic;
+      hsize     : in    std_logic_vector(2 downto 0);
+      hburst    : in    std_logic_vector(2 downto 0);
+      hprot     : in    std_logic_vector(3 downto 0);
+      htrans    : in    std_logic_vector(1 downto 0);
+      hmastlock : in    std_logic;
+      hready    : in    std_logic;
 
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+      -- Read result, transfer completion and error response.
+      hrdata    : out   std_logic_vector(31 downto 0);
+      hreadyout : out   std_logic;
+      hresp     : out   std_logic
     );
   end component peripheral_osvvm_model;
 
+  -- Index coverage for writes, readback and corner cases.
   constant COV_BIN_FULL_WRITE : natural := 0;
   constant COV_BIN_PART_WRITE : natural := 1;
   constant COV_BIN_READBACK   : natural := 2;
   constant COV_BIN_CORNER     : natural := 3;
 
+  -- Index the coverage bins for the four bus transaction classes.
+
   subtype bus_cov_bins_t is CovBinType(0 to 3);
 
+  -- Set up the bus coverage counters and required hit counts.
+
   function init_bus_cov return bus_cov_bins_t;
-  procedure mark_bus_bin(
+  -- Record a bus transaction in its coverage bin.
+
+  procedure mark_bus_bin (
+    -- Track the number of hits in each coverage interval.
     variable bins : inout bus_cov_bins_t;
-    constant idx  : in natural
+    -- Select the coverage bin for this transaction.
+    constant IDX : in natural
   );
-  function all_bus_bins_covered(bins : bus_cov_bins_t) return boolean;
+  -- Check that the bus tests exercised every required transaction class.
+
+  function all_bus_bins_covered (
+    -- Inspect the coverage counters and their minimum hit counts.
+    constant BINS : bus_cov_bins_t
+  ) return boolean;
 
 end package peripheral_osvvm_model_pkg;
 
-package body peripheral_osvvm_model_pkg is
-  function init_bus_cov return bus_cov_bins_t is
-    variable res : bus_cov_bins_t;
-  begin
-    for i in res'range loop
-      res(i) := (
-        BinVal  => (1 => (i, i)),
-        Action  => COV_COUNT,
-        Count   => 0,
-        AtLeast => 1,
-        Weight  => 1
-      );
-    end loop;
-    return res;
-  end function;
+-- Initialize and update the transaction coverage counters.
 
-  procedure mark_bus_bin(
+package body peripheral_osvvm_model_pkg is
+
+  -- Set up the bus coverage counters and required hit counts.
+
+  function init_bus_cov return bus_cov_bins_t is
+
+    -- Construct one counter per coverage class.
+    variable res : bus_cov_bins_t;
+
+  begin
+
+    for i in res'range loop
+
+      res(i) := (
+                  BinVal  => (1 => (i, i)),
+                  Action  => COV_COUNT,
+                  Count   => 0,
+                  AtLeast => 1,
+                  Weight  => 1
+                );
+
+    end loop;
+
+    return res;
+
+  end function init_bus_cov;
+
+  -- Record a bus transaction in its coverage bin.
+
+  procedure mark_bus_bin (
+    -- Track the number of hits in each coverage interval.
     variable bins : inout bus_cov_bins_t;
-    constant idx  : in natural
+    -- Select the coverage bin for this transaction.
+    constant IDX : in natural
   ) is
   begin
-    bins(idx).Count := bins(idx).Count + 1;
-  end procedure;
 
-  function all_bus_bins_covered(bins : bus_cov_bins_t) return boolean is
+    bins(IDX).Count := bins(IDX).Count + 1;
+
+  end procedure mark_bus_bin;
+
+  -- Check that the bus tests exercised every required transaction class.
+
+  function all_bus_bins_covered (
+    -- Inspect the coverage counters and their minimum hit counts.
+    constant BINS : bus_cov_bins_t
+  ) return boolean is
   begin
-    for i in bins'range loop
-      if bins(i).Count < bins(i).AtLeast then
+
+    for i in BINS'range loop
+
+      if BINS(i).Count < BINS(i).AtLeast then
         return false;
       end if;
+
     end loop;
+
     return true;
-  end function;
+
+  end function all_bus_bins_covered;
+
 end package body peripheral_osvvm_model_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_ahb4_pkg.all;
+
+-- Provide the reference response for AHB4 bus transactions.
 
 entity peripheral_osvvm_model is
   generic (
+    -- Set the number of addressable memory words.
     MEM_DEPTH : positive := 64
   );
   port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
+    -- AHB clock, active-low reset and transfer controls.
+    hclk    : in    std_logic;
+    hresetn : in    std_logic;
 
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
+    -- Select the slave and supply address, data and transfer attributes.
+    hsel      : in    std_logic;
+    haddr     : in    std_logic_vector(31 downto 0);
+    hwdata    : in    std_logic_vector(31 downto 0);
+    hwrite    : in    std_logic;
+    hsize     : in    std_logic_vector(2 downto 0);
+    hburst    : in    std_logic_vector(2 downto 0);
+    hprot     : in    std_logic_vector(3 downto 0);
+    htrans    : in    std_logic_vector(1 downto 0);
+    hmastlock : in    std_logic;
+    hready    : in    std_logic;
 
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+    -- Read result, transfer completion and error response.
+    hrdata    : out   std_logic_vector(31 downto 0);
+    hreadyout : out   std_logic;
+    hresp     : out   std_logic
   );
 end entity peripheral_osvvm_model;
 
+-- Implement word storage and the AHB4 response handshake.
+
 architecture behavioral of peripheral_osvvm_model is
+
+  -- Store one data word at each addressable memory index.
+
   type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(31 downto 0);
-  signal memory   : mem_t := (others => (others => '0'));
-  signal active_q : std_logic := '0';
-  signal write_q  : std_logic := '0';
-  signal oob_q    : std_logic := '0';
-  signal err_cyc  : std_logic := '0';
+
+  -- Word storage and registered transfer state.
+  signal memory   : mem_t                         := (others => (others => '0'));
+  signal active_q : std_logic                     := '0';
+  signal write_q  : std_logic                     := '0';
+  signal oob_q    : std_logic                     := '0';
+  signal err_cyc  : std_logic                     := '0';
   signal addr_q   : std_logic_vector(31 downto 0) := (others => '0');
   signal size_q   : std_logic_vector(2 downto 0)  := HSIZE_WORD;
   signal hrdata_q : std_logic_vector(31 downto 0) := (others => '0');
-  signal hready_q : std_logic := '1';
-  signal hresp_q  : std_logic := HRESP_OKAY;
+  signal hready_q : std_logic                     := '1';
+  signal hresp_q  : std_logic                     := HRESP_OKAY;
+
 begin
+
   hrdata    <= hrdata_q;
   hreadyout <= hready_q;
   hresp     <= hresp_q;
 
-  process (hclk, hresetn)
+  -- Pipeline AHB address and data phases with asynchronous active-low reset.
+  p_ahb_transfer : process (hclk, hresetn)
+
+    -- Decode the memory index and prepare the selected data lanes.
     variable idx      : integer range 0 to MEM_DEPTH - 1;
     variable next_idx : integer range 0 to MEM_DEPTH - 1;
     variable next_oob : boolean;
     variable strb     : std_logic_vector(3 downto 0);
     variable word_v   : std_logic_vector(31 downto 0);
+
   begin
+
     if hresetn = '0' then
       memory   <= (others => (others => '0'));
       active_q <= '0';
@@ -199,29 +270,47 @@ begin
         -- Complete previous data phase if it was a valid write
         if active_q = '1' and write_q = '1' and oob_q = '0' then
           idx := to_integer(unsigned(addr_q(7 downto 2)));
+
           case size_q is
+
             when HSIZE_BYTE =>
+
               case addr_q(1 downto 0) is
-                when "00"   => strb := "0001";
-                when "01"   => strb := "0010";
-                when "10"   => strb := "0100";
+
+                when "00" => strb := "0001";
+
+                when "01" => strb := "0010";
+
+                when "10" => strb := "0100";
+
                 when others => strb := "1000";
+
               end case;
+
             when HSIZE_HWORD =>
+
               if addr_q(1) = '1' then
                 strb := "1100";
               else
                 strb := "0011";
               end if;
+
             when others =>
+
               strb := "1111";
+
           end case;
+
           word_v := memory(idx);
+
           for b in 0 to 3 loop
+
             if strb(b) = '1' then
               word_v(8 * b + 7 downto 8 * b) := hwdata(8 * b + 7 downto 8 * b);
             end if;
+
           end loop;
+
           memory(idx) <= word_v;
         end if;
 
@@ -261,5 +350,7 @@ begin
         end if;
       end if;
     end if;
-  end process;
+
+  end process p_ahb_transfer;
+
 end architecture behavioral;

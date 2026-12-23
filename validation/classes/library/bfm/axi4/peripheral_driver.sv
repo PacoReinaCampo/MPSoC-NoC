@@ -38,16 +38,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Drive transactions on the test interface.
 class peripheral_driver;
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) generator_to_driver;
 
-  function new(mailbox #(peripheral_transaction) generator_to_driver, virtual peripheral_design_if vif);
+  // Initialize the driver with its test resources.
+  function new(input mailbox#(peripheral_transaction) generator_to_driver,  // Queue of generated requests.
+               input virtual peripheral_design_if vif);  // Shared test interface.
     this.generator_to_driver = generator_to_driver;
-    this.vif = vif;
+    this.vif                 = vif;
   endfunction
 
+  // Consume requests and drive the transfer signals.
   task run();
+    // Current transfer and its sampled bus values.
     peripheral_transaction tr;
     forever begin
       generator_to_driver.get(tr);
@@ -72,13 +78,13 @@ class peripheral_driver;
         while (vif.wready !== 1'b1) @(posedge vif.aclk);
 
         @(negedge vif.aclk);
-        vif.wvalid  = 1'b0;
-        vif.wlast   = 1'b0;
-        vif.bready  = 1'b1;
+        vif.wvalid = 1'b0;
+        vif.wlast  = 1'b0;
+        vif.bready = 1'b1;
         @(posedge vif.aclk);
         while (vif.bvalid !== 1'b1) @(posedge vif.aclk);
         @(negedge vif.aclk);
-        vif.bready  = 1'b0;
+        vif.bready = 1'b0;
       end else begin
         @(negedge vif.aclk);
         vif.arid    = tr.addr[5:2];
@@ -96,7 +102,7 @@ class peripheral_driver;
         @(posedge vif.aclk);
         while (vif.rvalid !== 1'b1) @(posedge vif.aclk);
         @(negedge vif.aclk);
-        vif.rready  = 1'b0;
+        vif.rready = 1'b0;
       end
     end
   endtask

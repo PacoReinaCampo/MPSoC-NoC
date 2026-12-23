@@ -39,93 +39,119 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_ahb4_pkg.all;
 
+-- Declare the AHB4 component for the test harness.
 package peripheral_osvvm_design_pkg is
 
+  -- Match the interface of the osvvm design entity.
   component peripheral_osvvm_design is
     generic (
-    MEM_DEPTH : positive := 64
+      -- Set the number of addressable memory words.
+      MEM_DEPTH : positive := 64
     );
     port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
+      -- AHB clock, active-low reset and transfer controls.
+      hclk    : in    std_logic;
+      hresetn : in    std_logic;
 
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
+      -- Select the slave and supply address, data and transfer attributes.
+      hsel      : in    std_logic;
+      haddr     : in    std_logic_vector(31 downto 0);
+      hwdata    : in    std_logic_vector(31 downto 0);
+      hwrite    : in    std_logic;
+      hsize     : in    std_logic_vector(2 downto 0);
+      hburst    : in    std_logic_vector(2 downto 0);
+      hprot     : in    std_logic_vector(3 downto 0);
+      htrans    : in    std_logic_vector(1 downto 0);
+      hmastlock : in    std_logic;
+      hready    : in    std_logic;
 
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+      -- Read result, transfer completion and error response.
+      hrdata    : out   std_logic_vector(31 downto 0);
+      hreadyout : out   std_logic;
+      hresp     : out   std_logic
     );
   end component peripheral_osvvm_design;
 
 end package peripheral_osvvm_design_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_ahb4_pkg.all;
+
+-- Implement the AHB4 test target.
 
 entity peripheral_osvvm_design is
   generic (
+    -- Set the number of addressable memory words.
     MEM_DEPTH : positive := 64
   );
   port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
+    -- AHB clock, active-low reset and transfer controls.
+    hclk    : in    std_logic;
+    hresetn : in    std_logic;
 
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
+    -- Select the slave and supply address, data and transfer attributes.
+    hsel      : in    std_logic;
+    haddr     : in    std_logic_vector(31 downto 0);
+    hwdata    : in    std_logic_vector(31 downto 0);
+    hwrite    : in    std_logic;
+    hsize     : in    std_logic_vector(2 downto 0);
+    hburst    : in    std_logic_vector(2 downto 0);
+    hprot     : in    std_logic_vector(3 downto 0);
+    htrans    : in    std_logic_vector(1 downto 0);
+    hmastlock : in    std_logic;
+    hready    : in    std_logic;
 
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+    -- Read result, transfer completion and error response.
+    hrdata    : out   std_logic_vector(31 downto 0);
+    hreadyout : out   std_logic;
+    hresp     : out   std_logic
   );
 end entity peripheral_osvvm_design;
 
+-- Implement word storage and the AHB4 response handshake.
+
 architecture rtl of peripheral_osvvm_design is
+
+  -- Store one data word at each addressable memory index.
+
   type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(31 downto 0);
-  signal memory   : mem_t := (others => (others => '0'));
-  signal active_q : std_logic := '0';
-  signal write_q  : std_logic := '0';
-  signal oob_q    : std_logic := '0';
-  signal err_cyc  : std_logic := '0';
+
+  -- Word storage and registered transfer state.
+  signal memory   : mem_t                         := (others => (others => '0'));
+  signal active_q : std_logic                     := '0';
+  signal write_q  : std_logic                     := '0';
+  signal oob_q    : std_logic                     := '0';
+  signal err_cyc  : std_logic                     := '0';
   signal addr_q   : std_logic_vector(31 downto 0) := (others => '0');
   signal size_q   : std_logic_vector(2 downto 0)  := HSIZE_WORD;
   signal hrdata_q : std_logic_vector(31 downto 0) := (others => '0');
-  signal hready_q : std_logic := '1';
-  signal hresp_q  : std_logic := HRESP_OKAY;
+  signal hready_q : std_logic                     := '1';
+  signal hresp_q  : std_logic                     := HRESP_OKAY;
+
 begin
+
   hrdata    <= hrdata_q;
   hreadyout <= hready_q;
   hresp     <= hresp_q;
 
-  process (hclk, hresetn)
+  -- Pipeline AHB address and data phases with asynchronous active-low reset.
+  p_ahb_transfer : process (hclk, hresetn)
+
+    -- Decode the memory index and prepare the selected data lanes.
     variable idx      : integer range 0 to MEM_DEPTH - 1;
     variable next_idx : integer range 0 to MEM_DEPTH - 1;
     variable next_oob : boolean;
     variable strb     : std_logic_vector(3 downto 0);
     variable word_v   : std_logic_vector(31 downto 0);
+
   begin
+
     if hresetn = '0' then
       memory   <= (others => (others => '0'));
       active_q <= '0';
@@ -148,29 +174,47 @@ begin
         -- Complete previous data phase if it was a valid write
         if active_q = '1' and write_q = '1' and oob_q = '0' then
           idx := to_integer(unsigned(addr_q(7 downto 2)));
+
           case size_q is
+
             when HSIZE_BYTE =>
+
               case addr_q(1 downto 0) is
-                when "00"   => strb := "0001";
-                when "01"   => strb := "0010";
-                when "10"   => strb := "0100";
+
+                when "00" => strb := "0001";
+
+                when "01" => strb := "0010";
+
+                when "10" => strb := "0100";
+
                 when others => strb := "1000";
+
               end case;
+
             when HSIZE_HWORD =>
+
               if addr_q(1) = '1' then
                 strb := "1100";
               else
                 strb := "0011";
               end if;
+
             when others =>
+
               strb := "1111";
+
           end case;
+
           word_v := memory(idx);
+
           for b in 0 to 3 loop
+
             if strb(b) = '1' then
               word_v(8 * b + 7 downto 8 * b) := hwdata(8 * b + 7 downto 8 * b);
             end if;
+
           end loop;
+
           memory(idx) <= word_v;
         end if;
 
@@ -210,5 +254,7 @@ begin
         end if;
       end if;
     end if;
-  end process;
+
+  end process p_ahb_transfer;
+
 end architecture rtl;

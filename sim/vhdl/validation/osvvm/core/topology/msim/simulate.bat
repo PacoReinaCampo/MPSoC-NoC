@@ -51,5 +51,5 @@ if not exist osvvm vlib osvvm
 vmap osvvm osvvm
 vcom -2008 -work osvvm -f system.osvvm.f
 vcom -2008 -f system.vhdl.f
-vsim -c -do run.do work.peripheral_noc_traffic_testbench
+vsim -c -do run.do work.peripheral_noc_traffic_tb
 pause

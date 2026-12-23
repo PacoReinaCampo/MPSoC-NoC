@@ -37,6 +37,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share topology test components across the test environment.
 package peripheral_noc_classes_pkg;
   import peripheral_noc_transaction_pkg::*;
   import peripheral_noc_generator_pkg::*;
@@ -50,13 +51,17 @@ package peripheral_noc_classes_pkg;
   `include "peripheral_noc_topology_classes_agent.sv"
   `include "peripheral_noc_topology_classes_environment.sv"
 
+  // Coordinate the stimulus and completion checks.
   class peripheral_test;
+    // Container for stimulus and checking components.
     peripheral_environment environment;
 
-    function new(peripheral_virtual_interface vif);
+    // Initialize the test with its test resources.
+    function new(input peripheral_virtual_interface_t vif  /* Shared test interface. */);
       environment = new(vif);
     endfunction
 
+    // Launch the verification scenario.
     task run();
       environment.run();
     endtask

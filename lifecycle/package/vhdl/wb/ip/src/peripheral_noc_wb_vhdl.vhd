@@ -39,45 +39,51 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
+  use ieee.std_logic_1164.all;
+
+-- Map the packaged bus pins to the native NoC peripheral interface.
 
 entity peripheral_noc_wb_vhdl is
   port (
     -- Common and peripheral signals
-    clk_i                     : in  std_logic;
-    rst_i                     : in  std_logic;
-    irq                       : out std_logic;
+    clk_i : in    std_logic;
+    rst_i : in    std_logic;
+    irq   : out   std_logic;
 
     -- Wishbone slave interface
-    s_wb_adr                  : in  std_logic_vector(31 downto 0);
-    s_wb_dat_mosi             : in  std_logic_vector(31 downto 0);
-    s_wb_sel                  : in  std_logic_vector(3 downto 0);
-    s_wb_we                   : in  std_logic;
-    s_wb_cyc                  : in  std_logic;
-    s_wb_stb                  : in  std_logic;
-    s_wb_dat_miso             : out std_logic_vector(31 downto 0);
-    s_wb_ack                  : out std_logic;
-    s_wb_err                  : out std_logic
+    s_wb_adr      : in    std_logic_vector(31 downto 0);
+    s_wb_dat_mosi : in    std_logic_vector(31 downto 0);
+    s_wb_sel      : in    std_logic_vector(3 downto 0);
+    s_wb_we       : in    std_logic;
+    s_wb_cyc      : in    std_logic;
+    s_wb_stb      : in    std_logic;
+    s_wb_dat_miso : out   std_logic_vector(31 downto 0);
+    s_wb_ack      : out   std_logic;
+    s_wb_err      : out   std_logic
   );
 end entity peripheral_noc_wb_vhdl;
 
+-- Keep the IP bus naming separate from the core port names.
+
 architecture rtl of peripheral_noc_wb_vhdl is
+
 begin
 
+  -- Connect the packaged ports to the NoC bus interface.
   u_peripheral : entity work.peripheral_noc_wb
     port map (
-      clk_i                     => clk_i,
-      rst_i                     => rst_i,
-      irq                       => irq,
-      adr_i                     => s_wb_adr,
-      dat_i                     => s_wb_dat_mosi,
-      sel_i                     => s_wb_sel,
-      we_i                      => s_wb_we,
-      cyc_i                     => s_wb_cyc,
-      stb_i                     => s_wb_stb,
-      dat_o                     => s_wb_dat_miso,
-      ack_o                     => s_wb_ack,
-      err_o                     => s_wb_err
+      clk_i => clk_i,
+      rst_i => rst_i,
+      irq   => irq,
+      adr_i => s_wb_adr,
+      dat_i => s_wb_dat_mosi,
+      sel_i => s_wb_sel,
+      we_i  => s_wb_we,
+      cyc_i => s_wb_cyc,
+      stb_i => s_wb_stb,
+      dat_o => s_wb_dat_miso,
+      ack_o => s_wb_ack,
+      err_o => s_wb_err
     );
 
 end architecture rtl;

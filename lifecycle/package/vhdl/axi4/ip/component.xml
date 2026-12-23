@@ -436,7 +436,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>6f82770e</spirit:value>
+            <spirit:value>e3d2a736</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -452,7 +452,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>6f82770e</spirit:value>
+            <spirit:value>e3d2a736</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -1278,7 +1278,7 @@
       <spirit:file>
         <spirit:name>src/peripheral_noc_axi4_vhdl.vhd</spirit:name>
         <spirit:fileType>vhdlSource</spirit:fileType>
-        <spirit:userFileType>CHECKSUM_30f441ef</spirit:userFileType>
+        <spirit:userFileType>CHECKSUM_30fa3288</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
@@ -1397,7 +1397,7 @@
       <xilinx:xilinxVersion>2022.2</xilinx:xilinxVersion>
       <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="93f2da9f"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="c930e363"/>
-      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="eff7284a"/>
+      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="71740e08"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="a358edc4"/>
       <xilinx:checksum xilinx:scope="parameters" xilinx:value="68104f5b"/>
     </xilinx:packagingInfo>

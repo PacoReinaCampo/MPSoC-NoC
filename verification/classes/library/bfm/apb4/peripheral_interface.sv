@@ -38,9 +38,12 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle APB requests and responses for the test environment.
 interface peripheral_design_if (
+  // Clock for the APB transfer interface.
   input logic pclk
 );
+  // APB reset, request and response signals.
   logic                  presetn;
   logic [PADDR_SIZE-1:0] paddr;
   logic [           2:0] pprot;

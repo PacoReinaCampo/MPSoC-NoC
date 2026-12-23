@@ -63,10 +63,10 @@ build:
 	fi; \
 	set -- $(foreach pkg,$(OSVVM_PACKAGES),"$$source_dir/$(pkg).vhd"); \
 	xvhdl --2008 --work osvvm "$$@"
-	xelab peripheral_noc_traffic_testbench -prj system.prj -L osvvm -timescale 1ns/1ps
+	xelab peripheral_noc_traffic_tb -prj system.prj -L osvvm -timescale 1ns/1ps
 
 simulate: build
-	xsim -R peripheral_noc_traffic_testbench
+	xsim -R peripheral_noc_traffic_tb
 	grep -Fq "$(PASS_MESSAGE)" xsim.log
 
 clean:

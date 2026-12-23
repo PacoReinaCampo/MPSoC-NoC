@@ -45,10 +45,10 @@
 all: build simulate
 
 build:
-	xelab peripheral_noc_traffic_testbench -prj system.prj -timescale 1ns/1ps
+	xelab peripheral_noc_traffic_tb -prj system.prj -timescale 1ns/1ps
 
 simulate: build
-	xsim -R peripheral_noc_traffic_testbench
+	xsim -R peripheral_noc_traffic_tb
 	grep -Fq "NoC suite PASS" xsim.log
 
 clean:

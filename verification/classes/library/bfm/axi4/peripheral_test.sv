@@ -38,18 +38,23 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Reset the AXI4 interface and launch the class-based test.
 module peripheral_test (
+  // Access the AXI4 bus through the shared test interface.
   peripheral_design_if vif
 );
+  // Container for stimulus and checking components.
   peripheral_environment environment;
 
-  initial begin
+  // Start the bus test after simulation initialization.
+  initial begin : p_run_test
     environment = new(vif);
     apply_reset();
     environment.agent.generator.count = 8;
     environment.run();
   end
 
+  // Hold the bus idle during reset and release it before stimulus starts.
   task apply_reset();
     vif.aresetn  = 1'b0;
     vif.awid     = 4'd0;
@@ -81,7 +86,7 @@ module peripheral_test (
     vif.arvalid  = 1'b0;
     vif.rready   = 1'b0;
     repeat (3) @(negedge vif.aclk);
-    vif.aresetn  = 1'b1;
+    vif.aresetn = 1'b1;
     @(negedge vif.aclk);
   endtask
 endmodule

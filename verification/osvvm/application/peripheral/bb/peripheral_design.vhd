@@ -39,14 +39,17 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_bb_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_bb_pkg.all;
 
+-- Declare the BB component for the test harness.
 package peripheral_osvvm_design_pkg is
 
+  -- Match the interface of the osvvm design entity.
   component peripheral_osvvm_design is
     generic (
+      -- Configure the mesh extent, channels, buffering and peripheral address map.
       DIMENSIONS      : positive                      := 2;
       MESH_X          : positive                      := 2;
       MESH_Y          : positive                      := 2;
@@ -58,26 +61,30 @@ package peripheral_osvvm_design_pkg is
       BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000180"
     );
     port (
-    mclk     : in  std_logic;
-    puc_rst  : in  std_logic;
-    irq      : out std_logic;
-    per_addr : in  std_logic_vector(BB_ADDR_WIDTH-1 downto 0);
-    per_en   : in  std_logic;
-    per_we   : in  std_logic_vector(BB_WE_WIDTH-1 downto 0);
-    per_din  : in  std_logic_vector(BB_DATA_WIDTH-1 downto 0);
-    per_dout : out std_logic_vector(BB_DATA_WIDTH-1 downto 0)
+      -- Peripheral clock, active-high reset and register interface.
+      mclk     : in    std_logic;
+      puc_rst  : in    std_logic;
+      irq      : out   std_logic;
+      per_addr : in    std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
+      per_en   : in    std_logic;
+      per_we   : in    std_logic_vector(BB_WE_WIDTH - 1 downto 0);
+      per_din  : in    std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
+      per_dout : out   std_logic_vector(BB_DATA_WIDTH - 1 downto 0)
     );
   end component peripheral_osvvm_design;
 
 end package peripheral_osvvm_design_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_bb_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_bb_pkg.all;
+
+-- Wrap the NoC peripheral for BB register access.
 
 entity peripheral_osvvm_design is
   generic (
+    -- Configure the mesh extent, channels, buffering and peripheral address map.
     DIMENSIONS      : positive                      := 2;
     MESH_X          : positive                      := 2;
     MESH_Y          : positive                      := 2;
@@ -89,20 +96,26 @@ entity peripheral_osvvm_design is
     BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000180"
   );
   port (
-    mclk     : in  std_logic;
-    puc_rst  : in  std_logic;
-    irq      : out std_logic;
-    per_addr : in  std_logic_vector(BB_ADDR_WIDTH-1 downto 0);
-    per_en   : in  std_logic;
-    per_we   : in  std_logic_vector(BB_WE_WIDTH-1 downto 0);
-    per_din  : in  std_logic_vector(BB_DATA_WIDTH-1 downto 0);
-    per_dout : out std_logic_vector(BB_DATA_WIDTH-1 downto 0)
+    -- Peripheral clock, active-high reset and register interface.
+    mclk     : in    std_logic;
+    puc_rst  : in    std_logic;
+    irq      : out   std_logic;
+    per_addr : in    std_logic_vector(BB_ADDR_WIDTH - 1 downto 0);
+    per_en   : in    std_logic;
+    per_we   : in    std_logic_vector(BB_WE_WIDTH - 1 downto 0);
+    per_din  : in    std_logic_vector(BB_DATA_WIDTH - 1 downto 0);
+    per_dout : out   std_logic_vector(BB_DATA_WIDTH - 1 downto 0)
   );
 end entity peripheral_osvvm_design;
 
+-- Forward mesh parameters and bus signals to the NoC instance.
+
 architecture rtl of peripheral_osvvm_design is
+
 begin
-  noc_dut : entity work.peripheral_noc_bb
+
+  -- Connect the BB register bus and interrupt to the configured mesh.
+  u_noc_dut : entity work.peripheral_noc_bb
     generic map (
       DIMENSIONS      => DIMENSIONS,
       MESH_X          => MESH_X,
@@ -115,8 +128,14 @@ begin
       BASE_ADDR       => BASE_ADDR
     )
     port map (
-      mclk => mclk, puc_rst => puc_rst, irq => irq,
-      per_addr => per_addr, per_en => per_en, per_we => per_we,
-      per_din => per_din, per_dout => per_dout
+      mclk     => mclk,
+      puc_rst  => puc_rst,
+      irq      => irq,
+      per_addr => per_addr,
+      per_en   => per_en,
+      per_we   => per_we,
+      per_din  => per_din,
+      per_dout => per_dout
     );
+
 end architecture rtl;

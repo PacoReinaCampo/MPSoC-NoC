@@ -38,35 +38,48 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Construct the stimulus transactions.
 class peripheral_generator;
-  localparam logic [31:0] BASE_ADDR      = 32'h0000_0000;
-  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
-  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
-  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
-  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
-  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
-  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
+  // Tile address range for register access.
+  localparam logic [31:0] BASE_ADDR = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DATA = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS = 32'h0000_0014;
   localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
-  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
+  localparam logic [31:0] REG_NODE_INFO = 32'h0000_001C;
 
+  // Number of stimulus iterations.
   int count;
   mailbox #(peripheral_transaction) generator_to_driver;
 
-  function new(mailbox #(peripheral_transaction) generator_to_driver);
+  // Initialize the generator with its test resources.
+  function new(input mailbox#(peripheral_transaction) generator_to_driver  /* Queue of generated requests. */);
     this.generator_to_driver = generator_to_driver;
-    this.count = 4;
+    this.count               = 4;
   endfunction
 
-  function logic [31:0] tile_addr(int tile, logic [31:0] reg_off);
+  // Map a register offset into the selected 32-byte tile window.
+  function logic [31:0] tile_addr(input int tile,  // Tile index.
+                                  input logic [31:0] reg_off);  // Byte offset within the tile.
     return BASE_ADDR + (tile * 32) + reg_off;
   endfunction
 
+  // Count the transfers that the scoreboard must observe.
   function int total_transactions();
     // 4 NODE_INFO + 2*count TX_DATA R/W + 3 packets (9 + 10 + 9 = 28) + 3 errors
     return 4 + (2 * count) + 28 + 3;
   endfunction
 
-  task put_txn(logic [31:0] addr, logic [31:0] wdata, logic [3:0] strb, bit is_wr, int wait_c = 0);
+  // Enqueue a register access with optional recovery cycles.
+  task put_txn(input logic [31:0] addr,  // Target address.
+               input logic [31:0] wdata,  // Write payload.
+               input logic [3:0] strb,  // Write byte strobes.
+               input bit is_wr,  // Select a write transfer.
+               input int wait_c = 0);  // Delay after the transfer in cycles.
+    // Current transfer and its sampled bus values.
     peripheral_transaction tr = new();
     tr.addr        = addr;
     tr.wdata       = wdata;
@@ -76,7 +89,11 @@ class peripheral_generator;
     generator_to_driver.put(tr);
   endtask
 
-  task send_packet(int src_tile, int dst_tile, logic [31:0] payload, bit irq_first);
+  // Program the source, then inspect receive status and interrupt behavior.
+  task send_packet(input int src_tile,  // Transmitting tile.
+                   input int dst_tile,  // Receiving tile.
+                   input logic [31:0] payload,  // Transmit data word.
+                   input bit irq_first);  // Enable the interrupt before transmission.
     if (irq_first) begin
       put_txn(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001, 4'hF, 1'b1);
     end
@@ -87,14 +104,16 @@ class peripheral_generator;
       put_txn(tile_addr(dst_tile, REG_STATUS), 32'h0, 4'hF, 1'b0);
       put_txn(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0001, 4'hF, 1'b1);
     end
-    put_txn(tile_addr(dst_tile, REG_STATUS),     32'h0, 4'hF, 1'b0);
-    put_txn(tile_addr(dst_tile, REG_RX_SOURCE),  32'h0, 4'hF, 1'b0);
-    put_txn(tile_addr(dst_tile, REG_RX_DATA),    32'h0, 4'hF, 1'b0);
-    put_txn(tile_addr(dst_tile, REG_STATUS),     32'h0, 4'hF, 1'b0);
+    put_txn(tile_addr(dst_tile, REG_STATUS), 32'h0, 4'hF, 1'b0);
+    put_txn(tile_addr(dst_tile, REG_RX_SOURCE), 32'h0, 4'hF, 1'b0);
+    put_txn(tile_addr(dst_tile, REG_RX_DATA), 32'h0, 4'hF, 1'b0);
+    put_txn(tile_addr(dst_tile, REG_STATUS), 32'h0, 4'hF, 1'b0);
     put_txn(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000, 4'hF, 1'b1);
   endtask
 
+  // Produce the directed and randomized stimulus.
   task run();
+    // Generated write and associated transaction data.
     peripheral_transaction wr_tr;
     // 1. Geometry discovery (NODE_INFO for tiles 0..3)
     for (int t = 0; t < 4; t++) begin
@@ -115,8 +134,8 @@ class peripheral_generator;
     send_packet(3, 0, 32'hCAFE_BABE, 1'b0);
     send_packet(1, 1, 32'h1357_9BDF, 1'b1);
     // 4. Protocol error checks: OOB, invalid TX_DEST, read-only NODE_INFO
-    put_txn(BASE_ADDR + 32'h0000_0400, 32'h0,          4'hF, 1'b0);
-    put_txn(tile_addr(0, REG_TX_DEST), 32'h0000_0004,  4'hF, 1'b1);
+    put_txn(BASE_ADDR + 32'h0000_0400, 32'h0, 4'hF, 1'b0);
+    put_txn(tile_addr(0, REG_TX_DEST), 32'h0000_0004, 4'hF, 1'b1);
     put_txn(tile_addr(0, REG_NODE_INFO), 32'h5555_5555, 4'hF, 1'b1);
   endtask
 endclass

@@ -38,11 +38,15 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle TileLink requests and responses for the test environment.
 interface peripheral_design_if #(
+  // Bus width and target configuration.
   parameter int SOURCE_WIDTH = 4
 ) (
+  // Clock for the TileLink transfer interface.
   input logic clk
 );
+  // Reset and channel handshake signals.
   logic                    rst;
   logic                    irq;
   logic                    a_valid;

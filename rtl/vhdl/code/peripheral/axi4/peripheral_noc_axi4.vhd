@@ -39,14 +39,16 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.vhdl_pkg.all;
+  use work.peripheral_axi4_pkg.all;
 
-use work.vhdl_pkg.all;
-use work.peripheral_axi4_pkg.all;
+-- Bridge the AXI4 register interface to the per-tile transmit and receive endpoints.
 
 entity peripheral_noc_axi4 is
   generic (
+    -- Choose the number of mesh axes and their extents.
     DIMENSIONS      : positive                      := 2;
     MESH_X          : positive                      := 2;
     MESH_Y          : positive                      := 2;
@@ -57,64 +59,67 @@ entity peripheral_noc_axi4 is
     BUFFER_SIZE_OUT : positive                      := 4;
     ID_WIDTH        : positive                      := 4;
     BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
-    );
+  );
   port (
-    aclk     : in  std_logic;
-    aresetn  : in  std_logic;
+    -- Clock and reset for this interface.
+    aclk    : in    std_logic;
+    aresetn : in    std_logic;
 
     -- Active-high level interrupt from any enabled receive mailbox
-    irq      : out std_logic;
+    irq : out   std_logic;
 
     -- AXI4 Write Address Channel (AW)
-    awid     : in  std_logic_vector(ID_WIDTH-1 downto 0);
-    awaddr   : in  std_logic_vector(31 downto 0);
-    awlen    : in  std_logic_vector(7 downto 0);
-    awsize   : in  std_logic_vector(2 downto 0);
-    awburst  : in  std_logic_vector(1 downto 0);
-    awlock   : in  std_logic;
-    awcache  : in  std_logic_vector(3 downto 0);
-    awprot   : in  std_logic_vector(2 downto 0);
-    awqos    : in  std_logic_vector(3 downto 0);
-    awregion : in  std_logic_vector(3 downto 0);
-    awvalid  : in  std_logic;
-    awready  : out std_logic;
+    awid     : in    std_logic_vector(ID_WIDTH - 1 downto 0);
+    awaddr   : in    std_logic_vector(31 downto 0);
+    awlen    : in    std_logic_vector(7 downto 0);
+    awsize   : in    std_logic_vector(2 downto 0);
+    awburst  : in    std_logic_vector(1 downto 0);
+    awlock   : in    std_logic;
+    awcache  : in    std_logic_vector(3 downto 0);
+    awprot   : in    std_logic_vector(2 downto 0);
+    awqos    : in    std_logic_vector(3 downto 0);
+    awregion : in    std_logic_vector(3 downto 0);
+    awvalid  : in    std_logic;
+    awready  : out   std_logic;
 
     -- AXI4 Write Data Channel (W)
-    wdata    : in  std_logic_vector(31 downto 0);
-    wstrb    : in  std_logic_vector(3 downto 0);
-    wlast    : in  std_logic;
-    wvalid   : in  std_logic;
-    wready   : out std_logic;
+    wdata  : in    std_logic_vector(31 downto 0);
+    wstrb  : in    std_logic_vector(3 downto 0);
+    wlast  : in    std_logic;
+    wvalid : in    std_logic;
+    wready : out   std_logic;
 
     -- AXI4 Write Response Channel (B)
-    bid      : out std_logic_vector(ID_WIDTH-1 downto 0);
-    bresp    : out std_logic_vector(1 downto 0);
-    bvalid   : out std_logic;
-    bready   : in  std_logic;
+    bid    : out   std_logic_vector(ID_WIDTH - 1 downto 0);
+    bresp  : out   std_logic_vector(1 downto 0);
+    bvalid : out   std_logic;
+    bready : in    std_logic;
 
     -- AXI4 Read Address Channel (AR)
-    arid     : in  std_logic_vector(ID_WIDTH-1 downto 0);
-    araddr   : in  std_logic_vector(31 downto 0);
-    arlen    : in  std_logic_vector(7 downto 0);
-    arsize   : in  std_logic_vector(2 downto 0);
-    arburst  : in  std_logic_vector(1 downto 0);
-    arlock   : in  std_logic;
-    arcache  : in  std_logic_vector(3 downto 0);
-    arprot   : in  std_logic_vector(2 downto 0);
-    arqos    : in  std_logic_vector(3 downto 0);
-    arregion : in  std_logic_vector(3 downto 0);
-    arvalid  : in  std_logic;
-    arready  : out std_logic;
+    arid     : in    std_logic_vector(ID_WIDTH - 1 downto 0);
+    araddr   : in    std_logic_vector(31 downto 0);
+    arlen    : in    std_logic_vector(7 downto 0);
+    arsize   : in    std_logic_vector(2 downto 0);
+    arburst  : in    std_logic_vector(1 downto 0);
+    arlock   : in    std_logic;
+    arcache  : in    std_logic_vector(3 downto 0);
+    arprot   : in    std_logic_vector(2 downto 0);
+    arqos    : in    std_logic_vector(3 downto 0);
+    arregion : in    std_logic_vector(3 downto 0);
+    arvalid  : in    std_logic;
+    arready  : out   std_logic;
 
     -- AXI4 Read Data Channel (R)
-    rid      : out std_logic_vector(ID_WIDTH-1 downto 0);
-    rdata    : out std_logic_vector(31 downto 0);
-    rresp    : out std_logic_vector(1 downto 0);
-    rlast    : out std_logic;
-    rvalid   : out std_logic;
-    rready   : in  std_logic
-    );
-end peripheral_noc_axi4;
+    rid    : out   std_logic_vector(ID_WIDTH - 1 downto 0);
+    rdata  : out   std_logic_vector(31 downto 0);
+    rresp  : out   std_logic_vector(1 downto 0);
+    rlast  : out   std_logic;
+    rvalid : out   std_logic;
+    rready : in    std_logic
+  );
+end entity peripheral_noc_axi4;
+
+-- Decode tile accesses and pass packet headers and payloads through the selected mesh.
 
 architecture rtl of peripheral_noc_axi4 is
 
@@ -124,6 +129,7 @@ architecture rtl of peripheral_noc_axi4 is
 
   component peripheral_noc_mesh2d
     generic (
+      -- Configure the payload width in bits and the link geometry.
       FLIT_WIDTH       : integer := 32;
       CHANNELS         : integer := 1;
       ENABLE_VCHANNELS : integer := 1;
@@ -132,23 +138,25 @@ architecture rtl of peripheral_noc_axi4 is
       BUFFER_SIZE_IN   : integer := 4;
       BUFFER_SIZE_OUT  : integer := 4;
       NODES            : integer := 4
-      );
+    );
     port (
-      clk       : in  std_logic;
-      rst       : in  std_logic;
-      in_flit   : in  std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-      in_last   : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      in_valid  : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      in_ready  : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_flit  : out std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-      out_last  : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_valid : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_ready : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0)
-      );
+      -- Clock and reset for this interface.
+      clk       : in    std_logic;
+      rst       : in    std_logic;
+      in_flit   : in    std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+      in_last   : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      in_valid  : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      in_ready  : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_flit  : out   std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+      out_last  : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_valid : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_ready : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)
+    );
   end component;
 
   component peripheral_noc_mesh3d
     generic (
+      -- Configure the payload width in bits and the link geometry.
       FLIT_WIDTH       : integer := 32;
       CHANNELS         : integer := 1;
       ENABLE_VCHANNELS : integer := 1;
@@ -158,23 +166,25 @@ architecture rtl of peripheral_noc_axi4 is
       BUFFER_SIZE_IN   : integer := 4;
       BUFFER_SIZE_OUT  : integer := 4;
       NODES            : integer := 8
-      );
+    );
     port (
-      clk       : in  std_logic;
-      rst       : in  std_logic;
-      in_flit   : in  std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-      in_last   : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      in_valid  : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      in_ready  : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_flit  : out std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-      out_last  : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_valid : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_ready : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0)
-      );
+      -- Clock and reset for this interface.
+      clk       : in    std_logic;
+      rst       : in    std_logic;
+      in_flit   : in    std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+      in_last   : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      in_valid  : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      in_ready  : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_flit  : out   std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+      out_last  : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_valid : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_ready : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)
+    );
   end component;
 
   component peripheral_noc_mesh4d
     generic (
+      -- Configure the payload width in bits and the link geometry.
       FLIT_WIDTH       : integer := 32;
       CHANNELS         : integer := 1;
       ENABLE_VCHANNELS : integer := 1;
@@ -185,148 +195,49 @@ architecture rtl of peripheral_noc_axi4 is
       BUFFER_SIZE_IN   : integer := 4;
       BUFFER_SIZE_OUT  : integer := 4;
       NODES            : integer := 16
-      );
+    );
     port (
-      clk       : in  std_logic;
-      rst       : in  std_logic;
-      in_flit   : in  std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-      in_last   : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      in_valid  : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      in_ready  : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_flit  : out std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-      out_last  : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_valid : out std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-      out_ready : in  std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0)
-      );
+      -- Clock and reset for this interface.
+      clk       : in    std_logic;
+      rst       : in    std_logic;
+      in_flit   : in    std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+      in_last   : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      in_valid  : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      in_ready  : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_flit  : out   std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+      out_last  : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_valid : out   std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+      out_ready : in    std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
   -- Helper Functions
   ------------------------------------------------------------------------------
 
+  -- Use a unit extent for dimensions absent from this topology.
+
   function eff_dim (
-    dims    : positive;
+    -- Topology rank, selected axis and configured extent.
+    dims : positive;
     min_dim : positive;
-    val     : positive
-    ) return positive is
+    val : positive
+  ) return positive is
   begin
+
     if dims >= min_dim then
       return val;
     else
       return 1;
     end if;
+
   end function eff_dim;
-
-  function axi_lanes (
-    addr_lo : std_logic_vector(1 downto 0);
-    sz      : std_logic_vector(2 downto 0)
-    ) return std_logic_vector is
-  begin
-    case sz is
-      when AXI_BURST_SIZE_BYTE =>
-        case addr_lo is
-          when "00"   => return "0001";
-          when "01"   => return "0010";
-          when "10"   => return "0100";
-          when others => return "1000";
-        end case;
-      when AXI_BURST_SIZE_HALF =>
-        if addr_lo(0) = '1' then
-          return "0000";
-        elsif addr_lo(1) = '1' then
-          return "1100";
-        else
-          return "0011";
-        end if;
-      when AXI_BURST_SIZE_WORD =>
-        if addr_lo = "00" then
-          return "1111";
-        else
-          return "0000";
-        end if;
-      when others =>
-        return "0000";
-    end case;
-  end function axi_lanes;
-
-  function expand_mask (
-    m : std_logic_vector(3 downto 0)
-    ) return std_logic_vector is
-    variable res : std_logic_vector(31 downto 0);
-  begin
-    for b in 0 to 3 loop
-      if m(b) = '1' then
-        res(8*b+7 downto 8*b) := x"FF";
-      else
-        res(8*b+7 downto 8*b) := x"00";
-      end if;
-    end loop;
-    return res;
-  end function expand_mask;
-
-  function axi_burst_ok (
-    addr     : std_logic_vector(31 downto 0);
-    count    : unsigned(8 downto 0);
-    sz       : std_logic_vector(2 downto 0);
-    burst    : std_logic_vector(1 downto 0);
-    lock_bit : std_logic
-    ) return boolean is
-    variable step_v  : natural;
-    variable low_off : natural;
-    variable cnt_n   : natural;
-  begin
-    if axi_lanes(addr(1 downto 0), sz) = "0000" or lock_bit = '1' or burst = AXI_BURST_TYPE_RSRV then
-      return false;
-    end if;
-
-    step_v  := to_integer(shift_left(to_unsigned(1, 8), to_integer(unsigned(sz))));
-    low_off := to_integer(unsigned(addr(11 downto 0)));
-    cnt_n   := to_integer(count);
-
-    if burst = AXI_BURST_TYPE_FIXED then
-      return (cnt_n <= 16) and ((low_off + step_v) <= 4096);
-    elsif burst = AXI_BURST_TYPE_INCR then
-      return ((low_off + cnt_n * step_v) <= 4096);
-    else
-      return (cnt_n = 2) or (cnt_n = 4) or (cnt_n = 8) or (cnt_n = 16);
-    end if;
-  end function axi_burst_ok;
-
-  function axi_burst_next (
-    addr  : std_logic_vector(31 downto 0);
-    count : unsigned(8 downto 0);
-    sz    : std_logic_vector(2 downto 0);
-    burst : std_logic_vector(1 downto 0)
-    ) return std_logic_vector is
-    variable addr_u    : unsigned(31 downto 0);
-    variable step_u    : unsigned(31 downto 0);
-    variable span_u    : unsigned(31 downto 0);
-    variable wrap_mask : unsigned(31 downto 0);
-    variable sh_n      : natural;
-  begin
-    if burst = AXI_BURST_TYPE_FIXED or unsigned(sz) > 2 then
-      return addr;
-    end if;
-
-    sh_n   := to_integer(unsigned(sz));
-    addr_u := unsigned(addr);
-    step_u := shift_left(to_unsigned(1, 32), sh_n);
-    span_u := shift_left(resize(count, 32), sh_n);
-
-    if burst = AXI_BURST_TYPE_WRAP and span_u > 0 then
-      wrap_mask := span_u - 1;
-      if (addr_u and wrap_mask) = (span_u - step_u) then
-        return std_logic_vector(addr_u - (span_u - step_u));
-      end if;
-    end if;
-
-    return std_logic_vector(addr_u + step_u);
-  end function axi_burst_next;
 
   ------------------------------------------------------------------------------
   -- Constants
   ------------------------------------------------------------------------------
 
+  -- Flit width and derived mesh geometry for the register interface.
   constant FLIT_WIDTH  : integer  := 32;
   constant EFF_Z       : positive := eff_dim(DIMENSIONS, 3, MESH_Z);
   constant EFF_T       : positive := eff_dim(DIMENSIONS, 4, MESH_T);
@@ -345,46 +256,50 @@ architecture rtl of peripheral_noc_axi4 is
   constant REG_NODE_INFO  : std_logic_vector(2 downto 0) := "111";
 
   -- Endpoint TX FSM states (2-flit wormhole packet: header + payload)
-  constant TX_IDLE    : std_logic_vector(1 downto 0) := "00";
-  constant TX_HEADER  : std_logic_vector(1 downto 0) := "01";
-  constant TX_PAYLOAD : std_logic_vector(1 downto 0) := "10";
+  constant STATE_TX_IDLE    : std_logic_vector(1 downto 0) := "00";
+  constant STATE_TX_HEADER  : std_logic_vector(1 downto 0) := "01";
+  constant STATE_TX_PAYLOAD : std_logic_vector(1 downto 0) := "10";
 
   -- Endpoint RX FSM states
-  constant RX_WAIT_HDR  : std_logic := '0';
-  constant RX_WAIT_DATA : std_logic := '1';
+  constant STATE_RX_WAIT_HDR  : std_logic := '0';
+  constant STATE_RX_WAIT_DATA : std_logic := '1';
 
   ------------------------------------------------------------------------------
   -- Variables
   ------------------------------------------------------------------------------
 
+  -- Reset distributed to the mesh and router logic.
   signal noc_rst : std_logic;
 
   -- Core NoC mesh local port interfaces
-  signal mesh_in_flit   : std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-  signal mesh_in_last   : std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-  signal mesh_in_valid  : std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-  signal mesh_in_ready  : std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
+  signal mesh_in_flit  : std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+  signal mesh_in_last  : std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+  signal mesh_in_valid : std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+  signal mesh_in_ready : std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
 
-  signal mesh_out_flit  : std_logic_3array(NODES-1 downto 0)(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-  signal mesh_out_last  : std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-  signal mesh_out_valid : std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
-  signal mesh_out_ready : std_logic_matrix(NODES-1 downto 0)(CHANNELS-1 downto 0);
+  -- Return traffic from the mesh to the tile mailboxes.
+  signal mesh_out_flit  : std_logic_3array_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+  signal mesh_out_last  : std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+  signal mesh_out_valid : std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
+  signal mesh_out_ready : std_logic_matrix_t(NODES - 1 downto 0)(CHANNELS - 1 downto 0);
 
   -- Per-tile endpoint registers
-  signal tx_data_q     : std_logic_matrix(NODES-1 downto 0)(31 downto 0);
-  signal tx_dest_q     : std_logic_matrix(NODES-1 downto 0)(7 downto 0);
-  signal tx_pkt_data_q : std_logic_matrix(NODES-1 downto 0)(31 downto 0);
-  signal tx_pkt_dest_q : std_logic_matrix(NODES-1 downto 0)(7 downto 0);
-  signal tx_state_q    : std_logic_matrix(NODES-1 downto 0)(1 downto 0);
+  signal tx_data_q     : std_logic_matrix_t(NODES - 1 downto 0)(31 downto 0);
+  signal tx_dest_q     : std_logic_matrix_t(NODES - 1 downto 0)(7 downto 0);
+  signal tx_pkt_data_q : std_logic_matrix_t(NODES - 1 downto 0)(31 downto 0);
+  signal tx_pkt_dest_q : std_logic_matrix_t(NODES - 1 downto 0)(7 downto 0);
+  signal tx_state_q    : std_logic_matrix_t(NODES - 1 downto 0)(1 downto 0);
 
-  signal rx_state_q   : std_logic_vector(NODES-1 downto 0);
-  signal rx_hdr_src_q : std_logic_matrix(NODES-1 downto 0)(7 downto 0);
-  signal rx_valid_q   : std_logic_vector(NODES-1 downto 0);
-  signal rx_source_q  : std_logic_matrix(NODES-1 downto 0)(7 downto 0);
-  signal rx_data_q    : std_logic_matrix(NODES-1 downto 0)(31 downto 0);
+  -- Track the expected flit and retain received source and data.
+  signal rx_state_q   : std_logic_vector(NODES - 1 downto 0);
+  signal rx_hdr_src_q : std_logic_matrix_t(NODES - 1 downto 0)(7 downto 0);
+  signal rx_valid_q   : std_logic_vector(NODES - 1 downto 0);
+  signal rx_source_q  : std_logic_matrix_t(NODES - 1 downto 0)(7 downto 0);
+  signal rx_data_q    : std_logic_matrix_t(NODES - 1 downto 0)(31 downto 0);
 
-  signal irq_enable_q : std_logic_vector(NODES-1 downto 0);
-  signal tile_irq     : std_logic_vector(NODES-1 downto 0);
+  -- Per-tile interrupt masks and pending indications.
+  signal irq_enable_q : std_logic_vector(NODES - 1 downto 0);
+  signal tile_irq     : std_logic_vector(NODES - 1 downto 0);
 
   -- AXI4 Write Address burst tracker
   signal aw_active_q : std_logic;
@@ -393,7 +308,7 @@ architecture rtl of peripheral_noc_axi4 is
   signal aw_left_q   : unsigned(8 downto 0);
   signal aw_size_q   : std_logic_vector(2 downto 0);
   signal aw_burst_q  : std_logic_vector(1 downto 0);
-  signal aw_id_q     : std_logic_vector(ID_WIDTH-1 downto 0);
+  signal aw_id_q     : std_logic_vector(ID_WIDTH - 1 downto 0);
   signal aw_resp_q   : std_logic_vector(1 downto 0);
   signal aw_bad_q    : std_logic;
 
@@ -405,7 +320,7 @@ architecture rtl of peripheral_noc_axi4 is
 
   -- AXI4 Write Response buffer
   signal b_valid_q : std_logic;
-  signal b_id_q    : std_logic_vector(ID_WIDTH-1 downto 0);
+  signal b_id_q    : std_logic_vector(ID_WIDTH - 1 downto 0);
   signal b_resp_q  : std_logic_vector(1 downto 0);
 
   -- AXI4 Read Address burst tracker
@@ -415,12 +330,12 @@ architecture rtl of peripheral_noc_axi4 is
   signal ar_left_q   : unsigned(8 downto 0);
   signal ar_size_q   : std_logic_vector(2 downto 0);
   signal ar_burst_q  : std_logic_vector(1 downto 0);
-  signal ar_id_q     : std_logic_vector(ID_WIDTH-1 downto 0);
+  signal ar_id_q     : std_logic_vector(ID_WIDTH - 1 downto 0);
   signal ar_bad_q    : std_logic;
 
   -- AXI4 Read Data response buffer
   signal r_valid_q : std_logic;
-  signal r_id_q    : std_logic_vector(ID_WIDTH-1 downto 0);
+  signal r_id_q    : std_logic_vector(ID_WIDTH - 1 downto 0);
   signal r_data_q  : std_logic_vector(31 downto 0);
   signal r_resp_q  : std_logic_vector(1 downto 0);
   signal r_last_q  : std_logic;
@@ -433,31 +348,187 @@ architecture rtl of peripheral_noc_axi4 is
   -- Combinational write-beat & read-beat decode
   signal wr_fire       : std_logic;
   signal wr_exp_last   : std_logic;
-  signal wr_tile       : natural range 0 to NODES-1;
+  signal wr_tile       : natural range 0 to NODES - 1;
   signal wr_reg        : std_logic_vector(2 downto 0);
   signal wr_new_val    : std_logic_vector(31 downto 0);
   signal wr_accum_resp : std_logic_vector(1 downto 0);
   signal wr_commit     : std_logic;
 
+  -- Read transfer and receive mailbox consumption controls.
   signal rd_fire       : std_logic;
-  signal rd_tile       : natural range 0 to NODES-1;
+  signal rd_tile       : natural range 0 to NODES - 1;
   signal rd_beat_data  : std_logic_vector(31 downto 0);
   signal rd_beat_resp  : std_logic_vector(1 downto 0);
   signal rd_consume_rx : std_logic;
 
+  -- Decode the byte lanes selected by transfer size and address.
+
+  function axi_lanes (
+    -- Low address bits and transfer size.
+    addr_lo : std_logic_vector(1 downto 0);
+    sz      : std_logic_vector(2 downto 0)
+  ) return std_logic_vector is
+  begin
+
+    case sz is
+
+      when AXI_BURST_SIZE_BYTE =>
+
+        case addr_lo is
+
+          when "00" => return "0001";
+
+          when "01" => return "0010";
+
+          when "10" => return "0100";
+
+          when others => return "1000";
+
+        end case;
+
+      when AXI_BURST_SIZE_HALF =>
+
+        if addr_lo(0) = '1' then
+          return "0000";
+        elsif addr_lo(1) = '1' then
+          return "1100";
+        else
+          return "0011";
+        end if;
+
+      when AXI_BURST_SIZE_WORD =>
+
+        if addr_lo = "00" then
+          return "1111";
+        else
+          return "0000";
+        end if;
+
+      when others =>
+
+        return "0000";
+
+    end case;
+
+  end function axi_lanes;
+
+  -- Replicate each byte strobe across its eight data bits.
+
+  function expand_mask (
+    -- Mask with one bit per byte lane.
+    m : std_logic_vector(3 downto 0)
+  ) return std_logic_vector is
+
+    -- Data and status returned by the register access.
+    variable res : std_logic_vector(31 downto 0);
+
+  begin
+
+    for b in 0 to 3 loop
+
+      if m(b) = '1' then
+        res(8 * b + 7 downto 8 * b) := x"FF";
+      else
+        res(8 * b + 7 downto 8 * b) := x"00";
+      end if;
+
+    end loop;
+
+    return res;
+
+  end function expand_mask;
+
+  -- Check whether the requested burst satisfies the target restrictions.
+
+  function axi_burst_ok (
+    -- Transfer address and access attributes.
+    addr     : std_logic_vector(31 downto 0);
+    count    : unsigned(8 downto 0);
+    sz       : std_logic_vector(2 downto 0);
+    burst    : std_logic_vector(1 downto 0);
+    lock_bit : std_logic
+  ) return boolean is
+
+    -- Address increment in bytes for this burst.
+    variable step_v  : natural;
+    variable low_off : natural;
+    variable cnt_n   : natural;
+
+  begin
+
+    if axi_lanes(addr(1 downto 0), sz) = "0000" or lock_bit = '1' or burst = AXI_BURST_TYPE_RSRV then
+      return false;
+    end if;
+
+    step_v  := to_integer(shift_left(to_unsigned(1, 8), to_integer(unsigned(sz))));
+    low_off := to_integer(unsigned(addr(11 downto 0)));
+    cnt_n   := to_integer(count);
+
+    if burst = AXI_BURST_TYPE_FIXED then
+      return (cnt_n <= 16) and ((low_off + step_v) <= 4096);
+    elsif burst = AXI_BURST_TYPE_INCR then
+      return ((low_off + cnt_n * step_v) <= 4096);
+    else
+      return (cnt_n = 2) or (cnt_n = 4) or (cnt_n = 8) or (cnt_n = 16);
+    end if;
+
+  end function axi_burst_ok;
+
+  -- Compute the next beat address for the requested burst type.
+
+  function axi_burst_next (
+    -- Transfer address and access attributes.
+    addr  : std_logic_vector(31 downto 0);
+    count : unsigned(8 downto 0);
+    sz    : std_logic_vector(2 downto 0);
+    burst : std_logic_vector(1 downto 0)
+  ) return std_logic_vector is
+
+    -- Intermediate values for decoding an accepted register access.
+    variable addr_u    : unsigned(31 downto 0);
+    variable step_u    : unsigned(31 downto 0);
+    variable span_u    : unsigned(31 downto 0);
+    variable wrap_mask : unsigned(31 downto 0);
+    variable sh_n      : natural;
+
+  begin
+
+    if burst = AXI_BURST_TYPE_FIXED or unsigned(sz) > 2 then
+      return addr;
+    end if;
+
+    sh_n   := to_integer(unsigned(sz));
+    addr_u := unsigned(addr);
+    step_u := shift_left(to_unsigned(1, 32), sh_n);
+    span_u := shift_left(resize(count, 32), sh_n);
+
+    if burst = AXI_BURST_TYPE_WRAP and span_u > 0 then
+      wrap_mask := span_u - 1;
+      if (addr_u and wrap_mask) = (span_u - step_u) then
+        return std_logic_vector(addr_u - (span_u - step_u));
+      end if;
+    end if;
+
+    return std_logic_vector(addr_u + step_u);
+
+  end function axi_burst_next;
+
 begin
 
   -- Parameter sanity checks
-  assert (DIMENSIONS >= 2 and DIMENSIONS <= 4)
+  a_dimensions : assert (DIMENSIONS >= 2 and DIMENSIONS <= 4)
     report "peripheral_noc_axi4: DIMENSIONS must be 2, 3, or 4"
     severity failure;
-  assert (NODES <= 32)
+  -- Reject an unsupported tile count configuration.
+  a_tile_count : assert (NODES <= 32)
     report "peripheral_noc_axi4: total NODES must be between 1 and 32"
     severity failure;
-  assert (ID_WIDTH >= 1 and ID_WIDTH <= 16)
+  -- Reject an unsupported id width configuration.
+  a_id_width : assert (ID_WIDTH >= 1 and ID_WIDTH <= 16)
     report "peripheral_noc_axi4: ID_WIDTH must be between 1 and 16"
     severity failure;
-  assert (BASE_ADDR(1 downto 0) = "00")
+  -- Reject an unsupported base alignment configuration.
+  a_base_alignment : assert (BASE_ADDR(1 downto 0) = "00")
     report "peripheral_noc_axi4: BASE_ADDR must be word aligned"
     severity failure;
 
@@ -469,8 +540,10 @@ begin
   noc_rst <= not aresetn;
 
   -- Generalized 2D / 3D / 4D NoC topology instantiation
-  gen_mesh2d : if DIMENSIONS = 2 generate
-    noc_mesh2d : peripheral_noc_mesh2d
+
+  gen_mesh2d : if gen_mesh2d_enabled : DIMENSIONS = 2 generate
+    -- Route local tile traffic through the selected mesh geometry.
+    u_noc_mesh2d : peripheral_noc_mesh2d
       generic map (
         FLIT_WIDTH       => FLIT_WIDTH,
         CHANNELS         => CHANNELS,
@@ -480,7 +553,7 @@ begin
         BUFFER_SIZE_IN   => BUFFER_SIZE_IN,
         BUFFER_SIZE_OUT  => BUFFER_SIZE_OUT,
         NODES            => NODES
-        )
+      )
       port map (
         clk       => aclk,
         rst       => noc_rst,
@@ -492,11 +565,15 @@ begin
         out_last  => mesh_out_last,
         out_valid => mesh_out_valid,
         out_ready => mesh_out_ready
-        );
-  end generate;
+      );
 
-  gen_mesh3d : if DIMENSIONS = 3 generate
-    noc_mesh3d : peripheral_noc_mesh3d
+  end generate gen_mesh2d;
+
+  -- Instantiate the 3D topology when selected by the dimension count.
+
+  gen_mesh3d : if gen_mesh3d_enabled : DIMENSIONS = 3 generate
+    -- Route local tile traffic through the selected mesh geometry.
+    u_noc_mesh3d : peripheral_noc_mesh3d
       generic map (
         FLIT_WIDTH       => FLIT_WIDTH,
         CHANNELS         => CHANNELS,
@@ -507,7 +584,7 @@ begin
         BUFFER_SIZE_IN   => BUFFER_SIZE_IN,
         BUFFER_SIZE_OUT  => BUFFER_SIZE_OUT,
         NODES            => NODES
-        )
+      )
       port map (
         clk       => aclk,
         rst       => noc_rst,
@@ -519,11 +596,15 @@ begin
         out_last  => mesh_out_last,
         out_valid => mesh_out_valid,
         out_ready => mesh_out_ready
-        );
-  end generate;
+      );
 
-  gen_mesh4d : if DIMENSIONS = 4 generate
-    noc_mesh4d : peripheral_noc_mesh4d
+  end generate gen_mesh3d;
+
+  -- Instantiate the 4D topology when selected by the dimension count.
+
+  gen_mesh4d : if gen_mesh4d_enabled : DIMENSIONS = 4 generate
+    -- Route local tile traffic through the selected mesh geometry.
+    u_noc_mesh4d : peripheral_noc_mesh4d
       generic map (
         FLIT_WIDTH       => FLIT_WIDTH,
         CHANNELS         => CHANNELS,
@@ -535,7 +616,7 @@ begin
         BUFFER_SIZE_IN   => BUFFER_SIZE_IN,
         BUFFER_SIZE_OUT  => BUFFER_SIZE_OUT,
         NODES            => NODES
-        )
+      )
       port map (
         clk       => aclk,
         rst       => noc_rst,
@@ -547,28 +628,34 @@ begin
         out_last  => mesh_out_last,
         out_valid => mesh_out_valid,
         out_ready => mesh_out_ready
-        );
-  end generate;
+      );
+
+  end generate gen_mesh4d;
 
   -- Per-tile NoC local port wiring and interrupt aggregation
-  gen_tile_io : for g in 0 to NODES-1 generate
+
+  gen_tile_io : for g in 0 to NODES - 1 generate
+    -- Encode the source tile in the packet header.
     constant TILE_ID_U8 : std_logic_vector(7 downto 0) := std_logic_vector(to_unsigned(g, 8));
+
   begin
-    mesh_in_valid(g)(0)  <= '1' when (tx_state_q(g) = TX_HEADER or tx_state_q(g) = TX_PAYLOAD) else '0';
-    mesh_in_last(g)(0)   <= '1' when (tx_state_q(g) = TX_PAYLOAD) else '0';
+    mesh_in_valid(g)(0)  <= '1' when (tx_state_q(g) = STATE_TX_HEADER or tx_state_q(g) = STATE_TX_PAYLOAD) else '0';
+    mesh_in_last(g)(0)   <= '1' when (tx_state_q(g) = STATE_TX_PAYLOAD) else '0';
     mesh_in_flit(g)(0)   <= (tx_pkt_dest_q(g)(4 downto 0) & "00000000000" & tx_pkt_dest_q(g) & TILE_ID_U8)
-                            when (tx_state_q(g) = TX_HEADER) else tx_pkt_data_q(g);
+                            when (tx_state_q(g) = STATE_TX_HEADER) else tx_pkt_data_q(g);
     mesh_out_ready(g)(0) <= not rx_valid_q(g);
 
-    gen_unused_vc : for c in 1 to CHANNELS-1 generate
+    -- Tie off channels that carry no tile traffic.
+
+    gen_unused_vc : for c in 1 to CHANNELS - 1 generate
       mesh_in_valid(g)(c)  <= '0';
       mesh_in_last(g)(c)   <= '0';
       mesh_in_flit(g)(c)   <= (others => '0');
       mesh_out_ready(g)(c) <= '0';
-    end generate;
+    end generate gen_unused_vc;
 
     tile_irq(g) <= irq_enable_q(g) and rx_valid_q(g);
-  end generate;
+  end generate gen_tile_io;
 
   irq <= reduce_or(tile_irq);
 
@@ -592,14 +679,16 @@ begin
   rlast  <= r_last_q;
 
   -- Combinational write-beat & read-beat evaluation
-  comb_logic : process (all)
+  p_decode_access : process (all)
+
+    -- Geometry fields packed into the node information register.
     variable z_info        : std_logic_vector(3 downto 0);
     variable t_info        : std_logic_vector(3 downto 0);
     variable wr_fire_v     : std_logic;
     variable wr_exp_last_v : std_logic;
     variable wr_delta_u    : unsigned(31 downto 0);
     variable wr_in_win     : boolean;
-    variable wr_tile_v     : natural range 0 to NODES-1;
+    variable wr_tile_v     : natural range 0 to NODES - 1;
     variable wr_reg_v      : std_logic_vector(2 downto 0);
     variable wr_lanes_v    : std_logic_vector(3 downto 0);
     variable wr_bmask_v    : std_logic_vector(31 downto 0);
@@ -609,18 +698,21 @@ begin
     variable wr_commit_v   : std_logic;
     variable wr_idle_b     : std_logic;
 
-    variable rd_delta_u    : unsigned(31 downto 0);
-    variable rd_in_win     : boolean;
-    variable rd_tile_v     : natural range 0 to NODES-1;
-    variable rd_reg_v      : std_logic_vector(2 downto 0);
-    variable rd_lanes_v    : std_logic_vector(3 downto 0);
-    variable rd_bmask_v    : std_logic_vector(31 downto 0);
-    variable rd_cur_v      : std_logic_vector(31 downto 0);
-    variable rd_data_v     : std_logic_vector(31 downto 0);
-    variable rd_resp_v     : std_logic_vector(1 downto 0);
-    variable rd_consume_v  : std_logic;
-    variable rd_idle_b     : std_logic;
+    -- Intermediate values for decoding an accepted register access.
+    variable rd_delta_u   : unsigned(31 downto 0);
+    variable rd_in_win    : boolean;
+    variable rd_tile_v    : natural range 0 to NODES - 1;
+    variable rd_reg_v     : std_logic_vector(2 downto 0);
+    variable rd_lanes_v   : std_logic_vector(3 downto 0);
+    variable rd_bmask_v   : std_logic_vector(31 downto 0);
+    variable rd_cur_v     : std_logic_vector(31 downto 0);
+    variable rd_data_v    : std_logic_vector(31 downto 0);
+    variable rd_resp_v    : std_logic_vector(1 downto 0);
+    variable rd_consume_v : std_logic;
+    variable rd_idle_b    : std_logic;
+
   begin
+
     if DIMENSIONS >= 3 then
       z_info := std_logic_vector(to_unsigned(EFF_Z, 4));
     else
@@ -635,6 +727,7 @@ begin
 
     -- Write beat evaluation
     wr_fire_v := aw_active_q and w_valid_q;
+
     if aw_left_q = to_unsigned(1, 9) then
       wr_exp_last_v := '1';
     else
@@ -644,46 +737,67 @@ begin
     wr_delta_u := unsigned(aw_addr_q) - unsigned(BASE_ADDR);
     wr_in_win  := (wr_delta_u < to_unsigned(WINDOW_SIZE, 32));
     wr_tile_v  := 0;
+
     if wr_in_win then
       wr_tile_v := to_integer(wr_delta_u(9 downto 5));
     end if;
+
     wr_reg_v   := std_logic_vector(wr_delta_u(4 downto 2));
     wr_lanes_v := axi_lanes(aw_addr_q(1 downto 0), aw_size_q);
     wr_bmask_v := expand_mask(w_strb_q);
 
     wr_cur_v := (others => '0');
+
     if wr_in_win then
-      if tx_state_q(wr_tile_v) = TX_IDLE then
+      if tx_state_q(wr_tile_v) = STATE_TX_IDLE then
         wr_idle_b := '1';
       else
         wr_idle_b := '0';
       end if;
 
       case wr_reg_v is
+
         when REG_TX_DATA =>
+
           wr_cur_v := tx_data_q(wr_tile_v);
+
         when REG_TX_DEST =>
+
           wr_cur_v := x"000000" & tx_dest_q(wr_tile_v);
+
         when REG_RX_DATA =>
+
           if rx_valid_q(wr_tile_v) = '1' then
             wr_cur_v := rx_data_q(wr_tile_v);
           else
             wr_cur_v := (others => '0');
           end if;
+
         when REG_RX_SOURCE =>
+
           wr_cur_v := x"000000" & rx_source_q(wr_tile_v);
+
         when REG_STATUS =>
+
           wr_cur_v := (31 downto 2 => '0') & rx_valid_q(wr_tile_v) & wr_idle_b;
+
         when REG_IRQ_ENABLE =>
+
           wr_cur_v := (31 downto 1 => '0') & irq_enable_q(wr_tile_v);
+
         when REG_NODE_INFO =>
+
           wr_cur_v := t_info & z_info &
                       std_logic_vector(to_unsigned(MESH_Y, 8)) &
                       std_logic_vector(to_unsigned(MESH_X, 8)) &
                       std_logic_vector(to_unsigned(wr_tile_v, 8));
+
         when others =>
+
           wr_cur_v := (others => '0');
+
       end case;
+
     end if;
 
     wr_new_v    := (wr_cur_v and not wr_bmask_v) or (w_data_q and wr_bmask_v);
@@ -695,26 +809,39 @@ begin
     elsif not wr_in_win then
       wr_resp_v := AXI_RESPONSE_DECODE_ERROR;
     elsif w_strb_q /= "0000" then
+
       case wr_reg_v is
+
         when REG_TX_DATA =>
+
           wr_commit_v := '1';
+
         when REG_TX_DEST =>
+
           if unsigned(wr_new_v) >= to_unsigned(NODES, 32) then
             wr_resp_v := AXI_RESPONSE_SLAVE_ERROR;
           else
             wr_commit_v := '1';
           end if;
+
         when REG_COMMAND =>
-          if wr_new_v(0) = '1' and tx_state_q(wr_tile_v) /= TX_IDLE then
+
+          if wr_new_v(0) = '1' and tx_state_q(wr_tile_v) /= STATE_TX_IDLE then
             wr_resp_v := AXI_RESPONSE_SLAVE_ERROR;
           else
             wr_commit_v := '1';
           end if;
+
         when REG_IRQ_ENABLE =>
+
           wr_commit_v := '1';
+
         when others =>
+
           wr_resp_v := AXI_RESPONSE_SLAVE_ERROR;
+
       end case;
+
     end if;
 
     wr_fire     <= wr_fire_v;
@@ -735,46 +862,67 @@ begin
     rd_delta_u := unsigned(ar_addr_q) - unsigned(BASE_ADDR);
     rd_in_win  := (rd_delta_u < to_unsigned(WINDOW_SIZE, 32));
     rd_tile_v  := 0;
+
     if rd_in_win then
       rd_tile_v := to_integer(rd_delta_u(9 downto 5));
     end if;
+
     rd_reg_v   := std_logic_vector(rd_delta_u(4 downto 2));
     rd_lanes_v := axi_lanes(ar_addr_q(1 downto 0), ar_size_q);
     rd_bmask_v := expand_mask(rd_lanes_v);
 
     rd_cur_v := (others => '0');
+
     if rd_in_win then
-      if tx_state_q(rd_tile_v) = TX_IDLE then
+      if tx_state_q(rd_tile_v) = STATE_TX_IDLE then
         rd_idle_b := '1';
       else
         rd_idle_b := '0';
       end if;
 
       case rd_reg_v is
+
         when REG_TX_DATA =>
+
           rd_cur_v := tx_data_q(rd_tile_v);
+
         when REG_TX_DEST =>
+
           rd_cur_v := x"000000" & tx_dest_q(rd_tile_v);
+
         when REG_RX_DATA =>
+
           if rx_valid_q(rd_tile_v) = '1' then
             rd_cur_v := rx_data_q(rd_tile_v);
           else
             rd_cur_v := (others => '0');
           end if;
+
         when REG_RX_SOURCE =>
+
           rd_cur_v := x"000000" & rx_source_q(rd_tile_v);
+
         when REG_STATUS =>
+
           rd_cur_v := (31 downto 2 => '0') & rx_valid_q(rd_tile_v) & rd_idle_b;
+
         when REG_IRQ_ENABLE =>
+
           rd_cur_v := (31 downto 1 => '0') & irq_enable_q(rd_tile_v);
+
         when REG_NODE_INFO =>
+
           rd_cur_v := t_info & z_info &
                       std_logic_vector(to_unsigned(MESH_Y, 8)) &
                       std_logic_vector(to_unsigned(MESH_X, 8)) &
                       std_logic_vector(to_unsigned(rd_tile_v, 8));
+
         when others =>
+
           rd_cur_v := (others => '0');
+
       end case;
+
     end if;
 
     rd_data_v    := (others => '0');
@@ -796,13 +944,19 @@ begin
     rd_beat_data  <= rd_data_v;
     rd_beat_resp  <= rd_resp_v;
     rd_consume_rx <= rd_consume_v;
-  end process comb_logic;
+
+  end process p_decode_access;
 
   -- Sequential state update (AXI4 5-channel state + per-tile TX/RX endpoints)
-  seq_logic : process (aclk, aresetn)
+  p_bus_and_tile_registers : process (aclk, aresetn)
+
+    -- Include the extra bit needed for 256 beats.
     variable aw_cnt_v : unsigned(8 downto 0);
+    -- Include the extra bit needed for 256 beats.
     variable ar_cnt_v : unsigned(8 downto 0);
+
   begin
+
     if aresetn = '0' then
       aw_active_q <= '0';
       aw_addr_q   <= (others => '0');
@@ -814,14 +968,14 @@ begin
       aw_resp_q   <= AXI_RESPONSE_OKAY;
       aw_bad_q    <= '0';
 
-      w_valid_q   <= '0';
-      w_data_q    <= (others => '0');
-      w_strb_q    <= (others => '0');
-      w_last_q    <= '0';
+      w_valid_q <= '0';
+      w_data_q  <= (others => '0');
+      w_strb_q  <= (others => '0');
+      w_last_q  <= '0';
 
-      b_valid_q   <= '0';
-      b_id_q      <= (others => '0');
-      b_resp_q    <= AXI_RESPONSE_OKAY;
+      b_valid_q <= '0';
+      b_id_q    <= (others => '0');
+      b_resp_q  <= AXI_RESPONSE_OKAY;
 
       ar_active_q <= '0';
       ar_addr_q   <= (others => '0');
@@ -832,55 +986,60 @@ begin
       ar_id_q     <= (others => '0');
       ar_bad_q    <= '0';
 
-      r_valid_q   <= '0';
-      r_id_q      <= (others => '0');
-      r_data_q    <= (others => '0');
-      r_resp_q    <= AXI_RESPONSE_OKAY;
-      r_last_q    <= '0';
+      r_valid_q <= '0';
+      r_id_q    <= (others => '0');
+      r_data_q  <= (others => '0');
+      r_resp_q  <= AXI_RESPONSE_OKAY;
+      r_last_q  <= '0';
 
-      for i in 0 to NODES-1 loop
+      for i in 0 to NODES - 1 loop
+
         tx_data_q(i)     <= (others => '0');
         tx_dest_q(i)     <= (others => '0');
         tx_pkt_data_q(i) <= (others => '0');
         tx_pkt_dest_q(i) <= (others => '0');
-        tx_state_q(i)    <= TX_IDLE;
+        tx_state_q(i)    <= STATE_TX_IDLE;
 
-        rx_state_q(i)    <= RX_WAIT_HDR;
-        rx_hdr_src_q(i)  <= (others => '0');
-        rx_valid_q(i)    <= '0';
-        rx_source_q(i)   <= (others => '0');
-        rx_data_q(i)     <= (others => '0');
+        rx_state_q(i)   <= STATE_RX_WAIT_HDR;
+        rx_hdr_src_q(i) <= (others => '0');
+        rx_valid_q(i)   <= '0';
+        rx_source_q(i)  <= (others => '0');
+        rx_data_q(i)    <= (others => '0');
 
-        irq_enable_q(i)  <= '0';
+        irq_enable_q(i) <= '0';
+
       end loop;
+
     elsif rising_edge(aclk) then
       -- 1. Advance per-tile TX and RX endpoint FSMs on NoC handshakes
-      for i in 0 to NODES-1 loop
+      for i in 0 to NODES - 1 loop
+
         if mesh_in_valid(i)(0) = '1' and mesh_in_ready(i)(0) = '1' then
-          if tx_state_q(i) = TX_HEADER then
-            tx_state_q(i) <= TX_PAYLOAD;
-          elsif tx_state_q(i) = TX_PAYLOAD then
-            tx_state_q(i) <= TX_IDLE;
+          if tx_state_q(i) = STATE_TX_HEADER then
+            tx_state_q(i) <= STATE_TX_PAYLOAD;
+          elsif tx_state_q(i) = STATE_TX_PAYLOAD then
+            tx_state_q(i) <= STATE_TX_IDLE;
           end if;
         end if;
 
         if mesh_out_valid(i)(0) = '1' and mesh_out_ready(i)(0) = '1' then
-          if rx_state_q(i) = RX_WAIT_HDR then
+          if rx_state_q(i) = STATE_RX_WAIT_HDR then
             rx_hdr_src_q(i) <= mesh_out_flit(i)(0)(7 downto 0);
             if mesh_out_last(i)(0) = '1' then
               rx_source_q(i) <= mesh_out_flit(i)(0)(7 downto 0);
               rx_data_q(i)   <= mesh_out_flit(i)(0);
               rx_valid_q(i)  <= '1';
             else
-              rx_state_q(i) <= RX_WAIT_DATA;
+              rx_state_q(i) <= STATE_RX_WAIT_DATA;
             end if;
           else
             rx_source_q(i) <= rx_hdr_src_q(i);
             rx_data_q(i)   <= mesh_out_flit(i)(0);
             rx_valid_q(i)  <= '1';
-            rx_state_q(i)  <= RX_WAIT_HDR;
+            rx_state_q(i)  <= STATE_RX_WAIT_HDR;
           end if;
         end if;
+
       end loop;
 
       -- 2. Complete B and R channel handshakes
@@ -894,22 +1053,35 @@ begin
       -- 3. Service active write beat or read beat
       if wr_fire = '1' then
         if wr_commit = '1' then
+
           case wr_reg is
+
             when REG_TX_DATA =>
+
               tx_data_q(wr_tile) <= wr_new_val;
+
             when REG_TX_DEST =>
+
               tx_dest_q(wr_tile) <= wr_new_val(7 downto 0);
+
             when REG_COMMAND =>
+
               if wr_new_val(0) = '1' then
                 tx_pkt_dest_q(wr_tile) <= tx_dest_q(wr_tile);
                 tx_pkt_data_q(wr_tile) <= tx_data_q(wr_tile);
-                tx_state_q(wr_tile)    <= TX_HEADER;
+                tx_state_q(wr_tile)    <= STATE_TX_HEADER;
               end if;
+
             when REG_IRQ_ENABLE =>
+
               irq_enable_q(wr_tile) <= wr_new_val(0);
+
             when others =>
+
               null;
+
           end case;
+
         end if;
 
         w_valid_q <= '0';
@@ -986,6 +1158,7 @@ begin
         end if;
       end if;
     end if;
-  end process seq_logic;
 
-end rtl;
+  end process p_bus_and_tile_registers;
+
+end architecture rtl;

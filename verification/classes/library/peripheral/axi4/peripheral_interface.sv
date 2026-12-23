@@ -38,11 +38,15 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle AXI4 requests and responses for the test environment.
 interface peripheral_design_if #(
+  // Bus width and target configuration.
   parameter int ID_WIDTH = 4
 ) (
+  // Clock for the AXI4 transfer interface.
   input logic aclk
 );
+  // AXI4 reset, request and response signals.
   logic                aresetn;
   logic                irq;
   logic [ID_WIDTH-1:0] awid;

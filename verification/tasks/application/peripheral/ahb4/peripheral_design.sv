@@ -40,7 +40,9 @@
 
 import peripheral_ahb4_pkg::*;
 
+// Connect the AHB-Lite test interface to the NoC peripheral.
 module peripheral_design #(
+  // Mesh geometry, buffering and address decoding.
   parameter int          DIMENSIONS      = 2,
   parameter int          MESH_X          = 2,
   parameter int          MESH_Y          = 2,
@@ -51,6 +53,7 @@ module peripheral_design #(
   parameter int          BUFFER_SIZE_OUT = 4,
   parameter logic [31:0] BASE_ADDR       = 32'h0000_0000
 ) (
+  // AHB-Lite transfer and control signals.
   input  logic        hclk,
   input  logic        hresetn,
   output logic        irq,
@@ -69,6 +72,7 @@ module peripheral_design #(
   output logic        hresp
 );
 
+  // Connect the AHB-Lite bus and interrupt signals.
   peripheral_noc_ahb4 #(
     .DIMENSIONS     (DIMENSIONS),
     .MESH_X         (MESH_X),

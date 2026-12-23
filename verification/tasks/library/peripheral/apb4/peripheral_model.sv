@@ -40,11 +40,25 @@
 
 import peripheral_apb4_pkg::*;
 
+// Bundle APB requests and responses for the test environment.
 interface peripheral_design_if #(
+  // Register window base address.
   parameter logic [31:0] BASE_ADDR = 32'h0000_0000
 ) (
+  // Clock for the APB transfer interface.
   input logic pclk
 );
+  // Tile register byte offsets.
+  localparam logic [31:0] REG_TX_DATA = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO = 32'h0000_001C;
+
+  // APB reset, request and response signals.
   logic        presetn;
   logic        irq;
   logic        psel;
@@ -58,23 +72,18 @@ interface peripheral_design_if #(
   logic        pready;
   logic        pslverr;
 
-  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
-  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
-  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
-  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
-  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
-  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
-  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
-  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
-
-  function automatic logic [31:0] tile_addr(input int tile, input logic [31:0] reg_off);
+  // Map a register offset into the selected 32-byte tile window.
+  function automatic logic [31:0] tile_addr(input int tile,  // Tile index.
+                                            input logic [31:0] reg_off);  // Byte offset within the tile.
     return BASE_ADDR + (tile * 32) + reg_off;
   endfunction
 
-  function automatic logic [31:0] exp_node_info(input int tile);
+  // Encode mesh dimensions and tile identity for the discovery check.
+  function automatic logic [31:0] exp_node_info(input int tile  /* Tile index. */);
     return {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
   endfunction
 
+  // Initialize request lines and deassert reset after the startup interval.
   task automatic reset_bus;
     presetn = 1'b0;
     psel    = 1'b0;
@@ -91,12 +100,11 @@ interface peripheral_design_if #(
     @(negedge pclk);
   endtask
 
-  task automatic write_transfer(
-    input logic [31:0] address,
-    input logic [31:0] data,
-    input logic [ 3:0] strb    = 4'hF,
-    input bit          exp_err = 1'b0
-  );
+  // Issue a bus write and observe the response.
+  task automatic write_transfer(input logic [31:0] address,  // Transfer address.
+                                input logic [31:0] data,  // Transfer payload.
+                                input logic [3:0] strb = 4'hF,  // Write byte strobes.
+                                input bit exp_err = 1'b0);  // Expected error flag.
     // SETUP phase
     @(negedge pclk);
     psel    = 1'b1;
@@ -110,8 +118,7 @@ interface peripheral_design_if #(
     @(negedge pclk);
     penable = 1'b1;
     do @(posedge pclk); while (pready !== 1'b1);
-    if (pslverr !== exp_err)
-      $fatal(1, "APB4 write at %h pslverr=%b exp=%b", address, pslverr, exp_err);
+    if (pslverr !== exp_err) $fatal(1, "APB4 write at %h pslverr=%b exp=%b", address, pslverr, exp_err);
     @(negedge pclk);
     psel    = 1'b0;
     penable = 1'b0;
@@ -119,11 +126,10 @@ interface peripheral_design_if #(
     pstrb   = 4'h0;
   endtask
 
-  task automatic read_transfer(
-    input  logic [31:0] address,
-    output logic [31:0] rdata_out,
-    input  bit          exp_err = 1'b0
-  );
+  // Issue a bus read and sample the response.
+  task automatic read_transfer(input logic [31:0] address,  // Transfer address.
+                               output logic [31:0] rdata_out,  // Captured read data.
+                               input bit exp_err = 1'b0);  // Expected error flag.
     // SETUP phase
     @(negedge pclk);
     psel    = 1'b1;
@@ -136,20 +142,19 @@ interface peripheral_design_if #(
     @(negedge pclk);
     penable = 1'b1;
     do @(posedge pclk); while (pready !== 1'b1);
-    if (pslverr !== exp_err)
-      $fatal(1, "APB4 read at %h pslverr=%b exp=%b", address, pslverr, exp_err);
+    if (pslverr !== exp_err) $fatal(1, "APB4 read at %h pslverr=%b exp=%b", address, pslverr, exp_err);
     rdata_out = prdata;
     @(negedge pclk);
     psel    = 1'b0;
     penable = 1'b0;
   endtask
 
-  task automatic send_and_verify_packet(
-    input int          src_tile,
-    input int          dst_tile,
-    input logic [31:0] payload,
-    input bit          irq_first
-  );
+  // Program a transfer and check receive data, source and status.
+  task automatic send_and_verify_packet(input int src_tile,  // Transmitting tile.
+                                        input int dst_tile,  // Receiving tile.
+                                        input logic [31:0] payload,  // Transmit data word.
+                                        input bit irq_first);  // Enable the interrupt before transmission.
+    // Readback value used by the register checks.
     logic [31:0] rd;
     bit          arrived;
     if (irq_first) begin
@@ -194,7 +199,9 @@ interface peripheral_design_if #(
     write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
   endtask
 
+  // Reset the bus and exercise the directed access scenarios.
   task automatic run;
+    // Readback value used by the register checks.
     logic [31:0] rd;
     reset_bus();
     read_transfer(tile_addr(0, REG_NODE_INFO), rd);
@@ -205,10 +212,10 @@ interface peripheral_design_if #(
     // Full and partial PSTRB register writes
     write_transfer(tile_addr(0, REG_TX_DATA), 32'h1234_5678, 4'b1111);
     write_transfer(tile_addr(0, REG_TX_DATA), 32'h0000_AA00, 4'b0010);
-    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    read_transfer(tile_addr(0, REG_TX_DATA), rd);
     if (rd !== 32'h1234_AA78) $fatal(1, "APB4 byte PSTRB mismatch: %h", rd);
     write_transfer(tile_addr(0, REG_TX_DATA), 32'hBEEF_0000, 4'b1100);
-    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    read_transfer(tile_addr(0, REG_TX_DATA), rd);
     if (rd !== 32'hBEEF_AA78) $fatal(1, "APB4 halfword PSTRB mismatch: %h", rd);
 
     // Multi-hop, reverse, loopback, and diagonal NoC packets + IRQ
@@ -218,7 +225,7 @@ interface peripheral_design_if #(
     send_and_verify_packet(2, 1, 32'hA55A_1234, 1'b1);
 
     // Protocol error checks (PSLVERR)
-    read_transfer (BASE_ADDR + 32'h0000_0400, rd, 1'b1);
+    read_transfer(BASE_ADDR + 32'h0000_0400, rd, 1'b1);
     write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0004, 4'b1111, 1'b1);
     write_transfer(tile_addr(0, REG_NODE_INFO), 32'h5555_5555, 4'b1111, 1'b1);
   endtask

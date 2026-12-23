@@ -39,53 +39,59 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
+  use ieee.std_logic_1164.all;
+
+-- Map the packaged bus pins to the native NoC peripheral interface.
 
 entity peripheral_noc_ahb4_vhdl is
   port (
     -- Common and peripheral signals
-    hclk                      : in  std_logic;
-    hresetn                   : in  std_logic;
-    irq                       : out std_logic;
+    hclk    : in    std_logic;
+    hresetn : in    std_logic;
+    irq     : out   std_logic;
 
     -- AHB4 slave interface
-    s_ahb4_hsel               : in  std_logic;
-    s_ahb4_haddr              : in  std_logic_vector(31 downto 0);
-    s_ahb4_htrans             : in  std_logic_vector(1 downto 0);
-    s_ahb4_hwrite             : in  std_logic;
-    s_ahb4_hsize              : in  std_logic_vector(2 downto 0);
-    s_ahb4_hburst             : in  std_logic_vector(2 downto 0);
-    s_ahb4_hprot              : in  std_logic_vector(3 downto 0);
-    s_ahb4_hmastlock          : in  std_logic;
-    s_ahb4_hwdata             : in  std_logic_vector(31 downto 0);
-    s_ahb4_hready             : in  std_logic;
-    s_ahb4_hrdata             : out std_logic_vector(31 downto 0);
-    s_ahb4_hreadyout          : out std_logic;
-    s_ahb4_hresp              : out std_logic
+    s_ahb4_hsel      : in    std_logic;
+    s_ahb4_haddr     : in    std_logic_vector(31 downto 0);
+    s_ahb4_htrans    : in    std_logic_vector(1 downto 0);
+    s_ahb4_hwrite    : in    std_logic;
+    s_ahb4_hsize     : in    std_logic_vector(2 downto 0);
+    s_ahb4_hburst    : in    std_logic_vector(2 downto 0);
+    s_ahb4_hprot     : in    std_logic_vector(3 downto 0);
+    s_ahb4_hmastlock : in    std_logic;
+    s_ahb4_hwdata    : in    std_logic_vector(31 downto 0);
+    s_ahb4_hready    : in    std_logic;
+    s_ahb4_hrdata    : out   std_logic_vector(31 downto 0);
+    s_ahb4_hreadyout : out   std_logic;
+    s_ahb4_hresp     : out   std_logic
   );
 end entity peripheral_noc_ahb4_vhdl;
 
+-- Keep the IP bus naming separate from the core port names.
+
 architecture rtl of peripheral_noc_ahb4_vhdl is
+
 begin
 
+  -- Connect the packaged ports to the NoC bus interface.
   u_peripheral : entity work.peripheral_noc_ahb4
     port map (
-      hclk                      => hclk,
-      hresetn                   => hresetn,
-      irq                       => irq,
-      hsel                      => s_ahb4_hsel,
-      haddr                     => s_ahb4_haddr,
-      htrans                    => s_ahb4_htrans,
-      hwrite                    => s_ahb4_hwrite,
-      hsize                     => s_ahb4_hsize,
-      hburst                    => s_ahb4_hburst,
-      hprot                     => s_ahb4_hprot,
-      hmastlock                 => s_ahb4_hmastlock,
-      hwdata                    => s_ahb4_hwdata,
-      hready                    => s_ahb4_hready,
-      hrdata                    => s_ahb4_hrdata,
-      hreadyout                 => s_ahb4_hreadyout,
-      hresp                     => s_ahb4_hresp
+      hclk      => hclk,
+      hresetn   => hresetn,
+      irq       => irq,
+      hsel      => s_ahb4_hsel,
+      haddr     => s_ahb4_haddr,
+      htrans    => s_ahb4_htrans,
+      hwrite    => s_ahb4_hwrite,
+      hsize     => s_ahb4_hsize,
+      hburst    => s_ahb4_hburst,
+      hprot     => s_ahb4_hprot,
+      hmastlock => s_ahb4_hmastlock,
+      hwdata    => s_ahb4_hwdata,
+      hready    => s_ahb4_hready,
+      hrdata    => s_ahb4_hrdata,
+      hreadyout => s_ahb4_hreadyout,
+      hresp     => s_ahb4_hresp
     );
 
 end architecture rtl;

@@ -38,12 +38,14 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Map the packaged bus pins to the native NoC peripheral interface.
 module peripheral_noc_axi4_verilog (
-  input  wire        s_axi_aclk,
-  input  wire        s_axi_aresetn,
+  // Clock and reset for this interface.
+  input wire s_axi_aclk,
+  input wire s_axi_aresetn,
 
   // Active-high level interrupt from any enabled receive mailbox
-  output wire        irq,
+  output wire irq,
 
   // AXI4 Write Address Channel (AW)
   input  wire [ 3:0] s_axi_awid,
@@ -67,10 +69,10 @@ module peripheral_noc_axi4_verilog (
   output wire        s_axi_wready,
 
   // AXI4 Write Response Channel (B)
-  output wire [ 3:0] s_axi_bid,
-  output wire [ 1:0] s_axi_bresp,
-  output wire        s_axi_bvalid,
-  input  wire        s_axi_bready,
+  output wire [3:0] s_axi_bid,
+  output wire [1:0] s_axi_bresp,
+  output wire       s_axi_bvalid,
+  input  wire       s_axi_bready,
 
   // AXI4 Read Address Channel (AR)
   input  wire [ 3:0] s_axi_arid,
@@ -96,7 +98,7 @@ module peripheral_noc_axi4_verilog (
 );
 
   // The AXI interconnect selects a 4 KB page. The NoC decodes local byte offsets.
-  peripheral_noc_axi4 peripheral_noc_axi4_i (
+  peripheral_noc_axi4 u_peripheral (
     .aclk    (s_axi_aclk),
     .aresetn (s_axi_aresetn),
     .irq     (irq),

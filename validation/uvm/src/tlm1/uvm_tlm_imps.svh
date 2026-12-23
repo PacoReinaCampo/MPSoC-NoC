@@ -178,7 +178,7 @@
     return NAME; \
   endfunction
 
-`define UVM_PORT_COMMON(MASK,TYPE_NAME) \
+`define UVM_PORT_COMMON(MASK, TYPE_NAME) \
   function new (string name, uvm_component parent, \
                 int min_size=1, int max_size=1); \
     super.new (name, parent, UVM_PORT, min_size, max_size); \
@@ -186,23 +186,23 @@
   endfunction \
   `UVM_TLM_GET_TYPE_NAME(TYPE_NAME)
 
-`define UVM_SEQ_PORT(MASK,TYPE_NAME) \
+`define UVM_SEQ_PORT(MASK, TYPE_NAME) \
   function new (string name, uvm_component parent, \
                 int min_size=0, int max_size=1); \
     super.new (name, parent, UVM_PORT, min_size, max_size); \
     m_if_mask = MASK; \
   endfunction \
   `UVM_TLM_GET_TYPE_NAME(TYPE_NAME)
-  
-`define UVM_EXPORT_COMMON(MASK,TYPE_NAME) \
+
+`define UVM_EXPORT_COMMON(MASK, TYPE_NAME) \
   function new (string name, uvm_component parent, \
                 int min_size=1, int max_size=1); \
     super.new (name, parent, UVM_EXPORT, min_size, max_size); \
     m_if_mask = MASK; \
   endfunction \
   `UVM_TLM_GET_TYPE_NAME(TYPE_NAME)
-  
-`define UVM_IMP_COMMON(MASK,TYPE_NAME,IMP) \
+
+`define UVM_IMP_COMMON(MASK, TYPE_NAME, IMP) \
   local IMP m_imp; \
   function new (string name, IMP imp); \
     super.new (name, imp, UVM_IMPLEMENTATION, 1, 1); \
@@ -211,7 +211,7 @@
   endfunction \
   `UVM_TLM_GET_TYPE_NAME(TYPE_NAME)
 
-`define UVM_MS_IMP_COMMON(MASK,TYPE_NAME) \
+`define UVM_MS_IMP_COMMON(MASK, TYPE_NAME) \
   local this_req_type m_req_imp; \
   local this_rsp_type m_rsp_imp; \
   function new (string name, this_imp_type imp, \

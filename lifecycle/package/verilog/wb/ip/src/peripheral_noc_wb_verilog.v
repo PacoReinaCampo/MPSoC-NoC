@@ -38,37 +38,39 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Map the packaged bus pins to the native NoC peripheral interface.
 module peripheral_noc_wb_verilog (
   // Common and peripheral signals
-  input  wire         clk_i,
-  input  wire         rst_i,
-  output wire         irq,
+  input  wire clk_i,
+  input  wire rst_i,
+  output wire irq,
 
   // Wishbone slave interface
-  input  wire [ 31:0] s_wb_adr,
-  input  wire [ 31:0] s_wb_dat_mosi,
-  input  wire [  3:0] s_wb_sel,
-  input  wire         s_wb_we,
-  input  wire         s_wb_cyc,
-  input  wire         s_wb_stb,
-  output wire [ 31:0] s_wb_dat_miso,
-  output wire         s_wb_ack,
-  output wire         s_wb_err
+  input  wire [31:0] s_wb_adr,
+  input  wire [31:0] s_wb_dat_mosi,
+  input  wire [ 3:0] s_wb_sel,
+  input  wire        s_wb_we,
+  input  wire        s_wb_cyc,
+  input  wire        s_wb_stb,
+  output wire [31:0] s_wb_dat_miso,
+  output wire        s_wb_ack,
+  output wire        s_wb_err
 );
 
+  // Connect the packaged ports to the NoC bus interface.
   peripheral_noc_wb u_peripheral (
-    .clk_i                  (clk_i),
-    .rst_i                  (rst_i),
-    .irq                    (irq),
-    .adr_i                  (s_wb_adr),
-    .dat_i                  (s_wb_dat_mosi),
-    .sel_i                  (s_wb_sel),
-    .we_i                   (s_wb_we),
-    .cyc_i                  (s_wb_cyc),
-    .stb_i                  (s_wb_stb),
-    .dat_o                  (s_wb_dat_miso),
-    .ack_o                  (s_wb_ack),
-    .err_o                  (s_wb_err)
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .irq  (irq),
+    .adr_i(s_wb_adr),
+    .dat_i(s_wb_dat_mosi),
+    .sel_i(s_wb_sel),
+    .we_i (s_wb_we),
+    .cyc_i(s_wb_cyc),
+    .stb_i(s_wb_stb),
+    .dat_o(s_wb_dat_miso),
+    .ack_o(s_wb_ack),
+    .err_o(s_wb_err)
   );
 
 endmodule

@@ -47,5 +47,5 @@ call ../../../../../../../settings64_msim.bat
 
 vlib work
 vlog -sv -f system.f
-vsim -c -do run.do work.peripheral_testbench
+vsim -c -do run.do work.peripheral_tb
 pause

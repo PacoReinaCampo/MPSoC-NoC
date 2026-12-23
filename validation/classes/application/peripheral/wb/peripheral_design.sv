@@ -40,18 +40,21 @@
 
 import peripheral_wb_pkg::*;
 
+// Connect the Wishbone test interface to the NoC peripheral.
 module peripheral_design #(
-  parameter int          DIMENSIONS      = 2,
-  parameter int          MESH_X          = 2,
-  parameter int          MESH_Y          = 2,
-  parameter int          MESH_Z          = 1,
-  parameter int          MESH_T          = 1,
-  parameter int          CHANNELS        = 1,
-  parameter int          BUFFER_SIZE_IN  = 4,
-  parameter int          BUFFER_SIZE_OUT = 4,
+  // Mesh geometry, buffering and address decoding.
+  parameter int          DIMENSIONS         = 2,
+  parameter int          MESH_X             = 2,
+  parameter int          MESH_Y             = 2,
+  parameter int          MESH_Z             = 1,
+  parameter int          MESH_T             = 1,
+  parameter int          CHANNELS           = 1,
+  parameter int          BUFFER_SIZE_IN     = 4,
+  parameter int          BUFFER_SIZE_OUT    = 4,
   parameter int          WB_WORD_ADDRESSING = 0,
   parameter logic [31:0] BASE_ADDR          = 32'h0000_0000
 ) (
+  // Wishbone transfer and control signals.
   input  logic                     clk_i,
   input  logic                     rst_i,
   output logic                     irq,
@@ -66,17 +69,18 @@ module peripheral_design #(
   output logic                     err_o
 );
 
+  // Connect the Wishbone bus and interrupt signals.
   peripheral_noc_wb #(
-    .DIMENSIONS     (DIMENSIONS),
-    .MESH_X         (MESH_X),
-    .MESH_Y         (MESH_Y),
-    .MESH_Z         (MESH_Z),
-    .MESH_T         (MESH_T),
-    .CHANNELS       (CHANNELS),
-    .BUFFER_SIZE_IN (BUFFER_SIZE_IN),
-    .BUFFER_SIZE_OUT(BUFFER_SIZE_OUT),
+    .DIMENSIONS        (DIMENSIONS),
+    .MESH_X            (MESH_X),
+    .MESH_Y            (MESH_Y),
+    .MESH_Z            (MESH_Z),
+    .MESH_T            (MESH_T),
+    .CHANNELS          (CHANNELS),
+    .BUFFER_SIZE_IN    (BUFFER_SIZE_IN),
+    .BUFFER_SIZE_OUT   (BUFFER_SIZE_OUT),
     .WB_WORD_ADDRESSING(WB_WORD_ADDRESSING),
-    .BASE_ADDR      (BASE_ADDR)
+    .BASE_ADDR         (BASE_ADDR)
   ) u_noc (
     .clk_i(clk_i),
     .rst_i(rst_i),

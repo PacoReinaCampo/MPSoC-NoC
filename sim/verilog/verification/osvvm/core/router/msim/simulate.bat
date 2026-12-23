@@ -52,5 +52,5 @@ vmap osvvm osvvm
 vcom -2008 -work osvvm -f system.osvvm.f
 vcom -2008 -f system.vhdl.f
 vlog -sv -timescale 1ns/1ps -f system.f
-vsim -c -do run.do work.peripheral_noc_traffic_testbench
+vsim -c -do run.do work.peripheral_noc_traffic_tb
 pause

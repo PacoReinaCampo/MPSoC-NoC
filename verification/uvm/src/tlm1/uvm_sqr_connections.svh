@@ -39,13 +39,15 @@
 //
 //-----------------------------------------------------------------------------
 
-class uvm_seq_item_pull_port #(type REQ=int, type RSP=REQ)
-  extends uvm_port_base #(uvm_sqr_if_base #(REQ, RSP));
+class uvm_seq_item_pull_port #(
+  type REQ = int,
+  type RSP = REQ
+) extends uvm_port_base #(uvm_sqr_if_base #(REQ, RSP));
   `UVM_SEQ_PORT(`UVM_SEQ_ITEM_PULL_MASK, "uvm_seq_item_pull_port")
   `UVM_SEQ_ITEM_PULL_IMP(this.m_if, REQ, RSP, t, t)
 
   bit print_enabled;
-    
+
 endclass
 
 
@@ -58,8 +60,10 @@ endclass
 //
 //-----------------------------------------------------------------------------
 
-class uvm_seq_item_pull_export #(type REQ=int, type RSP=REQ)
-  extends uvm_port_base #(uvm_sqr_if_base #(REQ, RSP));
+class uvm_seq_item_pull_export #(
+  type REQ = int,
+  type RSP = REQ
+) extends uvm_port_base #(uvm_sqr_if_base #(REQ, RSP));
   `UVM_EXPORT_COMMON(`UVM_SEQ_ITEM_PULL_MASK, "uvm_seq_item_pull_export")
   `UVM_SEQ_ITEM_PULL_IMP(this.m_if, REQ, RSP, t, t)
 endclass
@@ -74,10 +78,13 @@ endclass
 //
 //-----------------------------------------------------------------------------
 
-class uvm_seq_item_pull_imp #(type REQ=int, type RSP=REQ, type IMP=int)
-  extends uvm_port_base #(uvm_sqr_if_base #(REQ, RSP));
-   // Function: new
-  `UVM_IMP_COMMON(`UVM_SEQ_ITEM_PULL_MASK, "uvm_seq_item_pull_imp",IMP)
+class uvm_seq_item_pull_imp #(
+  type REQ = int,
+  type RSP = REQ,
+  type IMP = int
+) extends uvm_port_base #(uvm_sqr_if_base #(REQ, RSP));
+  // Function: new
+  `UVM_IMP_COMMON(`UVM_SEQ_ITEM_PULL_MASK, "uvm_seq_item_pull_imp", IMP)
   `UVM_SEQ_ITEM_PULL_IMP(m_imp, REQ, RSP, t, t)
 
 endclass

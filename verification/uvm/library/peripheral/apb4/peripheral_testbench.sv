@@ -43,37 +43,45 @@ import uvm_pkg::*;
 
 `include "peripheral_model.sv"
 
-module peripheral_uvm_testbench;
+// Run the APB tests with the UVM environment.
+module peripheral_uvm_tb;
+  // Simulation clock for the transfer interface.
   bit pclk;
 
-  always #5 pclk = ~pclk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    pclk = ~pclk;
+  end
 
-  peripheral_design_if vif (pclk);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (pclk);
 
+  // Connect the APB bus and interrupt signals.
   peripheral_design #(
     .DIMENSIONS(2),
     .MESH_X    (2),
     .MESH_Y    (2)
-  ) dut (
-    .pclk   (vif.pclk),
-    .presetn(vif.presetn),
-    .irq    (vif.irq),
-    .psel   (vif.psel),
-    .penable(vif.penable),
-    .paddr  (vif.paddr),
-    .pwrite (vif.pwrite),
-    .pprot  (vif.pprot),
-    .pwdata (vif.pwdata),
-    .pstrb  (vif.pstrb),
-    .prdata (vif.prdata),
-    .pready (vif.pready),
-    .pslverr(vif.pslverr)
+  ) u_dut (
+    .pclk   (u_vif.pclk),
+    .presetn(u_vif.presetn),
+    .irq    (u_vif.irq),
+    .psel   (u_vif.psel),
+    .penable(u_vif.penable),
+    .paddr  (u_vif.paddr),
+    .pwrite (u_vif.pwrite),
+    .pprot  (u_vif.pprot),
+    .pwdata (u_vif.pwdata),
+    .pstrb  (u_vif.pstrb),
+    .prdata (u_vif.prdata),
+    .pready (u_vif.pready),
+    .pslverr(u_vif.pslverr)
   );
 
-  initial begin
-    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
+  // Publish the interface handle and start the UVM test.
+  initial begin : p_run_uvm
+    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", u_vif);
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_uvm_testbench);
+    $dumpvars(0, peripheral_uvm_tb);
     run_test("peripheral_uvm_test");
   end
 endmodule

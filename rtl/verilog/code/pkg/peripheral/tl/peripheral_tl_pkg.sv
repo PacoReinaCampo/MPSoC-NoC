@@ -38,25 +38,27 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share TL bus widths and protocol encodings.
 package peripheral_tl_pkg;
 
   //////////////////////////////////////////////////////////////////////////////
   // Constants (TileLink 1.8 TL-UL)
   //////////////////////////////////////////////////////////////////////////////
 
-  localparam TL_ADDR_WIDTH   = 32;
-  localparam TL_DATA_WIDTH   = 32;
-  localparam TL_MASK_WIDTH   = TL_DATA_WIDTH / 8;
-  localparam TL_SIZE_WIDTH   = 2;
+  // Protocol field widths and transfer encodings.
+  localparam TL_ADDR_WIDTH = 32;
+  localparam TL_DATA_WIDTH = 32;
+  localparam TL_MASK_WIDTH = TL_DATA_WIDTH / 8;
+  localparam TL_SIZE_WIDTH = 2;
   localparam TL_SOURCE_WIDTH = 4;
 
   // Channel A Opcodes (Master -> Slave)
-  localparam [2:0] TL_A_PUT_FULL_DATA    = 3'd0;
-  localparam [2:0] TL_A_PUT_PARTIAL_DATA = 3'd1;
-  localparam [2:0] TL_A_GET              = 3'd4;
+  localparam [2:0] OPCODE_TL_A_PUT_FULL_DATA = 3'd0;
+  localparam [2:0] OPCODE_TL_A_PUT_PARTIAL_DATA = 3'd1;
+  localparam [2:0] OPCODE_TL_A_GET = 3'd4;
 
   // Channel D Opcodes (Slave -> Master)
-  localparam [2:0] TL_D_ACCESS_ACK      = 3'd0;
-  localparam [2:0] TL_D_ACCESS_ACK_DATA = 3'd1;
+  localparam [2:0] OPCODE_TL_D_ACCESS_ACK = 3'd0;
+  localparam [2:0] OPCODE_TL_D_ACCESS_ACK_DATA = 3'd1;
 
 endpackage

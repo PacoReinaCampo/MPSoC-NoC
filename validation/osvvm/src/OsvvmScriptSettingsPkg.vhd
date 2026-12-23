@@ -37,11 +37,13 @@
 --
 
 package OsvvmScriptSettingsPkg is
-  constant OSVVM_HOME_DIRECTORY        : string ;
-  constant OSVVM_OUTPUT_DIRECTORY      : string ;
-  constant OSVVM_BUILD_YAML_FILE       : string ;
-  constant OSVVM_TRANSCRIPT_YAML_FILE  : string ;
-end package OsvvmScriptSettingsPkg ;
+
+  constant OSVVM_HOME_DIRECTORY       : string;
+  constant OSVVM_OUTPUT_DIRECTORY     : string;
+  constant OSVVM_BUILD_YAML_FILE      : string;
+  constant OSVVM_TRANSCRIPT_YAML_FILE : string;
+
+end package OsvvmScriptSettingsPkg;
 
 -- For the package body with the deferred constant values, see
--- OsvvmScriptSettingsPkg_generated.vhd and OsvvmScriptSettingsPkg_default.vhd 
+-- OsvvmScriptSettingsPkg_generated.vhd and OsvvmScriptSettingsPkg_default.vhd

@@ -38,39 +38,41 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Map the packaged bus pins to the native NoC peripheral interface.
 module peripheral_noc_apb4_verilog (
   // Common and peripheral signals
-  input  wire         pclk,
-  input  wire         presetn,
-  output wire         irq,
+  input  wire pclk,
+  input  wire presetn,
+  output wire irq,
 
   // APB4 slave interface
-  input  wire         s_apb4_psel,
-  input  wire         s_apb4_penable,
-  input  wire [ 31:0] s_apb4_paddr,
-  input  wire         s_apb4_pwrite,
-  input  wire [  2:0] s_apb4_pprot,
-  input  wire [ 31:0] s_apb4_pwdata,
-  input  wire [  3:0] s_apb4_pstrb,
-  output wire [ 31:0] s_apb4_prdata,
-  output wire         s_apb4_pready,
-  output wire         s_apb4_pslverr
+  input  wire        s_apb4_psel,
+  input  wire        s_apb4_penable,
+  input  wire [31:0] s_apb4_paddr,
+  input  wire        s_apb4_pwrite,
+  input  wire [ 2:0] s_apb4_pprot,
+  input  wire [31:0] s_apb4_pwdata,
+  input  wire [ 3:0] s_apb4_pstrb,
+  output wire [31:0] s_apb4_prdata,
+  output wire        s_apb4_pready,
+  output wire        s_apb4_pslverr
 );
 
+  // Connect the packaged ports to the NoC bus interface.
   peripheral_noc_apb4 u_peripheral (
-    .pclk                   (pclk),
-    .presetn                (presetn),
-    .irq                    (irq),
-    .psel                   (s_apb4_psel),
-    .penable                (s_apb4_penable),
-    .paddr                  (s_apb4_paddr),
-    .pwrite                 (s_apb4_pwrite),
-    .pprot                  (s_apb4_pprot),
-    .pwdata                 (s_apb4_pwdata),
-    .pstrb                  (s_apb4_pstrb),
-    .prdata                 (s_apb4_prdata),
-    .pready                 (s_apb4_pready),
-    .pslverr                (s_apb4_pslverr)
+    .pclk   (pclk),
+    .presetn(presetn),
+    .irq    (irq),
+    .psel   (s_apb4_psel),
+    .penable(s_apb4_penable),
+    .paddr  (s_apb4_paddr),
+    .pwrite (s_apb4_pwrite),
+    .pprot  (s_apb4_pprot),
+    .pwdata (s_apb4_pwdata),
+    .pstrb  (s_apb4_pstrb),
+    .prdata (s_apb4_prdata),
+    .pready (s_apb4_pready),
+    .pslverr(s_apb4_pslverr)
   );
 
 endmodule

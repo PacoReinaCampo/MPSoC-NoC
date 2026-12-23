@@ -39,95 +39,118 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_wb_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_wb_pkg.all;
 
+-- Declare the Wishbone component for the test harness.
 package peripheral_types_design_pkg is
 
+  -- Match the interface of the types design entity.
   component peripheral_types_design is
     generic (
-      DIMENSIONS      : positive                      := 2;
-      MESH_X          : positive                      := 2;
-      MESH_Y          : positive                      := 2;
-      MESH_Z          : positive                      := 1;
-      MESH_T          : positive                      := 1;
-      CHANNELS        : positive                      := 1;
-      BUFFER_SIZE_IN  : positive                      := 4;
-      BUFFER_SIZE_OUT : positive                      := 4;
+      -- Configure the mesh extent, channels, buffering and peripheral address map.
+      DIMENSIONS         : positive                      := 2;
+      MESH_X             : positive                      := 2;
+      MESH_Y             : positive                      := 2;
+      MESH_Z             : positive                      := 1;
+      MESH_T             : positive                      := 1;
+      CHANNELS           : positive                      := 1;
+      BUFFER_SIZE_IN     : positive                      := 4;
+      BUFFER_SIZE_OUT    : positive                      := 4;
       WB_WORD_ADDRESSING : integer                    := 0;
-      BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
+      BASE_ADDR          : std_logic_vector(31 downto 0) := x"00000000"
     );
     port (
-    clk_i : in  std_logic;
-    rst_i : in  std_logic;
-    irq   : out std_logic;
-    adr_i : in  std_logic_vector(WB_ADDR_WIDTH-1 downto 0);
-    dat_i : in  std_logic_vector(WB_DATA_WIDTH-1 downto 0);
-    sel_i : in  std_logic_vector(WB_SEL_WIDTH-1 downto 0);
-    we_i  : in  std_logic;
-    cyc_i : in  std_logic;
-    stb_i : in  std_logic;
-    dat_o : out std_logic_vector(WB_DATA_WIDTH-1 downto 0);
-    ack_o : out std_logic;
-    err_o : out std_logic
+      -- Wishbone clock, active-high reset and bus transactions.
+      clk_i : in    std_logic;
+      rst_i : in    std_logic;
+      irq   : out   std_logic;
+      adr_i : in    std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
+      dat_i : in    std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      sel_i : in    std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
+      we_i  : in    std_logic;
+      cyc_i : in    std_logic;
+      stb_i : in    std_logic;
+      dat_o : out   std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+      ack_o : out   std_logic;
+      err_o : out   std_logic
     );
   end component peripheral_types_design;
 
 end package peripheral_types_design_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_wb_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_wb_pkg.all;
+
+-- Wrap the NoC peripheral for Wishbone register access.
 
 entity peripheral_types_design is
   generic (
-    DIMENSIONS      : positive                      := 2;
-    MESH_X          : positive                      := 2;
-    MESH_Y          : positive                      := 2;
-    MESH_Z          : positive                      := 1;
-    MESH_T          : positive                      := 1;
-    CHANNELS        : positive                      := 1;
-    BUFFER_SIZE_IN  : positive                      := 4;
-    BUFFER_SIZE_OUT : positive                      := 4;
-    WB_WORD_ADDRESSING : integer                    := 0;
-    BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
+    -- Configure the mesh extent, channels, buffering and peripheral address map.
+    DIMENSIONS         : positive                      := 2;
+    MESH_X             : positive                      := 2;
+    MESH_Y             : positive                      := 2;
+    MESH_Z             : positive                      := 1;
+    MESH_T             : positive                      := 1;
+    CHANNELS           : positive                      := 1;
+    BUFFER_SIZE_IN     : positive                      := 4;
+    BUFFER_SIZE_OUT    : positive                      := 4;
+    WB_WORD_ADDRESSING : integer                       := 0;
+    BASE_ADDR          : std_logic_vector(31 downto 0) := x"00000000"
   );
   port (
-    clk_i : in  std_logic;
-    rst_i : in  std_logic;
-    irq   : out std_logic;
-    adr_i : in  std_logic_vector(WB_ADDR_WIDTH-1 downto 0);
-    dat_i : in  std_logic_vector(WB_DATA_WIDTH-1 downto 0);
-    sel_i : in  std_logic_vector(WB_SEL_WIDTH-1 downto 0);
-    we_i  : in  std_logic;
-    cyc_i : in  std_logic;
-    stb_i : in  std_logic;
-    dat_o : out std_logic_vector(WB_DATA_WIDTH-1 downto 0);
-    ack_o : out std_logic;
-    err_o : out std_logic
+    -- Wishbone clock, active-high reset and bus transactions.
+    clk_i : in    std_logic;
+    rst_i : in    std_logic;
+    irq   : out   std_logic;
+    adr_i : in    std_logic_vector(WB_ADDR_WIDTH - 1 downto 0);
+    dat_i : in    std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+    sel_i : in    std_logic_vector(WB_SEL_WIDTH - 1 downto 0);
+    we_i  : in    std_logic;
+    cyc_i : in    std_logic;
+    stb_i : in    std_logic;
+    dat_o : out   std_logic_vector(WB_DATA_WIDTH - 1 downto 0);
+    ack_o : out   std_logic;
+    err_o : out   std_logic
   );
 end entity peripheral_types_design;
 
+-- Forward mesh parameters and bus signals to the NoC instance.
+
 architecture rtl of peripheral_types_design is
+
 begin
-  noc_dut : entity work.peripheral_noc_wb
+
+  -- Connect the Wishbone register bus and interrupt to the configured mesh.
+  u_noc_dut : entity work.peripheral_noc_wb
     generic map (
-      DIMENSIONS      => DIMENSIONS,
-      MESH_X          => MESH_X,
-      MESH_Y          => MESH_Y,
-      MESH_Z          => MESH_Z,
-      MESH_T          => MESH_T,
-      CHANNELS        => CHANNELS,
-      BUFFER_SIZE_IN  => BUFFER_SIZE_IN,
-      BUFFER_SIZE_OUT => BUFFER_SIZE_OUT,
+      DIMENSIONS         => DIMENSIONS,
+      MESH_X             => MESH_X,
+      MESH_Y             => MESH_Y,
+      MESH_Z             => MESH_Z,
+      MESH_T             => MESH_T,
+      CHANNELS           => CHANNELS,
+      BUFFER_SIZE_IN     => BUFFER_SIZE_IN,
+      BUFFER_SIZE_OUT    => BUFFER_SIZE_OUT,
       WB_WORD_ADDRESSING => WB_WORD_ADDRESSING,
-      BASE_ADDR       => BASE_ADDR
+      BASE_ADDR          => BASE_ADDR
     )
     port map (
-      clk_i => clk_i, rst_i => rst_i, irq => irq,
-      adr_i => adr_i, dat_i => dat_i, sel_i => sel_i, we_i => we_i,
-      cyc_i => cyc_i, stb_i => stb_i, dat_o => dat_o, ack_o => ack_o, err_o => err_o
+      clk_i => clk_i,
+      rst_i => rst_i,
+      irq   => irq,
+      adr_i => adr_i,
+      dat_i => dat_i,
+      sel_i => sel_i,
+      we_i  => we_i,
+      cyc_i => cyc_i,
+      stb_i => stb_i,
+      dat_o => dat_o,
+      ack_o => ack_o,
+      err_o => err_o
     );
+
 end architecture rtl;

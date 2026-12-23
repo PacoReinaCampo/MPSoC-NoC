@@ -45,6 +45,6 @@
 @echo off
 call ../../../../../../../settings64_iverilog.bat
 
-iverilog -g2012 -s peripheral_noc_traffic_testbench -o system.vvp -f system.s
+iverilog -g2012 -s peripheral_noc_traffic_tb -o system.vvp -f system.s
 vvp system.vvp
 pause

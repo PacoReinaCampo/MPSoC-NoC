@@ -39,6 +39,7 @@
 
 `include "uvm_macros.svh"
 
+// Share topology test components across the test environment.
 package peripheral_noc_uvm_pkg;
   import uvm_pkg::*;
   import peripheral_noc_transaction_pkg::*;
@@ -54,21 +55,28 @@ package peripheral_noc_uvm_pkg;
   `include "peripheral_noc_topology_uvm_agent.sv"
   `include "peripheral_noc_topology_uvm_environment.sv"
 
+  // Coordinate the stimulus and completion checks.
   class peripheral_uvm_test extends uvm_test;
     `uvm_component_utils(peripheral_uvm_test)
 
+    // Container for stimulus and checking components.
     peripheral_uvm_environment environment;
 
-    function new(string name, uvm_component parent);
+    // Initialize the UVM object identity.
+    function new(input string name,  // UVM instance name.
+                 input uvm_component parent);  // Enclosing UVM component.
       super.new(name, parent);
     endfunction
 
-    function void build_phase(uvm_phase phase);
+    // Set up component resources before the connection phase.
+    function void build_phase(input uvm_phase phase  /* Build phase context. */);
       super.build_phase(phase);
       environment = peripheral_uvm_environment::type_id::create("environment", this);
     endfunction
 
-    task run_phase(uvm_phase phase);
+    // Launch the verification scenario.
+    task run_phase(input uvm_phase phase  /* Run phase context. */);
+      // Stimulus issued through the active sequencer.
       peripheral_uvm_sequence stimulus;
 
       phase.raise_objection(this);
@@ -77,7 +85,8 @@ package peripheral_noc_uvm_pkg;
       phase.drop_objection(this);
     endtask
 
-    function void report_phase(uvm_phase phase);
+    // Report the final verification outcome.
+    function void report_phase(input uvm_phase phase  /* Report phase context. */);
       super.report_phase(phase);
       $display("NoC core PASS");
     endfunction

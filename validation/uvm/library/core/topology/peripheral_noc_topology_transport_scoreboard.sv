@@ -37,9 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-task automatic check_flit(peripheral_noc_transaction packet, int destination_lane, int sent, int received);
-  if (received >= sent ||
-      out_flit[32*destination_lane+:32] !== flit(received, packet.destination, packet.packet_id) ||
-      out_last[destination_lane] !== (received == packet.length-1))
+// Check output framing and payload against the accepted input sequence.
+task automatic check_flit(input peripheral_noc_transaction_t packet,  // Packet under test.
+                          input int destination_lane,  // Expected output lane.
+                          input int sent,  // Number of flits accepted.
+                          input int received);  // Number of flits received.
+  if (received >= sent || out_flit[32*destination_lane+:32] !== flit(
+      received, packet.destination, packet.packet_id
+    ) || out_last[destination_lane] !== (received == packet.length - 1))
     $fatal(1, "Network %0d packet %0d: wrong data or last on flit %0d", packet.network, packet.packet_id, received);
 endtask

@@ -43,40 +43,48 @@ import uvm_pkg::*;
 
 `include "peripheral_model.sv"
 
-module peripheral_uvm_testbench;
+// Run the AHB-Lite tests with the UVM environment.
+module peripheral_uvm_tb;
+  // Simulation clock for the transfer interface.
   bit hclk;
 
-  always #5 hclk = ~hclk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    hclk = ~hclk;
+  end
 
-  peripheral_design_if vif (hclk);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (hclk);
 
+  // Connect the AHB-Lite bus and interrupt signals.
   peripheral_design #(
     .DIMENSIONS(2),
     .MESH_X    (2),
     .MESH_Y    (2)
-  ) dut (
-    .hclk     (vif.hclk),
-    .hresetn  (vif.hresetn),
-    .irq      (vif.irq),
-    .hsel     (vif.hsel),
-    .haddr    (vif.haddr),
-    .htrans   (vif.htrans),
-    .hwrite   (vif.hwrite),
-    .hsize    (vif.hsize),
-    .hburst   (vif.hburst),
-    .hprot    (vif.hprot),
-    .hmastlock(vif.hmastlock),
-    .hwdata   (vif.hwdata),
-    .hready   (vif.hready),
-    .hrdata   (vif.hrdata),
-    .hreadyout(vif.hreadyout),
-    .hresp    (vif.hresp)
+  ) u_dut (
+    .hclk     (u_vif.hclk),
+    .hresetn  (u_vif.hresetn),
+    .irq      (u_vif.irq),
+    .hsel     (u_vif.hsel),
+    .haddr    (u_vif.haddr),
+    .htrans   (u_vif.htrans),
+    .hwrite   (u_vif.hwrite),
+    .hsize    (u_vif.hsize),
+    .hburst   (u_vif.hburst),
+    .hprot    (u_vif.hprot),
+    .hmastlock(u_vif.hmastlock),
+    .hwdata   (u_vif.hwdata),
+    .hready   (u_vif.hready),
+    .hrdata   (u_vif.hrdata),
+    .hreadyout(u_vif.hreadyout),
+    .hresp    (u_vif.hresp)
   );
 
-  initial begin
-    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
+  // Publish the interface handle and start the UVM test.
+  initial begin : p_run_uvm
+    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", u_vif);
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_uvm_testbench);
+    $dumpvars(0, peripheral_uvm_tb);
     run_test("peripheral_uvm_test");
   end
 endmodule

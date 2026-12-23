@@ -40,137 +40,322 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use ieee.math_real.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use ieee.math_real.all;
 
+-- Provide unconstrained mesh arrays and shared logic-vector operations.
 package vhdl_pkg is
 
   ------------------------------------------------------------------------------
   -- Types
   ------------------------------------------------------------------------------
-  type std_logic_matrix is array (natural range <>) of std_logic_vector;
-  type std_logic_3array is array (natural range <>) of std_logic_matrix;
-  type std_logic_4array is array (natural range <>) of std_logic_3array;
-  type std_logic_5array is array (natural range <>) of std_logic_4array;
-  type std_logic_6array is array (natural range <>) of std_logic_5array;
-  type std_logic_7array is array (natural range <>) of std_logic_6array;
-  type std_logic_8array is array (natural range <>) of std_logic_7array;
-  type std_logic_9array is array (natural range <>) of std_logic_8array;
+  -- Represent a matrix of logic bits with bounds set at the point of use.
 
-  type xy_std_logic is array (natural range <>, natural range <>) of std_logic;
-  type xy_std_logic_vector is array (natural range <>, natural range <>) of std_logic_vector;
-  type xy_std_logic_matrix is array (natural range <>, natural range <>) of std_logic_matrix;
-  type xy_std_logic_3array is array (natural range <>, natural range <>) of std_logic_3array;
-  type xy_std_logic_4array is array (natural range <>, natural range <>) of std_logic_4array;
-  type xy_std_logic_5array is array (natural range <>, natural range <>) of std_logic_5array;
-  type xy_std_logic_6array is array (natural range <>, natural range <>) of std_logic_6array;
-  type xy_std_logic_7array is array (natural range <>, natural range <>) of std_logic_7array;
-  type xy_std_logic_8array is array (natural range <>, natural range <>) of std_logic_8array;
-  type xy_std_logic_9array is array (natural range <>, natural range <>) of std_logic_9array;
+  type std_logic_matrix_t is array (natural range <>) of std_logic_vector;
 
-  type xyz_std_logic is array (natural range <>, natural range <>, natural range <>) of std_logic;
-  type xyz_std_logic_vector is array (natural range <>, natural range <>, natural range <>) of std_logic_vector;
-  type xyz_std_logic_matrix is array (natural range <>, natural range <>, natural range <>) of std_logic_matrix;
-  type xyz_std_logic_3array is array (natural range <>, natural range <>, natural range <>) of std_logic_3array;
-  type xyz_std_logic_4array is array (natural range <>, natural range <>, natural range <>) of std_logic_4array;
-  type xyz_std_logic_5array is array (natural range <>, natural range <>, natural range <>) of std_logic_5array;
-  type xyz_std_logic_6array is array (natural range <>, natural range <>, natural range <>) of std_logic_6array;
-  type xyz_std_logic_7array is array (natural range <>, natural range <>, natural range <>) of std_logic_7array;
-  type xyz_std_logic_8array is array (natural range <>, natural range <>, natural range <>) of std_logic_8array;
-  type xyz_std_logic_9array is array (natural range <>, natural range <>, natural range <>) of std_logic_9array;
+  -- Represent 3 nested array dimensions with bounds set at the point of use.
 
-  function to_stdlogic (input          : boolean) return std_logic;
-  function reduce_and (reduce_and_in   : std_logic_vector) return std_logic;
-  function reduce_nand (reduce_nand_in : std_logic_vector) return std_logic;
-  function reduce_nor (reduce_nor_in   : std_logic_vector) return std_logic;
-  function reduce_or (reduce_or_in     : std_logic_vector) return std_logic;
-  function reduce_xor (reduce_xor_in   : std_logic_vector) return std_logic;
-  function ternary (a                  : integer; b : integer; selection : integer) return integer;
+  type std_logic_3array_t is array (natural range <>) of std_logic_matrix_t;
+
+  -- Represent 4 nested array dimensions with bounds set at the point of use.
+
+  type std_logic_4array_t is array (natural range <>) of std_logic_3array_t;
+
+  -- Represent 5 nested array dimensions with bounds set at the point of use.
+
+  type std_logic_5array_t is array (natural range <>) of std_logic_4array_t;
+
+  -- Represent 6 nested array dimensions with bounds set at the point of use.
+
+  type std_logic_6array_t is array (natural range <>) of std_logic_5array_t;
+
+  -- Represent 7 nested array dimensions with bounds set at the point of use.
+
+  type std_logic_7array_t is array (natural range <>) of std_logic_6array_t;
+
+  -- Represent 8 nested array dimensions with bounds set at the point of use.
+
+  type std_logic_8array_t is array (natural range <>) of std_logic_7array_t;
+
+  -- Represent 9 nested array dimensions with bounds set at the point of use.
+
+  type std_logic_9array_t is array (natural range <>) of std_logic_8array_t;
+
+  -- Two coordinates index a logic bit.
+
+  type xy_std_logic_t is array (natural range <>, natural range <>) of std_logic;
+
+  -- Two coordinates index a logic vector.
+
+  type xy_std_logic_vector_t is array (natural range <>, natural range <>) of std_logic_vector;
+
+  -- Two coordinates index a matrix of logic bits.
+
+  type xy_std_logic_matrix_t is array (natural range <>, natural range <>) of std_logic_matrix_t;
+
+  -- Two coordinates index 3 nested array dimensions.
+
+  type xy_std_logic_3array_t is array (natural range <>, natural range <>) of std_logic_3array_t;
+
+  -- Two coordinates index 4 nested array dimensions.
+
+  type xy_std_logic_4array_t is array (natural range <>, natural range <>) of std_logic_4array_t;
+
+  -- Two coordinates index 5 nested array dimensions.
+
+  type xy_std_logic_5array_t is array (natural range <>, natural range <>) of std_logic_5array_t;
+
+  -- Two coordinates index 6 nested array dimensions.
+
+  type xy_std_logic_6array_t is array (natural range <>, natural range <>) of std_logic_6array_t;
+
+  -- Two coordinates index 7 nested array dimensions.
+
+  type xy_std_logic_7array_t is array (natural range <>, natural range <>) of std_logic_7array_t;
+
+  -- Two coordinates index 8 nested array dimensions.
+
+  type xy_std_logic_8array_t is array (natural range <>, natural range <>) of std_logic_8array_t;
+
+  -- Two coordinates index 9 nested array dimensions.
+
+  type xy_std_logic_9array_t is array (natural range <>, natural range <>) of std_logic_9array_t;
+
+  -- Three coordinates index a logic bit.
+
+  type xyz_std_logic_t is array (natural range <>, natural range <>, natural range <>) of std_logic;
+
+  -- Three coordinates index a logic vector.
+
+  type xyz_std_logic_vector_t is array (natural range <>, natural range <>, natural range <>) of std_logic_vector;
+
+  -- Three coordinates index a matrix of logic bits.
+
+  type xyz_std_logic_matrix_t is array (natural range <>, natural range <>, natural range <>) of std_logic_matrix_t;
+
+  -- Three coordinates index 3 nested array dimensions.
+
+  type xyz_std_logic_3array_t is array (natural range <>, natural range <>, natural range <>) of std_logic_3array_t;
+
+  -- Three coordinates index 4 nested array dimensions.
+
+  type xyz_std_logic_4array_t is array (natural range <>, natural range <>, natural range <>) of std_logic_4array_t;
+
+  -- Three coordinates index 5 nested array dimensions.
+
+  type xyz_std_logic_5array_t is array (natural range <>, natural range <>, natural range <>) of std_logic_5array_t;
+
+  -- Three coordinates index 6 nested array dimensions.
+
+  type xyz_std_logic_6array_t is array (natural range <>, natural range <>, natural range <>) of std_logic_6array_t;
+
+  -- Three coordinates index 7 nested array dimensions.
+
+  type xyz_std_logic_7array_t is array (natural range <>, natural range <>, natural range <>) of std_logic_7array_t;
+
+  -- Three coordinates index 8 nested array dimensions.
+
+  type xyz_std_logic_8array_t is array (natural range <>, natural range <>, natural range <>) of std_logic_8array_t;
+
+  -- Three coordinates index 9 nested array dimensions.
+
+  type xyz_std_logic_9array_t is array (natural range <>, natural range <>, natural range <>) of std_logic_9array_t;
+
+  -- Represent the Boolean result as one logic bit.
+
+  function to_stdlogic (
+    -- Boolean value to convert.
+    input          : boolean
+  ) return std_logic;
+  -- Fold the input bits in index order using the declared initial accumulator.
+
+  function reduce_and (
+    -- Input vector in its declared index order.
+    reduce_and_in   : std_logic_vector
+  ) return std_logic;
+  -- Fold the input bits in index order using the declared initial accumulator.
+
+  function reduce_nand (
+    -- Input vector in its declared index order.
+    reduce_nand_in : std_logic_vector
+  ) return std_logic;
+  -- Fold the input bits in index order using the declared initial accumulator.
+
+  function reduce_nor (
+    -- Input vector in its declared index order.
+    reduce_nor_in   : std_logic_vector
+  ) return std_logic;
+  -- Fold the input bits in index order using the declared initial accumulator.
+
+  function reduce_or (
+    -- Input vector in its declared index order.
+    reduce_or_in     : std_logic_vector
+  ) return std_logic;
+  -- Fold the input bits in index order using the declared initial accumulator.
+
+  function reduce_xor (
+    -- Input vector in its declared index order.
+    reduce_xor_in   : std_logic_vector
+  ) return std_logic;
+  -- Choose between the integer alternatives using the selection input.
+
+  function ternary (
+    -- Operands and selection inputs.
+    a : integer;
+    b : integer;
+    selection : integer
+  ) return integer;
 
 end vhdl_pkg;
 
 package body vhdl_pkg is
+
   ------------------------------------------------------------------------------
   -- Functions
   ------------------------------------------------------------------------------
+  -- Represent the Boolean result as one logic bit.
+
   function to_stdlogic (
+    -- Boolean value to convert.
     input : boolean
-    ) return std_logic is
+  ) return std_logic is
   begin
+
     if input then
       return('1');
     else
       return('0');
     end if;
+
   end function to_stdlogic;
 
+  -- Fold the input bits in index order using the declared initial accumulator.
+
   function reduce_and (
+    -- Vector to fold in index order.
     reduce_and_in : std_logic_vector
-    ) return std_logic is
+  ) return std_logic is
+
+    -- Accumulate one input bit per iteration.
     variable reduce_and_out : std_logic := '0';
+
   begin
+
     for i in reduce_and_in'range loop
+
       reduce_and_out := reduce_and_out and reduce_and_in(i);
+
     end loop;
+
     return reduce_and_out;
+
   end reduce_and;
 
+  -- Fold the input bits in index order using the declared initial accumulator.
+
   function reduce_nand (
+    -- Vector to fold in index order.
     reduce_nand_in : std_logic_vector
-    ) return std_logic is
+  ) return std_logic is
+
+    -- Accumulate one input bit per iteration.
     variable reduce_nand_out : std_logic := '0';
+
   begin
+
     for i in reduce_nand_in'range loop
+
       reduce_nand_out := reduce_nand_out nand reduce_nand_in(i);
+
     end loop;
+
     return reduce_nand_out;
+
   end reduce_nand;
 
+  -- Fold the input bits in index order using the declared initial accumulator.
+
   function reduce_nor (
+    -- Vector to fold in index order.
     reduce_nor_in : std_logic_vector
-    ) return std_logic is
+  ) return std_logic is
+
+    -- Accumulate one input bit per iteration.
     variable reduce_nor_out : std_logic := '0';
+
   begin
+
     for i in reduce_nor_in'range loop
+
       reduce_nor_out := reduce_nor_out or reduce_nor_in(i);
+
     end loop;
+
     return not reduce_nor_out;
+
   end reduce_nor;
 
+  -- Fold the input bits in index order using the declared initial accumulator.
+
   function reduce_or (
+    -- Vector to fold in index order.
     reduce_or_in : std_logic_vector
-    ) return std_logic is
+  ) return std_logic is
+
+    -- Accumulate one input bit per iteration.
     variable reduce_or_out : std_logic := '0';
+
   begin
+
     for i in reduce_or_in'range loop
+
       reduce_or_out := reduce_or_out or reduce_or_in(i);
+
     end loop;
+
     return reduce_or_out;
+
   end reduce_or;
 
+  -- Fold the input bits in index order using the declared initial accumulator.
+
   function reduce_xor (
+    -- Vector to fold in index order.
     reduce_xor_in : std_logic_vector
-    ) return std_logic is
+  ) return std_logic is
+
+    -- Accumulate one input bit per iteration.
     variable reduce_xor_out : std_logic := '0';
+
   begin
+
     for i in reduce_xor_in'range loop
+
       reduce_xor_out := reduce_xor_out xor reduce_xor_in(i);
+
     end loop;
+
     return reduce_xor_out;
+
   end reduce_xor;
 
+  -- Choose between the integer alternatives using the selection input.
+
   function ternary (
-    a         : integer;
-    b         : integer;
+    -- Operands and selection inputs.
+    a : integer;
+    b : integer;
     selection : integer
-    ) return integer is
+  ) return integer is
   begin
+
     if selection > 0 then
       return a;
     else
       return b;
     end if;
+
   end function ternary;
 
 end vhdl_pkg;

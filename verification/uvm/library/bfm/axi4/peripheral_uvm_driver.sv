@@ -38,21 +38,28 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Drive transactions on the test interface.
 class peripheral_uvm_driver extends uvm_driver #(peripheral_uvm_sequence_item);
   `uvm_component_utils(peripheral_uvm_driver)
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
 
-  function new(string name = "peripheral_uvm_driver", uvm_component parent = null);
+  // Register the component with its parent.
+  function new(input string name = "peripheral_uvm_driver",  // UVM instance name.
+               input uvm_component parent = null);  // Enclosing UVM component.
     super.new(name, parent);
   endfunction
 
-  function void build_phase(uvm_phase phase);
+  // Set up component resources before the connection phase.
+  function void build_phase(input uvm_phase phase  /* Build phase context. */);
     super.build_phase(phase);
     if (!uvm_config_db#(virtual peripheral_design_if)::get(this, "", "vif", vif))
       `uvm_fatal(get_type_name(), "Virtual interface not set")
   endfunction
 
-  task run_phase(uvm_phase phase);
+  // Consume requests and drive the transfer signals.
+  task run_phase(input uvm_phase phase);  // Run phase context.
+    // Current transfer and its sampled bus values.
     peripheral_uvm_sequence_item tr;
     forever begin
       seq_item_port.get_next_item(tr);
@@ -77,13 +84,13 @@ class peripheral_uvm_driver extends uvm_driver #(peripheral_uvm_sequence_item);
         while (vif.wready !== 1'b1) @(posedge vif.aclk);
 
         @(negedge vif.aclk);
-        vif.wvalid  = 1'b0;
-        vif.wlast   = 1'b0;
-        vif.bready  = 1'b1;
+        vif.wvalid = 1'b0;
+        vif.wlast  = 1'b0;
+        vif.bready = 1'b1;
         @(posedge vif.aclk);
         while (vif.bvalid !== 1'b1) @(posedge vif.aclk);
         @(negedge vif.aclk);
-        vif.bready  = 1'b0;
+        vif.bready = 1'b0;
       end else begin
         @(negedge vif.aclk);
         vif.arid    = tr.addr[5:2];
@@ -101,7 +108,7 @@ class peripheral_uvm_driver extends uvm_driver #(peripheral_uvm_sequence_item);
         @(posedge vif.aclk);
         while (vif.rvalid !== 1'b1) @(posedge vif.aclk);
         @(negedge vif.aclk);
-        vif.rready  = 1'b0;
+        vif.rready = 1'b0;
       end
       seq_item_port.item_done();
     end

@@ -38,18 +38,23 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Select one virtual channel for the shared physical data path.
 module peripheral_noc_vchannel_mux #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH = 32,
   parameter CHANNELS   = 7
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input  [CHANNELS-1:0][FLIT_WIDTH-1:0] in_flit,
   input  [CHANNELS-1:0]                 in_last,
   input  [CHANNELS-1:0]                 in_valid,
   output [CHANNELS-1:0]                 in_ready,
 
+  // Outgoing payload and packet boundaries follow the selected route.
   output reg [FLIT_WIDTH-1:0] out_flit,
   output reg                  out_last,
   output     [  CHANNELS-1:0] out_valid,
@@ -60,11 +65,14 @@ module peripheral_noc_vchannel_mux #(
   // Variables
   //////////////////////////////////////////////////////////////////////////////
 
-  reg     [CHANNELS-1:0] select;
-  logic   [CHANNELS-1:0] nxt_select;
+  // Channel selection for the current flit.
+  reg   [CHANNELS-1:0] select;
+  logic [CHANNELS-1:0] nxt_select;
 
-  wire                   stalled = |(out_valid & ~out_ready);
-  integer                c;
+  // Saved flit information while the output is stalled.
+  wire    stalled = |(out_valid & ~out_ready);
+  // Channel index for selecting the output payload.
+  integer c;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -73,7 +81,8 @@ module peripheral_noc_vchannel_mux #(
   assign out_valid = in_valid & select;
   assign in_ready  = out_ready & select;
 
-  always @(*) begin
+  // Drive the output payload and last flag from the granted channel.
+  always @(*) begin : p_select_flit
     out_flit = 'x;
     out_last = 'x;
     for (c = 0; c < CHANNELS; c = c + 1) begin
@@ -84,16 +93,18 @@ module peripheral_noc_vchannel_mux #(
     end
   end
 
+  // Compute a one-hot round-robin grant, retaining the current grant when disabled.
   peripheral_arbiter_rr #(
     .N(CHANNELS)
-  ) arbiter_rr (
+  ) u_arbiter_rr (
     .req    (in_valid & out_ready),
     .en     (!stalled),
     .gnt    (select),
     .nxt_gnt(nxt_select)
   );
 
-  always @(posedge clk) begin
+  // Retain the selected channel between arbitration updates.
+  always @(posedge clk) begin : p_hold_grant
     if (rst) begin
       select <= {{CHANNELS - 1{1'b0}}, 1'b1};
     end else begin

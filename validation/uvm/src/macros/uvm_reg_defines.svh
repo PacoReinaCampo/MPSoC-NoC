@@ -29,7 +29,7 @@
 // Default value is 64. Used to define the <uvm_reg_addr_t> type.
 //
 `ifndef UVM_REG_ADDR_WIDTH
- `define UVM_REG_ADDR_WIDTH 64
+`define UVM_REG_ADDR_WIDTH 64
 `endif
 
 
@@ -40,7 +40,7 @@
 // Default value is 64. Used to define the <uvm_reg_data_t> type.
 //
 `ifndef UVM_REG_DATA_WIDTH
- `define UVM_REG_DATA_WIDTH 64
+`define UVM_REG_DATA_WIDTH 64
 `endif
 
 
@@ -51,8 +51,8 @@
 // Default value is one per byte in <`UVM_REG_DATA_WIDTH>.
 // Used to define the <uvm_reg_byte_en_t> type.
 //
-`ifndef UVM_REG_BYTENABLE_WIDTH 
-  `define UVM_REG_BYTENABLE_WIDTH ((`UVM_REG_DATA_WIDTH-1)/8+1) 
+`ifndef UVM_REG_BYTENABLE_WIDTH
+`define UVM_REG_BYTENABLE_WIDTH ((`UVM_REG_DATA_WIDTH-1)/8+1)
 `endif
 
 
@@ -63,6 +63,5 @@
 // Default value is 32.
 //
 `ifndef UVM_REG_CVR_WIDTH
- `define UVM_REG_CVR_WIDTH 32
+`define UVM_REG_CVR_WIDTH 32
 `endif
-

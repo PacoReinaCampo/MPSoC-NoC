@@ -54,7 +54,7 @@ build:
 	vlog -sv -timescale 1ns/1ps -f system.f
 
 simulate: build
-	vsim -c -do run.do work.peripheral_noc_traffic_testbench
+	vsim -c -do run.do work.peripheral_noc_traffic_tb
 
 clean:
 	rm -rf work osvvm transcript *.vcd vsim.wlf

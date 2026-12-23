@@ -39,56 +39,97 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use std.env.all;
-use work.peripheral_ahb4_pkg.all;
-use work.peripheral_types_design_pkg.all;
-use work.peripheral_types_model_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use std.env.all;
+  use work.peripheral_ahb4_pkg.all;
+  use work.peripheral_types_design_pkg.all;
+  use work.peripheral_types_model_pkg.all;
 
-entity peripheral_types_testbench is
-end entity peripheral_types_testbench;
+-- Exercise the AHB4 targets with a common request stream.
 
-architecture test of peripheral_types_testbench is
-  signal hclk      : std_logic := '0';
-  signal hresetn   : std_logic := '0';
-  signal hsel      : std_logic := '0';
+entity peripheral_types_tb is
+end entity peripheral_types_tb;
+
+-- Coordinate stimulus, response checks and simulation completion.
+
+architecture test of peripheral_types_tb is
+
+  -- AHB clock, active-low reset and transfer controls.
+  signal hclk      : std_logic                     := '0';
+  signal hresetn   : std_logic                     := '0';
+  signal hsel      : std_logic                     := '0';
   signal haddr     : std_logic_vector(31 downto 0) := (others => '0');
   signal hwdata    : std_logic_vector(31 downto 0) := (others => '0');
-  signal hwrite    : std_logic := '0';
+  signal hwrite    : std_logic                     := '0';
   signal hsize     : std_logic_vector(2 downto 0)  := HSIZE_WORD;
   signal hburst    : std_logic_vector(2 downto 0)  := HBURST_SINGLE;
   signal hprot     : std_logic_vector(3 downto 0)  := HPROT_DATA;
   signal htrans    : std_logic_vector(1 downto 0)  := HTRANS_IDLE;
-  signal hmastlock : std_logic := '0';
-  signal hready    : std_logic := '1';
+  signal hmastlock : std_logic                     := '0';
+  signal hready    : std_logic                     := '1';
 
-  signal hrdata_dut, hrdata_ref       : std_logic_vector(31 downto 0);
-  signal hreadyout_dut, hreadyout_ref : std_logic;
-  signal hresp_dut, hresp_ref         : std_logic;
+  -- Corresponding read data, ready and response values from both targets.
+  signal hrdata_dut    : std_logic_vector(31 downto 0);
+  signal hrdata_ref    : std_logic_vector(31 downto 0);
+  signal hreadyout_dut : std_logic;
+  signal hreadyout_ref : std_logic;
+  signal hresp_dut     : std_logic;
+  signal hresp_ref     : std_logic;
+
 begin
+
   hclk   <= not hclk after 5 ns;
   hready <= hreadyout_dut;
 
-  dut : entity work.peripheral_types_design
+  -- Connect the AHB4 device under test.
+  u_dut : entity work.peripheral_types_design
     port map (
-      hclk => hclk, hresetn => hresetn, hsel => hsel, haddr => haddr,
-      hwdata => hwdata, hwrite => hwrite, hsize => hsize, hburst => hburst,
-      hprot => hprot, htrans => htrans, hmastlock => hmastlock, hready => hready,
-      hrdata => hrdata_dut, hreadyout => hreadyout_dut, hresp => hresp_dut
+      hclk      => hclk,
+      hresetn   => hresetn,
+      hsel      => hsel,
+      haddr     => haddr,
+      hwdata    => hwdata,
+      hwrite    => hwrite,
+      hsize     => hsize,
+      hburst    => hburst,
+      hprot     => hprot,
+      htrans    => htrans,
+      hmastlock => hmastlock,
+      hready    => hready,
+      hrdata    => hrdata_dut,
+      hreadyout => hreadyout_dut,
+      hresp     => hresp_dut
     );
 
-  model : entity work.peripheral_types_model
+  -- Apply the same bus inputs to the reference model.
+  u_model : entity work.peripheral_types_model
     port map (
-      hclk => hclk, hresetn => hresetn, hsel => hsel, haddr => haddr,
-      hwdata => hwdata, hwrite => hwrite, hsize => hsize, hburst => hburst,
-      hprot => hprot, htrans => htrans, hmastlock => hmastlock, hready => hready,
-      hrdata => hrdata_ref, hreadyout => hreadyout_ref, hresp => hresp_ref
+      hclk      => hclk,
+      hresetn   => hresetn,
+      hsel      => hsel,
+      haddr     => haddr,
+      hwdata    => hwdata,
+      hwrite    => hwrite,
+      hsize     => hsize,
+      hburst    => hburst,
+      hprot     => hprot,
+      htrans    => htrans,
+      hmastlock => hmastlock,
+      hready    => hready,
+      hrdata    => hrdata_ref,
+      hreadyout => hreadyout_ref,
+      hresp     => hresp_ref
     );
 
-  stimulus : process
+  -- Reset the interface and exercise AHB4 transactions against the reference model.
+  p_stimulus : process
+
+    -- Assert reset and initialize the bus controls before issuing requests.
+
     procedure reset_bus is
     begin
+
       hresetn <= '0';
       hsel    <= '0';
       htrans  <= HTRANS_IDLE;
@@ -100,64 +141,89 @@ begin
       wait until falling_edge(hclk);
       hresetn <= '1';
       wait until falling_edge(hclk);
-    end procedure;
 
-    procedure ahb_write(
-      constant addr     : in std_logic_vector(31 downto 0);
-      constant size     : in std_logic_vector(2 downto 0);
-      constant data     : in std_logic_vector(31 downto 0);
-      constant exp_resp : in std_logic
+    end procedure reset_bus;
+
+    -- Issue an AHB4 write and verify completion status.
+
+    procedure ahb_write (
+      -- Transfer address and associated request or response fields.
+      constant ADDR     : in std_logic_vector(31 downto 0);
+      constant SIZE     : in std_logic_vector(2 downto 0);
+      constant DATA     : in std_logic_vector(31 downto 0);
+      constant EXP_RESP : in std_logic
     ) is
     begin
+
       wait until falling_edge(hclk);
       hsel   <= '1';
       htrans <= HTRANS_NONSEQ;
       hwrite <= '1';
-      haddr  <= addr;
-      hsize  <= size;
+      haddr  <= ADDR;
+      hsize  <= SIZE;
       wait until rising_edge(hclk);
       -- Data phase
       wait until falling_edge(hclk);
       hsel   <= '0';
       htrans <= HTRANS_IDLE;
       hwrite <= '0';
-      hwdata <= data;
+      hwdata <= DATA;
       wait until rising_edge(hclk);
-      while hreadyout_dut /= '1' loop
-        assert hreadyout_dut = hreadyout_ref report "AHB4 hreadyout mismatch" severity failure;
-        wait until rising_edge(hclk);
-      end loop;
-      check_ahb4_word("write", false, hrdata_dut, hrdata_ref, x"00000000", hresp_dut, hresp_ref, exp_resp);
-      wait until falling_edge(hclk);
-    end procedure;
 
-    procedure ahb_read(
-      constant addr     : in std_logic_vector(31 downto 0);
-      constant size     : in std_logic_vector(2 downto 0);
-      constant exp_data : in std_logic_vector(31 downto 0);
-      constant exp_resp : in std_logic
+      while hreadyout_dut /= '1' loop
+
+        -- Match the reference model's completion cycle.
+        a_ahb4_hreadyout : assert hreadyout_dut = hreadyout_ref
+          report "AHB4 hreadyout mismatch" severity failure;
+        wait until rising_edge(hclk);
+
+      end loop;
+
+      check_ahb4_word("write", false, hrdata_dut, hrdata_ref, x"00000000", hresp_dut, hresp_ref, EXP_RESP);
+      wait until falling_edge(hclk);
+
+    end procedure ahb_write;
+
+    -- Issue an AHB4 read and check the returned response.
+
+    procedure ahb_read (
+      -- Transfer address and associated request or response fields.
+      constant ADDR     : in std_logic_vector(31 downto 0);
+      constant SIZE     : in std_logic_vector(2 downto 0);
+      constant EXP_DATA : in std_logic_vector(31 downto 0);
+      constant EXP_RESP : in std_logic
     ) is
     begin
+
       wait until falling_edge(hclk);
       hsel   <= '1';
       htrans <= HTRANS_NONSEQ;
       hwrite <= '0';
-      haddr  <= addr;
-      hsize  <= size;
+      haddr  <= ADDR;
+      hsize  <= SIZE;
       wait until rising_edge(hclk);
       -- Data phase
       wait until falling_edge(hclk);
       hsel   <= '0';
       htrans <= HTRANS_IDLE;
       wait until rising_edge(hclk);
+
       while hreadyout_dut /= '1' loop
-        assert hreadyout_dut = hreadyout_ref report "AHB4 hreadyout mismatch" severity failure;
+
+        -- Match the reference model's completion cycle.
+        a_ahb4_hreadyout : assert hreadyout_dut = hreadyout_ref
+          report "AHB4 hreadyout mismatch" severity failure;
         wait until rising_edge(hclk);
+
       end loop;
-      check_ahb4_word("read", true, hrdata_dut, hrdata_ref, exp_data, hresp_dut, hresp_ref, exp_resp);
+
+      check_ahb4_word("read", true, hrdata_dut, hrdata_ref, EXP_DATA, hresp_dut, hresp_ref, EXP_RESP);
       wait until falling_edge(hclk);
-    end procedure;
+
+    end procedure ahb_read;
+
   begin
+
     reset_bus;
     ahb_write(x"00000004", HSIZE_WORD,  x"12345678", HRESP_OKAY);
     ahb_write(x"00000008", HSIZE_WORD,  x"96A55A69", HRESP_OKAY);
@@ -173,5 +239,7 @@ begin
     report "Peripheral procedures AHB4 template PASS" severity note;
     finish;
     wait;
-  end process;
+
+  end process p_stimulus;
+
 end architecture test;

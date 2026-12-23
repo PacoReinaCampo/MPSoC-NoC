@@ -38,9 +38,12 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle TileLink requests and responses for the test environment.
 interface peripheral_design_if (
+  // Clock for the TileLink transfer interface.
   input logic clk
 );
+  // TileLink reset, request and response signals.
   logic                       rst_n;
   logic                       a_valid;
   logic                       a_ready;

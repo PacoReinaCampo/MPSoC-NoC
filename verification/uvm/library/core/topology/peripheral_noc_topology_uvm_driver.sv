@@ -37,24 +37,31 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Drive transactions on the test interface.
 class peripheral_uvm_driver extends uvm_driver #(peripheral_uvm_sequence_item);
   `uvm_component_utils(peripheral_uvm_driver)
 
-  peripheral_uvm_virtual_interface vif;
+  // Interface handle for transaction-level access.
+  peripheral_uvm_virtual_interface_t vif;
   uvm_analysis_port #(peripheral_uvm_sequence_item) expected;
 
-  function new(string name, uvm_component parent);
+  // Register the component with its parent.
+  function new(input string name,  // UVM instance name.
+               input uvm_component parent);  // Enclosing UVM component.
     super.new(name, parent);
     expected = new("expected", this);
   endfunction
 
-  function void build_phase(uvm_phase phase);
+  // Set up component resources before the connection phase.
+  function void build_phase(input uvm_phase phase  /* Build phase context. */);
     super.build_phase(phase);
-    if (!uvm_config_db#(peripheral_uvm_virtual_interface)::get(this, "", "vif", vif))
+    if (!uvm_config_db#(peripheral_uvm_virtual_interface_t)::get(this, "", "vif", vif))
       `uvm_fatal("NOC", "Virtual interface is missing")
   endfunction
 
-  task run_phase(uvm_phase phase);
+  // Consume requests and drive the transfer signals.
+  task run_phase(input uvm_phase phase);  // Run phase context.
+    // Sequence item for the current transfer.
     peripheral_uvm_sequence_item item;
 
     repeat (3) @(posedge vif.clk);

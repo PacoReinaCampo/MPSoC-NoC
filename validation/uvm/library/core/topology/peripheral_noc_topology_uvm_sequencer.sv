@@ -37,10 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Arbitrate requests for the driver.
 class peripheral_uvm_sequencer extends uvm_sequencer #(peripheral_uvm_sequence_item);
   `uvm_component_utils(peripheral_uvm_sequencer)
 
-  function new(string name, uvm_component parent);
+  // Register the component with its parent.
+  function new(input string name,  // UVM instance name.
+               input uvm_component parent);  // Enclosing UVM component.
     super.new(name, parent);
   endfunction
 endclass

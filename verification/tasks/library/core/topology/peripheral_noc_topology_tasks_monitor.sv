@@ -37,18 +37,27 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-task automatic observe(peripheral_noc_transaction packet, int source_lane, int destination_lane,
-                       logic [31:0] mask, inout int sent, inout int received, input bit check_payload);
+// Check routing and count accepted flits.
+task automatic observe(input peripheral_noc_transaction_t packet,  // Packet under test.
+                       input int source_lane,  // Selected input lane.
+                       input int destination_lane,  // Expected output lane.
+                       input logic [31:0] mask,  // Active lane mask.
+                       inout int sent,  // Number of flits accepted.
+                       inout int received,  // Number of flits received.
+                       input bit check_payload);  // Enable payload comparison.
   if ((out_valid & ~mask) !== 32'b0)
-    $fatal(1, "Network %0d packet %0d: unexpected destination or virtual channel (%h)",
-           packet.network, packet.packet_id, out_valid);
+    $fatal(
+      1,
+      "Network %0d packet %0d: unexpected destination or virtual channel (%h)",
+      packet.network,
+      packet.packet_id,
+      out_valid
+    );
 
-  if (in_valid[source_lane] && in_ready[source_lane])
-    sent++;
+  if (in_valid[source_lane] && in_ready[source_lane]) sent++;
 
   if (out_valid[destination_lane] && out_ready[destination_lane]) begin
-    if (check_payload)
-      check_flit(packet, destination_lane, sent, received);
+    if (check_payload) check_flit(packet, destination_lane, sent, received);
     received++;
   end
 endtask

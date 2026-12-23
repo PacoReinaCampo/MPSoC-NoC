@@ -42,35 +42,43 @@
 
 import peripheral_ahb4_pkg::*;
 
-module peripheral_testbench;
+// Run the AHB-Lite tests with task-based stimulus.
+module peripheral_tb;
+  // Simulation clock for the transfer interface.
   bit hclk;
 
-  always #5 hclk = ~hclk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    hclk = ~hclk;
+  end
 
-  peripheral_design_if vif (hclk);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (hclk);
 
-  peripheral_design dut (
-    .hclk     (vif.hclk),
-    .hresetn  (vif.hresetn),
-    .hsel     (vif.hsel),
-    .haddr    (vif.haddr),
-    .htrans   (vif.htrans),
-    .hwrite   (vif.hwrite),
-    .hsize    (vif.hsize),
-    .hburst   (vif.hburst),
-    .hprot    (vif.hprot),
-    .hmastlock(vif.hmastlock),
-    .hwdata   (vif.hwdata),
-    .hready   (vif.hready),
-    .hreadyout(vif.hreadyout),
-    .hresp    (vif.hresp),
-    .hrdata   (vif.hrdata)
+  // Connect the target to the AHB-Lite interface.
+  peripheral_design u_dut (
+    .hclk     (u_vif.hclk),
+    .hresetn  (u_vif.hresetn),
+    .hsel     (u_vif.hsel),
+    .haddr    (u_vif.haddr),
+    .htrans   (u_vif.htrans),
+    .hwrite   (u_vif.hwrite),
+    .hsize    (u_vif.hsize),
+    .hburst   (u_vif.hburst),
+    .hprot    (u_vif.hprot),
+    .hmastlock(u_vif.hmastlock),
+    .hwdata   (u_vif.hwdata),
+    .hready   (u_vif.hready),
+    .hreadyout(u_vif.hreadyout),
+    .hresp    (u_vif.hresp),
+    .hrdata   (u_vif.hrdata)
   );
 
-  initial begin
+  // Start the bus test after simulation initialization.
+  initial begin : p_run_test
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_testbench);
-    vif.run();
+    $dumpvars(0, peripheral_tb);
+    u_vif.run();
     $display("Peripheral tasks AHB4 template PASS");
     $finish;
   end

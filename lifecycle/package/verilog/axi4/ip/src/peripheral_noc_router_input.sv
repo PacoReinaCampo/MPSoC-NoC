@@ -38,23 +38,29 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Buffer each virtual channel before destination lookup.
 module peripheral_noc_router_input #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH   = 32,
   parameter VCHANNELS    = 1,
   parameter DESTS        = 1,
   parameter OUTPUTS      = 1,
   parameter BUFFER_DEPTH = 4
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
-  input [OUTPUTS*DESTS-1:0] ROUTES,
+  // Each destination selects one slice of the output port mask table.
+  input [OUTPUTS*DESTS-1:0] routes,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input  [FLIT_WIDTH-1:0] in_flit,
   input                   in_last,
   input  [ VCHANNELS-1:0] in_valid,
   output [ VCHANNELS-1:0] in_ready,
 
+  // Downstream validity and acceptance are tracked per channel.
   output [VCHANNELS-1:0][   OUTPUTS-1:0] out_valid,
   output [VCHANNELS-1:0]                 out_last,
   output [VCHANNELS-1:0][FLIT_WIDTH-1:0] out_flit,
@@ -65,8 +71,10 @@ module peripheral_noc_router_input #(
   // Variables
   //////////////////////////////////////////////////////////////////////////////
 
+  // Index the virtual channel instances.
   genvar v;
 
+  // Buffered input flits and their channel handshakes.
   wire [FLIT_WIDTH-1:0] buffer_flit [VCHANNELS];
   wire                  buffer_last [VCHANNELS];
   wire                  buffer_valid[VCHANNELS];
@@ -77,8 +85,10 @@ module peripheral_noc_router_input #(
   //////////////////////////////////////////////////////////////////////////////
 
   generate
-    for (v = 0; v < VCHANNELS; v = v + 1) begin : vc
+    // Give each virtual channel its own buffer and route selection.
+    for (v = 0; v < VCHANNELS; v = v + 1) begin : gen_input_channel
 
+      // Queue flits in RAM with a bypass path to the extra output slot.
       peripheral_noc_buffer #(
         .FLIT_WIDTH(FLIT_WIDTH),
         .DEPTH     (BUFFER_DEPTH)
@@ -99,6 +109,7 @@ module peripheral_noc_router_input #(
         .packet_size()
       );
 
+      // Connect the channel buffer to its route lookup stage.
       peripheral_noc_router_lookup #(
         .FLIT_WIDTH(FLIT_WIDTH),
         .DESTS     (DESTS),
@@ -107,7 +118,7 @@ module peripheral_noc_router_input #(
         .clk(clk),
         .rst(rst),
 
-        .ROUTES(ROUTES),
+        .routes(routes),
 
         .in_flit (buffer_flit[v]),
         .in_last (buffer_last[v]),

@@ -38,9 +38,12 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle BB requests and responses for the test environment.
 interface peripheral_design_if (
+  // Clock for the BB transfer interface.
   input logic mclk
 );
+  // BB reset, request and response signals.
   logic                     puc_rst;
   logic                     irq;
   logic [BB_ADDR_WIDTH-1:0] per_addr;

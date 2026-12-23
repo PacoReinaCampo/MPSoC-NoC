@@ -48,8 +48,8 @@ build:
 	xvlog -prj system.prj
 
 simulate:
-	xelab peripheral_testbench
-	xsim -R peripheral_testbench
+	xelab peripheral_tb
+	xsim -R peripheral_tb
 
 clean:
 	rm -rf *.dir *.jou *.log *.pb *.vcd .Xil

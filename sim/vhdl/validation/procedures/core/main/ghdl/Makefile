@@ -48,8 +48,8 @@ build:
 	sh system.g
 
 simulate: build
-	ghdl -e --std=08 peripheral_noc_traffic_testbench
-	ghdl -r --std=08 peripheral_noc_traffic_testbench --ieee-asserts=disable-at-0
+	ghdl -e --std=08 peripheral_noc_traffic_tb
+	ghdl -r --std=08 peripheral_noc_traffic_tb --ieee-asserts=disable-at-0
 
 clean:
 	rm -rf *.cf *.vcd *.ghw osvvm

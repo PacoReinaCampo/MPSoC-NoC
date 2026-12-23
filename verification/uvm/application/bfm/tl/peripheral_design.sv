@@ -42,10 +42,12 @@ import peripheral_tl_pkg::*;
 
 // TileLink 1.8 TL-UL (Uncached Lightweight) Slave Template
 module peripheral_design #(
+  // Bus width and target configuration.
   parameter MEM_DEPTH = 64
 ) (
-  input  logic                       clk,
-  input  logic                       rst_n,
+  // TileLink transfer and control signals.
+  input logic clk,
+  input logic rst_n,
 
   // Channel A (Master -> Slave)
   input  logic                       a_valid,
@@ -72,23 +74,28 @@ module peripheral_design #(
   output logic                       d_corrupt
 );
 
-  logic [TL_DATA_WIDTH-1:0] memory [0:MEM_DEPTH-1];
+  // Bus model storage indexed by word address.
+  logic [TL_DATA_WIDTH-1:0] memory[0:MEM_DEPTH-1];
 
+  // Word index and address range check.
   wire [5:0] word_idx = a_address[7:2];
   wire       addr_oob = (a_address[TL_ADDR_WIDTH-1:8] != '0);
+
+  // Loop indices for clearing storage and applying byte enables.
+  integer i;
+  integer b;
 
   // Ready for a new request when no response is pending (no combinational loop)
   assign a_ready = !d_valid;
 
-  integer i, b;
-
-  always @(posedge clk or negedge rst_n) begin
+  // Hold the response until accepted and clear it on active-low reset.
+  always @(posedge clk or negedge rst_n) begin : p_bus_response
     if (!rst_n) begin
       for (i = 0; i < MEM_DEPTH; i = i + 1) begin
         memory[i] <= '0;
       end
       d_valid   <= 1'b0;
-      d_opcode  <= TL_D_ACCESS_ACK;
+      d_opcode  <= OPCODE_TL_D_ACCESS_ACK;
       d_param   <= 2'b00;
       d_size    <= '0;
       d_source  <= '0;
@@ -109,9 +116,8 @@ module peripheral_design #(
         d_sink   <= 1'b0;
 
         case (a_opcode)
-          TL_A_PUT_FULL_DATA,
-          TL_A_PUT_PARTIAL_DATA: begin
-            d_opcode  <= TL_D_ACCESS_ACK;
+          OPCODE_TL_A_PUT_FULL_DATA, OPCODE_TL_A_PUT_PARTIAL_DATA: begin
+            d_opcode  <= OPCODE_TL_D_ACCESS_ACK;
             d_data    <= '0;
             d_corrupt <= 1'b0;
             if (addr_oob || a_corrupt) begin
@@ -120,14 +126,14 @@ module peripheral_design #(
               d_denied <= 1'b0;
               for (b = 0; b < TL_MASK_WIDTH; b = b + 1) begin
                 if (a_mask[b]) begin
-                  memory[word_idx][8*b +: 8] <= a_data[8*b +: 8];
+                  memory[word_idx][8*b+:8] <= a_data[8*b+:8];
                 end
               end
             end
           end
 
-          TL_A_GET: begin
-            d_opcode <= TL_D_ACCESS_ACK_DATA;
+          OPCODE_TL_A_GET: begin
+            d_opcode <= OPCODE_TL_D_ACCESS_ACK_DATA;
             if (addr_oob) begin
               d_denied  <= 1'b1;
               d_corrupt <= 1'b1;
@@ -140,7 +146,7 @@ module peripheral_design #(
           end
 
           default: begin
-            d_opcode  <= TL_D_ACCESS_ACK;
+            d_opcode  <= OPCODE_TL_D_ACCESS_ACK;
             d_denied  <= 1'b1;
             d_corrupt <= 1'b0;
             d_data    <= '0;

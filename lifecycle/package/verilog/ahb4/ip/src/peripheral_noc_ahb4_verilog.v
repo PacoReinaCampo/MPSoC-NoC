@@ -38,45 +38,47 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Map the packaged bus pins to the native NoC peripheral interface.
 module peripheral_noc_ahb4_verilog (
   // Common and peripheral signals
-  input  wire         hclk,
-  input  wire         hresetn,
-  output wire         irq,
+  input  wire hclk,
+  input  wire hresetn,
+  output wire irq,
 
   // AHB4 slave interface
-  input  wire         s_ahb4_hsel,
-  input  wire [ 31:0] s_ahb4_haddr,
-  input  wire [  1:0] s_ahb4_htrans,
-  input  wire         s_ahb4_hwrite,
-  input  wire [  2:0] s_ahb4_hsize,
-  input  wire [  2:0] s_ahb4_hburst,
-  input  wire [  3:0] s_ahb4_hprot,
-  input  wire         s_ahb4_hmastlock,
-  input  wire [ 31:0] s_ahb4_hwdata,
-  input  wire         s_ahb4_hready,
-  output wire [ 31:0] s_ahb4_hrdata,
-  output wire         s_ahb4_hreadyout,
-  output wire         s_ahb4_hresp
+  input  wire        s_ahb4_hsel,
+  input  wire [31:0] s_ahb4_haddr,
+  input  wire [ 1:0] s_ahb4_htrans,
+  input  wire        s_ahb4_hwrite,
+  input  wire [ 2:0] s_ahb4_hsize,
+  input  wire [ 2:0] s_ahb4_hburst,
+  input  wire [ 3:0] s_ahb4_hprot,
+  input  wire        s_ahb4_hmastlock,
+  input  wire [31:0] s_ahb4_hwdata,
+  input  wire        s_ahb4_hready,
+  output wire [31:0] s_ahb4_hrdata,
+  output wire        s_ahb4_hreadyout,
+  output wire        s_ahb4_hresp
 );
 
+  // Connect the packaged ports to the NoC bus interface.
   peripheral_noc_ahb4 u_peripheral (
-    .hclk                   (hclk),
-    .hresetn                (hresetn),
-    .irq                    (irq),
-    .hsel                   (s_ahb4_hsel),
-    .haddr                  (s_ahb4_haddr),
-    .htrans                 (s_ahb4_htrans),
-    .hwrite                 (s_ahb4_hwrite),
-    .hsize                  (s_ahb4_hsize),
-    .hburst                 (s_ahb4_hburst),
-    .hprot                  (s_ahb4_hprot),
-    .hmastlock              (s_ahb4_hmastlock),
-    .hwdata                 (s_ahb4_hwdata),
-    .hready                 (s_ahb4_hready),
-    .hrdata                 (s_ahb4_hrdata),
-    .hreadyout              (s_ahb4_hreadyout),
-    .hresp                  (s_ahb4_hresp)
+    .hclk     (hclk),
+    .hresetn  (hresetn),
+    .irq      (irq),
+    .hsel     (s_ahb4_hsel),
+    .haddr    (s_ahb4_haddr),
+    .htrans   (s_ahb4_htrans),
+    .hwrite   (s_ahb4_hwrite),
+    .hsize    (s_ahb4_hsize),
+    .hburst   (s_ahb4_hburst),
+    .hprot    (s_ahb4_hprot),
+    .hmastlock(s_ahb4_hmastlock),
+    .hwdata   (s_ahb4_hwdata),
+    .hready   (s_ahb4_hready),
+    .hrdata   (s_ahb4_hrdata),
+    .hreadyout(s_ahb4_hreadyout),
+    .hresp    (s_ahb4_hresp)
   );
 
 endmodule

@@ -37,8 +37,10 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-`timescale 1ns/1ps
+`timescale 1ns / 1ps
 
-module peripheral_noc_traffic_testbench;
-  peripheral_tasks_bench bench ();
+// Run the topology tests with task-based stimulus.
+module peripheral_noc_traffic_tb;
+  // Run the task-based topology test.
+  peripheral_tasks_bench u_bench ();
 endmodule

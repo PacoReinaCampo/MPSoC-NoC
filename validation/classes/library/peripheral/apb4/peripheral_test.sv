@@ -38,18 +38,23 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Reset the APB interface and launch the class-based test.
 module peripheral_test (
+  // Access the APB bus through the shared test interface.
   peripheral_design_if vif
 );
+  // Container for stimulus and checking components.
   peripheral_environment environment;
 
-  initial begin
+  // Start the bus test after simulation initialization.
+  initial begin : p_run_test
     environment = new(vif);
     apply_reset();
     environment.agent.generator.count = 4;
     environment.run();
   end
 
+  // Hold the bus idle during reset and release it before stimulus starts.
   task apply_reset();
     vif.presetn = 1'b0;
     vif.psel    = 1'b0;

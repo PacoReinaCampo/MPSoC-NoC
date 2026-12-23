@@ -38,22 +38,28 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Decode the header destination and retain its route through the packet.
 module peripheral_noc_router_lookup #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH = 32,
   parameter DEST_WIDTH = 5,
   parameter DESTS      = 1,
   parameter OUTPUTS    = 1
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
-  input [DESTS*OUTPUTS-1:0] ROUTES,
+  // Each destination selects one slice of the output port mask table.
+  input [DESTS*OUTPUTS-1:0] routes,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input  [FLIT_WIDTH-1:0] in_flit,
   input                   in_last,
   input                   in_valid,
   output                  in_ready,
 
+  // Downstream validity and acceptance are tracked per channel.
   output [OUTPUTS   -1:0] out_valid,
   output                  out_last,
   output [FLIT_WIDTH-1:0] out_flit,
@@ -66,13 +72,15 @@ module peripheral_noc_router_lookup #(
 
   // We need to track worms and directly encode the output of the
   // current worm.
-  reg   [   OUTPUTS-1:0] worm;
-  logic [   OUTPUTS-1:0] nxt_worm;
-  logic                  wormhole;
+  reg   [OUTPUTS-1:0] worm;
+  logic [OUTPUTS-1:0] nxt_worm;
+  logic               wormhole;
 
+  // Destination field extracted from the incoming header.
   logic [DEST_WIDTH-1:0] dest;
 
-  logic [   OUTPUTS-1:0] valid;
+  // One validity bit per potential output port.
+  logic [OUTPUTS-1:0] valid;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -82,7 +90,7 @@ module peripheral_noc_router_lookup #(
   assign wormhole = |worm;
 
   // Extract destination from flit
-  assign dest     = in_flit[FLIT_WIDTH-1-:DEST_WIDTH];
+  assign dest = in_flit[FLIT_WIDTH-1-:DEST_WIDTH];
 
   // This is the selection signal of the slave, one hot so that it
   // directly serves as flow control valid
@@ -106,18 +114,19 @@ module peripheral_noc_router_lookup #(
     .out_ready(out_ready)
   );
 
-  always @(*) begin
+  // Use the destination table for a header and the saved route for the remaining flits.
+  always @(*) begin : p_decode_destination
     nxt_worm = worm;
     valid    = 0;
     if (!wormhole) begin
       // We are waiting for a flit
       if (in_valid) begin
         // This is a header. Lookup output
-        valid = ROUTES[dest*OUTPUTS+:OUTPUTS];
+        valid = routes[dest*OUTPUTS+:OUTPUTS];
         if (in_ready & !in_last) begin
           // If we can push it further and it is not the only
           // flit, enter a worm and store the output
-          nxt_worm = ROUTES[dest*OUTPUTS+:OUTPUTS];
+          nxt_worm = routes[dest*OUTPUTS+:OUTPUTS];
         end
       end
     end else begin
@@ -131,7 +140,8 @@ module peripheral_noc_router_lookup #(
     end
   end
 
-  always @(posedge clk) begin
+  // Keep the packet route until the last flit passes.
+  always @(posedge clk) begin : p_hold_wormhole_route
     if (rst) begin
       worm <= 0;
     end else begin

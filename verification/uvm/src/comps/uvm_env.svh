@@ -38,16 +38,14 @@ virtual class uvm_env extends uvm_component;
   // constructor arguments for <uvm_component>: ~name~ is the name of the
   // instance, and ~parent~ is the handle to the hierarchical parent, if any.
 
-  function new (string name="env", uvm_component parent=null);
-    super.new(name,parent);
+  function new(string name = "env", uvm_component parent = null);
+    super.new(name, parent);
   endfunction
 
   const static string type_name = "uvm_env";
 
-  virtual function string get_type_name ();
+  virtual function string get_type_name();
     return type_name;
   endfunction
 
 endclass
-
-

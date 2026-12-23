@@ -38,20 +38,25 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Arbitrate requests per channel before driving the physical link.
 module peripheral_noc_router_output #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH   = 32,
   parameter VCHANNELS    = 7,
   parameter INPUTS       = 7,
   parameter BUFFER_DEPTH = 4
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input  [VCHANNELS-1:0][INPUTS-1:0][FLIT_WIDTH-1:0] in_flit,
   input  [VCHANNELS-1:0][INPUTS-1:0]                 in_last,
   input  [VCHANNELS-1:0][INPUTS-1:0]                 in_valid,
   output [VCHANNELS-1:0][INPUTS-1:0]                 in_ready,
 
+  // Outgoing payload and packet boundaries follow the selected route.
   output [FLIT_WIDTH-1:0] out_flit,
   output                  out_last,
   output [ VCHANNELS-1:0] out_valid,
@@ -62,13 +67,16 @@ module peripheral_noc_router_output #(
   // Variables
   //////////////////////////////////////////////////////////////////////////////
 
+  // Index the virtual channel instances.
   genvar v;
 
+  // Flits queued for each outgoing channel.
   wire [VCHANNELS-1:0][FLIT_WIDTH-1:0] channel_flit;
   wire [VCHANNELS-1:0]                 channel_last;
   wire [VCHANNELS-1:0]                 channel_valid;
   wire [VCHANNELS-1:0]                 channel_ready;
 
+  // Buffered input flits and their channel handshakes.
   wire [VCHANNELS-1:0][FLIT_WIDTH-1:0] buffer_flit;
   wire [VCHANNELS-1:0]                 buffer_last;
   wire [VCHANNELS-1:0]                 buffer_valid;
@@ -79,7 +87,9 @@ module peripheral_noc_router_output #(
   //////////////////////////////////////////////////////////////////////////////
 
   generate
-    for (v = 0; v < VCHANNELS; v = v + 1) begin
+    // Build one data path for each channel.
+    for (v = 0; v < VCHANNELS; v = v + 1) begin : gen_output_channel
+      // Arbitrate input channels and retain the selected channel until the last flit of each packet.
       peripheral_noc_mux #(
         .FLIT_WIDTH(FLIT_WIDTH),
         .CHANNELS  (INPUTS)
@@ -98,6 +108,7 @@ module peripheral_noc_router_output #(
         .out_ready(buffer_ready[v])
       );
 
+      // Queue flits in RAM with a bypass path to the extra output slot.
       peripheral_noc_buffer #(
         .FLIT_WIDTH(FLIT_WIDTH),
         .DEPTH     (BUFFER_DEPTH)
@@ -119,7 +130,9 @@ module peripheral_noc_router_output #(
       );
     end
 
-    if (VCHANNELS > 1) begin : vc_mux
+    // Select the physical output path according to the number of virtual channels.
+    if (VCHANNELS > 1) begin : gen_channel_mux
+      // Arbitrate input channels and retain the selected channel until the last flit of each packet.
       peripheral_noc_vchannel_mux #(
         .FLIT_WIDTH(FLIT_WIDTH),
         .CHANNELS  (VCHANNELS)
@@ -137,10 +150,10 @@ module peripheral_noc_router_output #(
         .out_valid(out_valid),
         .out_ready(out_ready)
       );
-    end else begin
-      assign out_flit         = channel_flit[0];
-      assign out_last         = channel_last[0];
-      assign out_valid        = channel_valid[0];
+    end else begin : gen_single_channel  // Connect the sole channel directly to the output.
+      assign out_flit  = channel_flit[0];
+      assign out_last  = channel_last[0];
+      assign out_valid = channel_valid[0];
 
       assign channel_ready[0] = out_ready;
     end

@@ -39,50 +39,87 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use std.env.all;
-use work.peripheral_apb4_pkg.all;
-use work.peripheral_types_design_pkg.all;
-use work.peripheral_types_model_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use std.env.all;
+  use work.peripheral_apb4_pkg.all;
+  use work.peripheral_types_design_pkg.all;
+  use work.peripheral_types_model_pkg.all;
 
-entity peripheral_types_testbench is
-end entity peripheral_types_testbench;
+-- Exercise the APB4 targets with a common request stream.
 
-architecture test of peripheral_types_testbench is
-  signal pclk    : std_logic := '0';
-  signal presetn : std_logic := '0';
+entity peripheral_types_tb is
+end entity peripheral_types_tb;
+
+-- Coordinate stimulus, response checks and simulation completion.
+
+architecture test of peripheral_types_tb is
+
+  -- APB clock, active-low reset and transfer controls.
+  signal pclk    : std_logic                                 := '0';
+  signal presetn : std_logic                                 := '0';
   signal paddr   : std_logic_vector(PADDR_SIZE - 1 downto 0) := (others => '0');
   signal pprot   : std_logic_vector(2 downto 0)              := PPROT_NORMAL;
-  signal psel    : std_logic := '0';
-  signal penable : std_logic := '0';
-  signal pwrite  : std_logic := '0';
+  signal psel    : std_logic                                 := '0';
+  signal penable : std_logic                                 := '0';
+  signal pwrite  : std_logic                                 := '0';
   signal pwdata  : std_logic_vector(PDATA_SIZE - 1 downto 0) := (others => '0');
   signal pstrb   : std_logic_vector(PSTRB_SIZE - 1 downto 0) := (others => '0');
 
-  signal pready_dut, pready_ref   : std_logic;
-  signal prdata_dut, prdata_ref   : std_logic_vector(PDATA_SIZE - 1 downto 0);
-  signal pslverr_dut, pslverr_ref : std_logic;
+  -- Compare access completion, read data and error status.
+  signal pready_dut  : std_logic;
+  signal pready_ref  : std_logic;
+  signal prdata_dut  : std_logic_vector(PDATA_SIZE - 1 downto 0);
+  signal prdata_ref  : std_logic_vector(PDATA_SIZE - 1 downto 0);
+  signal pslverr_dut : std_logic;
+  signal pslverr_ref : std_logic;
+
 begin
+
   pclk <= not pclk after 5 ns;
 
-  dut : entity work.peripheral_types_design
+  -- Connect the APB4 device under test.
+  u_dut : entity work.peripheral_types_design
     port map (
-      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
-      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
-      pstrb => pstrb, pready => pready_dut, prdata => prdata_dut, pslverr => pslverr_dut
+      pclk    => pclk,
+      presetn => presetn,
+      paddr   => paddr,
+      pprot   => pprot,
+      psel    => psel,
+      penable => penable,
+      pwrite  => pwrite,
+      pwdata  => pwdata,
+      pstrb   => pstrb,
+      pready  => pready_dut,
+      prdata  => prdata_dut,
+      pslverr => pslverr_dut
     );
 
-  model : entity work.peripheral_types_model
+  -- Apply the same bus inputs to the reference model.
+  u_model : entity work.peripheral_types_model
     port map (
-      pclk => pclk, presetn => presetn, paddr => paddr, pprot => pprot,
-      psel => psel, penable => penable, pwrite => pwrite, pwdata => pwdata,
-      pstrb => pstrb, pready => pready_ref, prdata => prdata_ref, pslverr => pslverr_ref
+      pclk    => pclk,
+      presetn => presetn,
+      paddr   => paddr,
+      pprot   => pprot,
+      psel    => psel,
+      penable => penable,
+      pwrite  => pwrite,
+      pwdata  => pwdata,
+      pstrb   => pstrb,
+      pready  => pready_ref,
+      prdata  => prdata_ref,
+      pslverr => pslverr_ref
     );
 
-  stimulus : process
+  -- Reset the interface and exercise APB4 transactions against the reference model.
+  p_stimulus : process
+
+    -- Assert reset and initialize the bus controls before issuing requests.
+
     procedure reset_bus is
     begin
+
       presetn <= '0';
       psel    <= '0';
       penable <= '0';
@@ -94,43 +131,59 @@ begin
       wait until falling_edge(pclk);
       presetn <= '1';
       wait until falling_edge(pclk);
-    end procedure;
 
-    procedure apb_write(
-      constant addr    : in std_logic_vector(PADDR_SIZE - 1 downto 0);
-      constant data    : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-      constant strb    : in std_logic_vector(PSTRB_SIZE - 1 downto 0);
-      constant exp_err : in std_logic
+    end procedure reset_bus;
+
+    -- Issue an APB4 write and verify completion status.
+
+    procedure apb_write (
+      -- Transfer address and associated request or response fields.
+      constant ADDR    : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant DATA    : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant STRB    : in std_logic_vector(PSTRB_SIZE - 1 downto 0);
+      constant EXP_ERR : in std_logic
     ) is
     begin
+
       wait until falling_edge(pclk);
-      paddr   <= addr;
-      pwdata  <= data;
-      pstrb   <= strb;
+      paddr   <= ADDR;
+      pwdata  <= DATA;
+      pstrb   <= STRB;
       pwrite  <= '1';
       psel    <= '1';
       penable <= '0';
       wait until falling_edge(pclk);
       penable <= '1';
       wait until rising_edge(pclk);
+
       while pready_dut /= '1' loop
+
         wait until rising_edge(pclk);
+
       end loop;
-      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
-      check_apb4_word("write", prdata_dut, prdata_ref, prdata_dut, pslverr_dut, pslverr_ref, exp_err);
+
+      -- Compare the completion cycle of the DUT and reference model.
+      a_apb4_pready : assert pready_dut = pready_ref
+        report "APB4 pready mismatch" severity failure;
+      check_apb4_word("write", prdata_dut, prdata_ref, prdata_dut, pslverr_dut, pslverr_ref, EXP_ERR);
       wait until falling_edge(pclk);
       psel    <= '0';
       penable <= '0';
-    end procedure;
 
-    procedure apb_read(
-      constant addr     : in std_logic_vector(PADDR_SIZE - 1 downto 0);
-      constant exp_data : in std_logic_vector(PDATA_SIZE - 1 downto 0);
-      constant exp_err  : in std_logic
+    end procedure apb_write;
+
+    -- Issue an APB4 read and check the returned response.
+
+    procedure apb_read (
+      -- Transfer address and associated request or response fields.
+      constant ADDR     : in std_logic_vector(PADDR_SIZE - 1 downto 0);
+      constant EXP_DATA : in std_logic_vector(PDATA_SIZE - 1 downto 0);
+      constant EXP_ERR  : in std_logic
     ) is
     begin
+
       wait until falling_edge(pclk);
-      paddr   <= addr;
+      paddr   <= ADDR;
       pwdata  <= (others => '0');
       pstrb   <= (others => '0');
       pwrite  <= '0';
@@ -139,16 +192,25 @@ begin
       wait until falling_edge(pclk);
       penable <= '1';
       wait until rising_edge(pclk);
+
       while pready_dut /= '1' loop
+
         wait until rising_edge(pclk);
+
       end loop;
-      assert pready_dut = pready_ref report "APB4 pready mismatch" severity failure;
-      check_apb4_word("read", prdata_dut, prdata_ref, exp_data, pslverr_dut, pslverr_ref, exp_err);
+
+      -- Compare the completion cycle of the DUT and reference model.
+      a_apb4_pready : assert pready_dut = pready_ref
+        report "APB4 pready mismatch" severity failure;
+      check_apb4_word("read", prdata_dut, prdata_ref, EXP_DATA, pslverr_dut, pslverr_ref, EXP_ERR);
       wait until falling_edge(pclk);
       psel    <= '0';
       penable <= '0';
-    end procedure;
+
+    end procedure apb_read;
+
   begin
+
     reset_bus;
     apb_write(x"00000004", x"12345678", "1111", PSLVERR_OKAY);
     apb_write(x"00000008", x"96A55A69", "1111", PSLVERR_OKAY);
@@ -160,5 +222,7 @@ begin
     report "Peripheral procedures APB4 template PASS" severity note;
     finish;
     wait;
-  end process;
+
+  end process p_stimulus;
+
 end architecture test;

@@ -40,6 +40,7 @@
 
 import peripheral_apb4_pkg::*;
 
+// Load the APB interface before components that reference it.
 `include "peripheral_interface.sv"
 `include "peripheral_transaction.sv"
 `include "peripheral_generator.sv"

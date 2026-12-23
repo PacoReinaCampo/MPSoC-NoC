@@ -38,16 +38,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Capture accepted transfers for checking.
 class peripheral_monitor;
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) monitor_to_scoreboard;
 
-  function new(mailbox #(peripheral_transaction) monitor_to_scoreboard, virtual peripheral_design_if vif);
+  // Initialize the monitor with its test resources.
+  function new(input mailbox#(peripheral_transaction) monitor_to_scoreboard,  // Queue of observed transfers.
+               input virtual peripheral_design_if vif);  // Shared test interface.
     this.monitor_to_scoreboard = monitor_to_scoreboard;
-    this.vif = vif;
+    this.vif                   = vif;
   endfunction
 
+  // Sample transactions and forward them for comparison.
   task run();
+    // Transaction reconstructed from the interface.
     peripheral_transaction obs;
     forever begin
       @(posedge vif.clk_i);
@@ -60,7 +66,7 @@ class peripheral_monitor;
         obs.rdata    = vif.dat_o;
         obs.err      = vif.err_o;
         @(negedge vif.clk_i);
-        obs.irq      = vif.irq;
+        obs.irq = vif.irq;
         monitor_to_scoreboard.put(obs);
       end
     end

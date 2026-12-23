@@ -40,7 +40,9 @@
 
 import peripheral_bb_pkg::*;
 
+// Bridge the BB register interface to the per-tile transmit and receive endpoints.
 module peripheral_noc_bb #(
+  // Choose the number of mesh axes and their extents.
   parameter int          DIMENSIONS      = 2,
   parameter int          MESH_X          = 2,
   parameter int          MESH_Y          = 2,
@@ -51,11 +53,12 @@ module peripheral_noc_bb #(
   parameter int          BUFFER_SIZE_OUT = 4,
   parameter logic [31:0] BASE_ADDR       = 32'h0000_0180
 ) (
-  input  logic                     mclk,
-  input  logic                     puc_rst,
+  // Clock and reset for this interface.
+  input logic mclk,
+  input logic puc_rst,
 
   // Active-high level interrupt from any enabled receive mailbox
-  output logic                     irq,
+  output logic irq,
 
   // openMSP430 16-bit BackBone bus interface (template_periph_16b)
   input  logic [BB_ADDR_WIDTH-1:0] per_addr,
@@ -69,37 +72,40 @@ module peripheral_noc_bb #(
   // Constants
   //////////////////////////////////////////////////////////////////////////////
 
-  localparam int FLIT_WIDTH  = 32;
-  localparam int EFF_Z       = (DIMENSIONS >= 3) ? MESH_Z : 1;
-  localparam int EFF_T       = (DIMENSIONS == 4) ? MESH_T : 1;
-  localparam int NODES       = MESH_X * MESH_Y * EFF_Z * EFF_T;
+  // Flit width and derived mesh geometry for the register interface.
+  localparam int FLIT_WIDTH = 32;
+  localparam int EFF_Z = (DIMENSIONS >= 3) ? MESH_Z : 1;
+  localparam int EFF_T = (DIMENSIONS == 4) ? MESH_T : 1;
+  localparam int NODES = MESH_X * MESH_Y * EFF_Z * EFF_T;
   localparam int TILE_STRIDE = 32;
   localparam int WINDOW_SIZE = NODES * TILE_STRIDE;
 
   // Per-tile 32-byte register map (word offsets 0..7; each 32-bit reg = 2 x 16-bit words)
-  localparam logic [2:0] REG_TX_DATA    = 3'd0;  // 0x00 R/W: staged 32-bit payload
-  localparam logic [2:0] REG_TX_DEST    = 3'd1;  // 0x04 R/W: destination tile ID
-  localparam logic [2:0] REG_COMMAND    = 3'd2;  // 0x08 W  : bit 0 injects packet
-  localparam logic [2:0] REG_RX_DATA    = 3'd3;  // 0x0C R  : low-half read pops mailbox & latches high half
-  localparam logic [2:0] REG_RX_SOURCE  = 3'd4;  // 0x10 R  : source tile of arrival
-  localparam logic [2:0] REG_STATUS     = 3'd5;  // 0x14 R  : bit 0 TX ready, bit 1 RX valid
+  localparam logic [2:0] REG_TX_DATA = 3'd0;  // 0x00 R/W: staged 32-bit payload
+  localparam logic [2:0] REG_TX_DEST = 3'd1;  // 0x04 R/W: destination tile ID
+  localparam logic [2:0] REG_COMMAND = 3'd2;  // 0x08 W  : bit 0 injects packet
+  localparam logic [2:0] REG_RX_DATA = 3'd3;  // 0x0C R  : low-half read pops mailbox & latches high half
+  localparam logic [2:0] REG_RX_SOURCE = 3'd4;  // 0x10 R  : source tile of arrival
+  localparam logic [2:0] REG_STATUS = 3'd5;  // 0x14 R  : bit 0 TX ready, bit 1 RX valid
   localparam logic [2:0] REG_IRQ_ENABLE = 3'd6;  // 0x18 R/W: bit 0 enables RX interrupt
-  localparam logic [2:0] REG_NODE_INFO  = 3'd7;  // 0x1C R  : tile, X, Y, Z, T geometry
+  localparam logic [2:0] REG_NODE_INFO = 3'd7;  // 0x1C R  : tile, X, Y, Z, T geometry
 
   // Endpoint TX FSM states (2-flit wormhole packet: header + payload)
-  localparam logic [1:0] TX_IDLE    = 2'd0;
-  localparam logic [1:0] TX_HEADER  = 2'd1;
-  localparam logic [1:0] TX_PAYLOAD = 2'd2;
+  localparam logic [1:0] STATE_TX_IDLE = 2'd0;
+  localparam logic [1:0] STATE_TX_HEADER = 2'd1;
+  localparam logic [1:0] STATE_TX_PAYLOAD = 2'd2;
 
   // Endpoint RX FSM states
-  localparam logic RX_WAIT_HDR  = 1'b0;
-  localparam logic RX_WAIT_DATA = 1'b1;
+  localparam logic STATE_RX_WAIT_HDR = 1'b0;
+  localparam logic STATE_RX_WAIT_DATA = 1'b1;
 
   //////////////////////////////////////////////////////////////////////////////
   // Variables
   //////////////////////////////////////////////////////////////////////////////
 
-  genvar g, c;
+  // Tile and channel indices for the local port wiring.
+  genvar g;
+  genvar c;
 
   // Core NoC mesh local port interfaces
   logic [NODES-1:0][CHANNELS-1:0][FLIT_WIDTH-1:0] mesh_in_flit;
@@ -107,54 +113,60 @@ module peripheral_noc_bb #(
   logic [NODES-1:0][CHANNELS-1:0]                 mesh_in_valid;
   logic [NODES-1:0][CHANNELS-1:0]                 mesh_in_ready;
 
+  // Return traffic from the mesh to the tile mailboxes.
   logic [NODES-1:0][CHANNELS-1:0][FLIT_WIDTH-1:0] mesh_out_flit;
   logic [NODES-1:0][CHANNELS-1:0]                 mesh_out_last;
   logic [NODES-1:0][CHANNELS-1:0]                 mesh_out_valid;
   logic [NODES-1:0][CHANNELS-1:0]                 mesh_out_ready;
 
   // Per-tile endpoint registers
-  logic [NODES-1:0][31:0]                         tx_data_q;
-  logic [NODES-1:0][ 7:0]                         tx_dest_q;
-  logic [NODES-1:0][31:0]                         tx_pkt_data_q;
-  logic [NODES-1:0][ 7:0]                         tx_pkt_dest_q;
-  logic [NODES-1:0][ 1:0]                         tx_state_q;
+  logic [NODES-1:0][31:0] tx_data_q;
+  logic [NODES-1:0][ 7:0] tx_dest_q;
+  logic [NODES-1:0][31:0] tx_pkt_data_q;
+  logic [NODES-1:0][ 7:0] tx_pkt_dest_q;
+  logic [NODES-1:0][ 1:0] tx_state_q;
 
-  logic [NODES-1:0]                               rx_state_q;
-  logic [NODES-1:0][ 7:0]                         rx_hdr_src_q;
-  logic [NODES-1:0]                               rx_valid_q;
-  logic [NODES-1:0][ 7:0]                         rx_source_q;
-  logic [NODES-1:0][31:0]                         rx_data_q;
-  logic [NODES-1:0][15:0]                         rx_high_q;
+  // Track the expected flit and retain received source and data.
+  logic [NODES-1:0]       rx_state_q;
+  logic [NODES-1:0][ 7:0] rx_hdr_src_q;
+  logic [NODES-1:0]       rx_valid_q;
+  logic [NODES-1:0][ 7:0] rx_source_q;
+  logic [NODES-1:0][31:0] rx_data_q;
+  logic [NODES-1:0][15:0] rx_high_q;
 
-  logic [NODES-1:0]                               irq_enable_q;
-  logic [NODES-1:0]                               tile_irq;
+  // Per-tile interrupt masks and pending indications.
+  logic [NODES-1:0] irq_enable_q;
+  logic [NODES-1:0] tile_irq;
 
   // Combinational BackBone address & access decode
-  logic [31:0]                                    bb_byte_addr;
-  logic [31:0]                                    acc_delta;
-  logic                                           acc_sel;
-  logic [ 4:0]                                    acc_tile;
-  logic [ 2:0]                                    acc_reg;
-  logic                                           acc_high;
-  logic                                           acc_is_read;
-  logic [ 3:0]                                    acc_mask;
-  logic [31:0]                                    acc_bmask;
-  logic [31:0]                                    acc_wdata32;
-  logic [31:0]                                    acc_cur_val;
-  logic [31:0]                                    acc_new_val;
+  logic [31:0] bb_byte_addr;
+  logic [31:0] acc_delta;
+  logic        acc_sel;
+  logic [ 4:0] acc_tile;
+  logic [ 2:0] acc_reg;
+  logic        acc_high;
+  logic        acc_is_read;
+  logic [ 3:0] acc_mask;
+  logic [31:0] acc_bmask;
+  logic [31:0] acc_wdata32;
+  logic [31:0] acc_cur_val;
+  logic [31:0] acc_new_val;
 
   //////////////////////////////////////////////////////////////////////////////
   // Functions
   //////////////////////////////////////////////////////////////////////////////
 
-  function automatic logic [31:0] expand_mask(input logic [3:0] m);
+  // Replicate each byte strobe across its eight data bits.
+  function automatic logic [31:0] expand_mask(
+  // One strobe per byte lane.
+                                              input logic [3:0] m);
     expand_mask = {{8{m[3]}}, {8{m[2]}}, {8{m[1]}}, {8{m[0]}}};
   endfunction
 
-  function automatic logic [31:0] read_tile_reg(
-    input logic [4:0] tile_id,
-    input logic [2:0] reg_id
-  );
+  // Select the addressed tile register and compose its read value.
+  function automatic logic [31:0] read_tile_reg(input logic [4:0] tile_id,  // Index of the addressed tile.
+                                                input logic [2:0] reg_id);
+    // Geometry fields packed into the node information register.
     logic [3:0] z_info;
     logic [3:0] t_info;
     logic [7:0] x_info;
@@ -171,7 +183,7 @@ module peripheral_noc_bb #(
         REG_TX_DEST:    read_tile_reg = {24'd0, tx_dest_q[tile_id]};
         REG_RX_DATA:    read_tile_reg = rx_valid_q[tile_id] ? rx_data_q[tile_id] : 32'd0;
         REG_RX_SOURCE:  read_tile_reg = {24'd0, rx_source_q[tile_id]};
-        REG_STATUS:     read_tile_reg = {30'd0, rx_valid_q[tile_id], (tx_state_q[tile_id] == TX_IDLE)};
+        REG_STATUS:     read_tile_reg = {30'd0, rx_valid_q[tile_id], (tx_state_q[tile_id] == STATE_TX_IDLE)};
         REG_IRQ_ENABLE: read_tile_reg = {31'd0, irq_enable_q[tile_id]};
         REG_NODE_INFO:  read_tile_reg = {t_info, z_info, y_info, x_info, 3'd0, tile_id};
         default:        read_tile_reg = 32'd0;
@@ -186,7 +198,7 @@ module peripheral_noc_bb #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Parameter sanity checks
-  initial begin
+  initial begin : p_check_parameters
     if (DIMENSIONS < 2 || DIMENSIONS > 4) begin
       $fatal(1, "peripheral_noc_bb: DIMENSIONS must be 2, 3, or 4");
     end
@@ -203,7 +215,9 @@ module peripheral_noc_bb #(
 
   // Generalized 2D / 3D / 4D NoC topology instantiation
   generate
+    // Instantiate the 2D topology when selected by the dimension count.
     if (DIMENSIONS == 2) begin : gen_mesh2d
+      // Route local tile traffic through the selected mesh geometry.
       peripheral_noc_mesh2d #(
         .FLIT_WIDTH      (FLIT_WIDTH),
         .CHANNELS        (CHANNELS),
@@ -213,7 +227,7 @@ module peripheral_noc_bb #(
         .BUFFER_SIZE_IN  (BUFFER_SIZE_IN),
         .BUFFER_SIZE_OUT (BUFFER_SIZE_OUT),
         .NODES           (NODES)
-      ) noc_mesh2d (
+      ) u_noc_mesh2d (
         .clk      (mclk),
         .rst      (puc_rst),
         .in_flit  (mesh_in_flit),
@@ -225,7 +239,9 @@ module peripheral_noc_bb #(
         .out_valid(mesh_out_valid),
         .out_ready(mesh_out_ready)
       );
-    end else if (DIMENSIONS == 3) begin : gen_mesh3d
+    end else
+      if (DIMENSIONS == 3) begin : gen_mesh3d  // Instantiate the 3D topology when selected by the dimension count.
+      // Route local tile traffic through the selected mesh geometry.
       peripheral_noc_mesh3d #(
         .FLIT_WIDTH      (FLIT_WIDTH),
         .CHANNELS        (CHANNELS),
@@ -236,7 +252,7 @@ module peripheral_noc_bb #(
         .BUFFER_SIZE_IN  (BUFFER_SIZE_IN),
         .BUFFER_SIZE_OUT (BUFFER_SIZE_OUT),
         .NODES           (NODES)
-      ) noc_mesh3d (
+      ) u_noc_mesh3d (
         .clk      (mclk),
         .rst      (puc_rst),
         .in_flit  (mesh_in_flit),
@@ -248,7 +264,8 @@ module peripheral_noc_bb #(
         .out_valid(mesh_out_valid),
         .out_ready(mesh_out_ready)
       );
-    end else begin : gen_mesh4d
+    end else begin : gen_mesh4d  // Instantiate the 4D topology when selected by the dimension count.
+      // Route local tile traffic through the selected mesh geometry.
       peripheral_noc_mesh4d #(
         .FLIT_WIDTH      (FLIT_WIDTH),
         .CHANNELS        (CHANNELS),
@@ -260,7 +277,7 @@ module peripheral_noc_bb #(
         .BUFFER_SIZE_IN  (BUFFER_SIZE_IN),
         .BUFFER_SIZE_OUT (BUFFER_SIZE_OUT),
         .NODES           (NODES)
-      ) noc_mesh4d (
+      ) u_noc_mesh4d (
         .clk      (mclk),
         .rst      (puc_rst),
         .in_flit  (mesh_in_flit),
@@ -276,15 +293,16 @@ module peripheral_noc_bb #(
 
     // Per-tile NoC local port wiring and interrupt aggregation
     for (g = 0; g < NODES; g = g + 1) begin : gen_tile_io
+      // Encode the source tile in the packet header.
       localparam logic [7:0] TILE_ID_U8 = g[7:0];
 
-      assign mesh_in_valid[g][0]  = (tx_state_q[g] == TX_HEADER) || (tx_state_q[g] == TX_PAYLOAD);
-      assign mesh_in_last[g][0]   = (tx_state_q[g] == TX_PAYLOAD);
-      assign mesh_in_flit[g][0]   = (tx_state_q[g] == TX_HEADER) ?
-                                    {tx_pkt_dest_q[g][4:0], 11'd0, tx_pkt_dest_q[g], TILE_ID_U8} :
-                                    tx_pkt_data_q[g];
+      assign mesh_in_valid[g][0] = (tx_state_q[g] == STATE_TX_HEADER) || (tx_state_q[g] == STATE_TX_PAYLOAD);
+      assign mesh_in_last[g][0] = (tx_state_q[g] == STATE_TX_PAYLOAD);
+      assign mesh_in_flit[g][0] = (tx_state_q[g] == STATE_TX_HEADER) ?
+        {tx_pkt_dest_q[g][4:0], 11'd0, tx_pkt_dest_q[g], TILE_ID_U8} : tx_pkt_data_q[g];
       assign mesh_out_ready[g][0] = ~rx_valid_q[g];
 
+      // Tie off channels that carry no tile traffic.
       for (c = 1; c < CHANNELS; c = c + 1) begin : gen_unused_vc
         assign mesh_in_valid[g][c]  = 1'b0;
         assign mesh_in_last[g][c]   = 1'b0;
@@ -299,7 +317,7 @@ module peripheral_noc_bb #(
   assign irq = |tile_irq;
 
   // Combinational BackBone register decode & OR-bus read mux (drives 0 when unselected or writing)
-  always_comb begin
+  always_comb begin : p_decode_access
     bb_byte_addr = {17'd0, per_addr, 1'b0};
     acc_delta    = bb_byte_addr - BASE_ADDR;
     acc_sel      = per_en && (acc_delta < WINDOW_SIZE[31:0]);
@@ -324,50 +342,50 @@ module peripheral_noc_bb #(
   end
 
   // Sequential state update (openMSP430 BackBone + per-tile TX/RX endpoints)
-  always_ff @(posedge mclk or posedge puc_rst) begin
+  always_ff @(posedge mclk or posedge puc_rst) begin : p_bus_and_tile_registers
     if (puc_rst) begin
       for (int i = 0; i < NODES; i = i + 1) begin
         tx_data_q[i]     <= 32'd0;
         tx_dest_q[i]     <= 8'd0;
         tx_pkt_data_q[i] <= 32'd0;
         tx_pkt_dest_q[i] <= 8'd0;
-        tx_state_q[i]    <= TX_IDLE;
+        tx_state_q[i]    <= STATE_TX_IDLE;
 
-        rx_state_q[i]    <= RX_WAIT_HDR;
-        rx_hdr_src_q[i]  <= 8'd0;
-        rx_valid_q[i]    <= 1'b0;
-        rx_source_q[i]   <= 8'd0;
-        rx_data_q[i]     <= 32'd0;
-        rx_high_q[i]     <= 16'd0;
+        rx_state_q[i]   <= STATE_RX_WAIT_HDR;
+        rx_hdr_src_q[i] <= 8'd0;
+        rx_valid_q[i]   <= 1'b0;
+        rx_source_q[i]  <= 8'd0;
+        rx_data_q[i]    <= 32'd0;
+        rx_high_q[i]    <= 16'd0;
 
-        irq_enable_q[i]  <= 1'b0;
+        irq_enable_q[i] <= 1'b0;
       end
     end else begin
       // 1. Advance per-tile TX and RX endpoint FSMs on NoC handshakes
       for (int i = 0; i < NODES; i = i + 1) begin
         if (mesh_in_valid[i][0] && mesh_in_ready[i][0]) begin
-          if (tx_state_q[i] == TX_HEADER) begin
-            tx_state_q[i] <= TX_PAYLOAD;
-          end else if (tx_state_q[i] == TX_PAYLOAD) begin
-            tx_state_q[i] <= TX_IDLE;
+          if (tx_state_q[i] == STATE_TX_HEADER) begin
+            tx_state_q[i] <= STATE_TX_PAYLOAD;
+          end else if (tx_state_q[i] == STATE_TX_PAYLOAD) begin
+            tx_state_q[i] <= STATE_TX_IDLE;
           end
         end
 
         if (mesh_out_valid[i][0] && mesh_out_ready[i][0]) begin
-          if (rx_state_q[i] == RX_WAIT_HDR) begin
+          if (rx_state_q[i] == STATE_RX_WAIT_HDR) begin
             rx_hdr_src_q[i] <= mesh_out_flit[i][0][7:0];
             if (mesh_out_last[i][0]) begin
               rx_source_q[i] <= mesh_out_flit[i][0][7:0];
               rx_data_q[i]   <= mesh_out_flit[i][0];
               rx_valid_q[i]  <= 1'b1;
             end else begin
-              rx_state_q[i] <= RX_WAIT_DATA;
+              rx_state_q[i] <= STATE_RX_WAIT_DATA;
             end
           end else begin
             rx_source_q[i] <= rx_hdr_src_q[i];
             rx_data_q[i]   <= mesh_out_flit[i][0];
             rx_valid_q[i]  <= 1'b1;
-            rx_state_q[i]  <= RX_WAIT_HDR;
+            rx_state_q[i]  <= STATE_RX_WAIT_HDR;
           end
         end
       end
@@ -390,10 +408,10 @@ module peripheral_noc_bb #(
               end
             end
             REG_COMMAND: begin
-              if (acc_new_val[0] && (tx_state_q[acc_tile] == TX_IDLE)) begin
+              if (acc_new_val[0] && (tx_state_q[acc_tile] == STATE_TX_IDLE)) begin
                 tx_pkt_dest_q[acc_tile] <= tx_dest_q[acc_tile];
                 tx_pkt_data_q[acc_tile] <= tx_data_q[acc_tile];
-                tx_state_q[acc_tile]    <= TX_HEADER;
+                tx_state_q[acc_tile]    <= STATE_TX_HEADER;
               end
             end
             REG_IRQ_ENABLE: begin

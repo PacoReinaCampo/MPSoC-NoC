@@ -39,127 +39,168 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_ahb4_pkg.all;
 
+-- Provide the AHB4 reference model interface and transaction checks.
 package peripheral_types_model_pkg is
 
+  -- Match the interface of the types model entity.
   component peripheral_types_model is
     generic (
-    MEM_DEPTH : positive := 64
+      -- Set the number of addressable memory words.
+      MEM_DEPTH : positive := 64
     );
     port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
+      -- AHB clock, active-low reset and transfer controls.
+      hclk    : in    std_logic;
+      hresetn : in    std_logic;
 
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
+      -- Select the slave and supply address, data and transfer attributes.
+      hsel      : in    std_logic;
+      haddr     : in    std_logic_vector(31 downto 0);
+      hwdata    : in    std_logic_vector(31 downto 0);
+      hwrite    : in    std_logic;
+      hsize     : in    std_logic_vector(2 downto 0);
+      hburst    : in    std_logic_vector(2 downto 0);
+      hprot     : in    std_logic_vector(3 downto 0);
+      htrans    : in    std_logic_vector(1 downto 0);
+      hmastlock : in    std_logic;
+      hready    : in    std_logic;
 
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+      -- Read result, transfer completion and error response.
+      hrdata    : out   std_logic_vector(31 downto 0);
+      hreadyout : out   std_logic;
+      hresp     : out   std_logic
     );
   end component peripheral_types_model;
 
-  procedure check_ahb4_word(
-    constant label_s    : in string;
-    constant check_data : in boolean;
-    constant dut_val    : in std_logic_vector(31 downto 0);
-    constant ref_val    : in std_logic_vector(31 downto 0);
-    constant exp_val    : in std_logic_vector(31 downto 0);
-    constant dut_rsp    : in std_logic;
-    constant ref_rsp    : in std_logic;
-    constant exp_rsp    : in std_logic
+  -- Check both AHB responses and compare data when requested.
+
+  procedure check_ahb4_word (
+    -- Supply diagnostic context and the values to compare.
+    constant LABEL_S    : in string;
+    constant CHECK_DATA : in boolean;
+    constant DUT_VAL    : in std_logic_vector(31 downto 0);
+    constant REF_VAL    : in std_logic_vector(31 downto 0);
+    constant EXP_VAL    : in std_logic_vector(31 downto 0);
+    constant DUT_RSP    : in std_logic;
+    constant REF_RSP    : in std_logic;
+    constant EXP_RSP    : in std_logic
   );
 
 end package peripheral_types_model_pkg;
 
+-- Compare the two bus responses against the expected result.
+
 package body peripheral_types_model_pkg is
-  procedure check_ahb4_word(
-    constant label_s    : in string;
-    constant check_data : in boolean;
-    constant dut_val    : in std_logic_vector(31 downto 0);
-    constant ref_val    : in std_logic_vector(31 downto 0);
-    constant exp_val    : in std_logic_vector(31 downto 0);
-    constant dut_rsp    : in std_logic;
-    constant ref_rsp    : in std_logic;
-    constant exp_rsp    : in std_logic
+
+  -- Check both AHB responses and compare data when requested.
+
+  procedure check_ahb4_word (
+    -- Supply diagnostic context and the values to compare.
+    constant LABEL_S    : in string;
+    constant CHECK_DATA : in boolean;
+    constant DUT_VAL    : in std_logic_vector(31 downto 0);
+    constant REF_VAL    : in std_logic_vector(31 downto 0);
+    constant EXP_VAL    : in std_logic_vector(31 downto 0);
+    constant DUT_RSP    : in std_logic;
+    constant REF_RSP    : in std_logic;
+    constant EXP_RSP    : in std_logic
   ) is
   begin
-    assert dut_rsp = exp_rsp and ref_rsp = exp_rsp
-      report "AHB4 resp mismatch in " & label_s severity failure;
-    if check_data and exp_rsp = HRESP_OKAY then
-      assert dut_val = exp_val and ref_val = exp_val
-        report "AHB4 data mismatch in " & label_s &
-               " dut=" & to_hstring(dut_val) & " exp=" & to_hstring(exp_val)
+
+    -- Check transfer status before interpreting returned data.
+    a_ahb4_resp : assert DUT_RSP = EXP_RSP and REF_RSP = EXP_RSP
+      report "AHB4 resp mismatch in " & LABEL_S severity failure;
+
+    if CHECK_DATA and EXP_RSP = HRESP_OKAY then
+      -- Compare both returned words with the expected readback.
+      a_ahb4_data : assert DUT_VAL = EXP_VAL and REF_VAL = EXP_VAL
+        report "AHB4 data mismatch in " & LABEL_S &
+               " dut=" & to_hstring(DUT_VAL) & " exp=" & to_hstring(EXP_VAL)
         severity failure;
     end if;
-  end procedure;
+
+  end procedure check_ahb4_word;
+
 end package body peripheral_types_model_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_ahb4_pkg.all;
+
+-- Provide the reference response for AHB4 bus transactions.
 
 entity peripheral_types_model is
   generic (
+    -- Set the number of addressable memory words.
     MEM_DEPTH : positive := 64
   );
   port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
+    -- AHB clock, active-low reset and transfer controls.
+    hclk    : in    std_logic;
+    hresetn : in    std_logic;
 
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hmastlock : in  std_logic;
-    hready    : in  std_logic;
+    -- Select the slave and supply address, data and transfer attributes.
+    hsel      : in    std_logic;
+    haddr     : in    std_logic_vector(31 downto 0);
+    hwdata    : in    std_logic_vector(31 downto 0);
+    hwrite    : in    std_logic;
+    hsize     : in    std_logic_vector(2 downto 0);
+    hburst    : in    std_logic_vector(2 downto 0);
+    hprot     : in    std_logic_vector(3 downto 0);
+    htrans    : in    std_logic_vector(1 downto 0);
+    hmastlock : in    std_logic;
+    hready    : in    std_logic;
 
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+    -- Read result, transfer completion and error response.
+    hrdata    : out   std_logic_vector(31 downto 0);
+    hreadyout : out   std_logic;
+    hresp     : out   std_logic
   );
 end entity peripheral_types_model;
 
+-- Implement word storage and the AHB4 response handshake.
+
 architecture behavioral of peripheral_types_model is
+
+  -- Store one data word at each addressable memory index.
+
   type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(31 downto 0);
-  signal memory   : mem_t := (others => (others => '0'));
-  signal active_q : std_logic := '0';
-  signal write_q  : std_logic := '0';
-  signal oob_q    : std_logic := '0';
-  signal err_cyc  : std_logic := '0';
+
+  -- Word storage and registered transfer state.
+  signal memory   : mem_t                         := (others => (others => '0'));
+  signal active_q : std_logic                     := '0';
+  signal write_q  : std_logic                     := '0';
+  signal oob_q    : std_logic                     := '0';
+  signal err_cyc  : std_logic                     := '0';
   signal addr_q   : std_logic_vector(31 downto 0) := (others => '0');
   signal size_q   : std_logic_vector(2 downto 0)  := HSIZE_WORD;
   signal hrdata_q : std_logic_vector(31 downto 0) := (others => '0');
-  signal hready_q : std_logic := '1';
-  signal hresp_q  : std_logic := HRESP_OKAY;
+  signal hready_q : std_logic                     := '1';
+  signal hresp_q  : std_logic                     := HRESP_OKAY;
+
 begin
+
   hrdata    <= hrdata_q;
   hreadyout <= hready_q;
   hresp     <= hresp_q;
 
-  process (hclk, hresetn)
+  -- Pipeline AHB address and data phases with asynchronous active-low reset.
+  p_ahb_transfer : process (hclk, hresetn)
+
+    -- Decode the memory index and prepare the selected data lanes.
     variable idx      : integer range 0 to MEM_DEPTH - 1;
     variable next_idx : integer range 0 to MEM_DEPTH - 1;
     variable next_oob : boolean;
     variable strb     : std_logic_vector(3 downto 0);
     variable word_v   : std_logic_vector(31 downto 0);
+
   begin
+
     if hresetn = '0' then
       memory   <= (others => (others => '0'));
       active_q <= '0';
@@ -182,29 +223,47 @@ begin
         -- Complete previous data phase if it was a valid write
         if active_q = '1' and write_q = '1' and oob_q = '0' then
           idx := to_integer(unsigned(addr_q(7 downto 2)));
+
           case size_q is
+
             when HSIZE_BYTE =>
+
               case addr_q(1 downto 0) is
-                when "00"   => strb := "0001";
-                when "01"   => strb := "0010";
-                when "10"   => strb := "0100";
+
+                when "00" => strb := "0001";
+
+                when "01" => strb := "0010";
+
+                when "10" => strb := "0100";
+
                 when others => strb := "1000";
+
               end case;
+
             when HSIZE_HWORD =>
+
               if addr_q(1) = '1' then
                 strb := "1100";
               else
                 strb := "0011";
               end if;
+
             when others =>
+
               strb := "1111";
+
           end case;
+
           word_v := memory(idx);
+
           for b in 0 to 3 loop
+
             if strb(b) = '1' then
               word_v(8 * b + 7 downto 8 * b) := hwdata(8 * b + 7 downto 8 * b);
             end if;
+
           end loop;
+
           memory(idx) <= word_v;
         end if;
 
@@ -244,5 +303,7 @@ begin
         end if;
       end if;
     end if;
-  end process;
+
+  end process p_ahb_transfer;
+
 end architecture behavioral;

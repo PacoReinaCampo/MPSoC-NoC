@@ -37,24 +37,27 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-`timescale 1ns/1ps
+`timescale 1ns / 1ps
 
+// Connect the topology tests to the selectable router and mesh fabrics.
 module peripheral_tasks_bench;
   import peripheral_noc_generator_pkg::*;
 
-  peripheral_noc_interface vif ();
-  peripheral_design design_dut (
-    .clk(vif.clk),
-    .rst(vif.rst),
-    .network(vif.network),
-    .in_flit(vif.in_flit),
-    .in_last(vif.in_last),
-    .in_valid(vif.in_valid),
-    .in_ready(vif.in_ready),
-    .out_flit(vif.out_flit),
-    .out_last(vif.out_last),
-    .out_valid(vif.out_valid),
-    .out_ready(vif.out_ready)
+  // Share the interface between stimulus and the design.
+  peripheral_noc_interface u_vif ();
+  // Connect the target to the topology interface.
+  peripheral_design u_design_dut (
+    .clk      (u_vif.clk),
+    .rst      (u_vif.rst),
+    .network  (u_vif.network),
+    .in_flit  (u_vif.in_flit),
+    .in_last  (u_vif.in_last),
+    .in_valid (u_vif.in_valid),
+    .in_ready (u_vif.in_ready),
+    .out_flit (u_vif.out_flit),
+    .out_last (u_vif.out_last),
+    .out_valid(u_vif.out_valid),
+    .out_ready(u_vif.out_ready)
   );
 
   `include "peripheral_noc_topology_tasks_environment.sv"

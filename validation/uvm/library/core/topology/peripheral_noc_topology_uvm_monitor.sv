@@ -37,65 +37,74 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Capture accepted transfers for checking.
 class peripheral_uvm_monitor extends uvm_monitor;
   `uvm_component_utils(peripheral_uvm_monitor)
 
-  peripheral_uvm_virtual_interface vif;
+  // Interface handle for transaction-level access.
+  peripheral_uvm_virtual_interface_t vif;
   uvm_analysis_imp #(peripheral_uvm_sequence_item, peripheral_uvm_monitor) expected;
   uvm_analysis_port #(peripheral_uvm_sequence_item) observed;
   peripheral_uvm_sequence_item pending;
-  int source_lane, output_lane, sent, received;
+  int source_lane;
+  int output_lane;
+  int sent;
+  int received;
 
-  function new(string name, uvm_component parent);
+  // Register the component with its parent.
+  function new(input string name,  // UVM instance name.
+               input uvm_component parent);  // Enclosing UVM component.
     super.new(name, parent);
     expected = new("expected", this);
     observed = new("observed", this);
   endfunction
 
-  function void build_phase(uvm_phase phase);
+  // Set up component resources before the connection phase.
+  function void build_phase(input uvm_phase phase  /* Build phase context. */);
     super.build_phase(phase);
-    if (!uvm_config_db#(peripheral_uvm_virtual_interface)::get(this, "", "vif", vif))
+    if (!uvm_config_db#(peripheral_uvm_virtual_interface_t)::get(this, "", "vif", vif))
       `uvm_fatal("NOC", "Monitor interface is missing")
   endfunction
 
-  function void write(peripheral_uvm_sequence_item item);
-    peripheral_noc_transaction request;
+  // Compare an observed transaction with the reference model.
+  function void write(input peripheral_uvm_sequence_item item);  // Transaction to check.
+    // Expected transaction for the current comparison.
+    peripheral_noc_transaction_t request;
 
-    if (pending != null)
-      `uvm_fatal("NOC", "Pending packet was not fully observed")
-    pending = item;
-    request = item.request;
-    source_lane = 2*request.source + request.channel;
-    output_lane = 2*request.destination + request.channel;
-    sent = 0;
-    received = 0;
+    if (pending != null) `uvm_fatal("NOC", "Pending packet was not fully observed")
+    pending     = item;
+    request     = item.request;
+    source_lane = 2 * request.source + request.channel;
+    output_lane = 2 * request.destination + request.channel;
+    sent        = 0;
+    received    = 0;
   endfunction
 
-  task run_phase(uvm_phase phase);
+  // Sample transactions and forward them for comparison.
+  task run_phase(input uvm_phase phase  /* Run phase context. */);
+    // Sequence item for the current transfer.
     peripheral_uvm_sequence_item item;
-    peripheral_noc_sample sample;
-    peripheral_noc_transaction request;
+    peripheral_noc_sample_t      sample;
+    peripheral_noc_transaction_t request;
 
     forever begin
       @(posedge vif.clk);
       if (pending != null) begin
-        sample = vif.snapshot(source_lane, output_lane);
+        sample  = vif.snapshot(source_lane, output_lane);
         request = pending.request;
         if (sample.unexpected_valid)
           `uvm_fatal("NOC", $sformatf("Unexpected destination or virtual channel for packet %0d", request.packet_id))
-        if (sample.input_handshake)
-          sent++;
+        if (sample.input_handshake) sent++;
         if (sample.output_handshake) begin
-          item = peripheral_uvm_sequence_item::type_id::create("observed_flit");
+          item         = peripheral_uvm_sequence_item::type_id::create("observed_flit");
           item.request = request;
-          item.index = received;
-          item.sent = sent;
-          item.data = sample.output_data;
-          item.last = sample.output_last;
+          item.index   = received;
+          item.sent    = sent;
+          item.data    = sample.output_data;
+          item.last    = sample.output_last;
           observed.write(item);
           received++;
-          if (received == request.length)
-            pending = null;
+          if (received == request.length) pending = null;
         end
       end
     end

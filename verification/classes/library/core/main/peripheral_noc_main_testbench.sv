@@ -1,17 +1,26 @@
-`timescale 1ns/1ps
+`timescale 1ns / 1ps
 
-module peripheral_noc_traffic_testbench;
+// Run the datapath tests with class-based stimulus.
+module peripheral_noc_traffic_tb;
 
-  peripheral_noc_vector_interface vif ();
-  peripheral_noc_suite_design dut (
-    .clk(vif.clk), .rst(vif.rst), .unit_id(vif.unit_id), .stimulus(vif.stimulus), .response(vif.response)
+  // Share the interface between stimulus and the design.
+  peripheral_noc_vector_interface u_vif ();
+  // Connect the NoC suite design to the test signals.
+  peripheral_noc_suite_design u_dut (
+    .clk     (u_vif.clk),
+    .rst     (u_vif.rst),
+    .unit_id (u_vif.unit_id),
+    .stimulus(u_vif.stimulus),
+    .response(u_vif.response)
   );
 
   import peripheral_noc_classes_vector_pkg::*;
 
-  initial begin
+  // Execute the vector suite for the selected hardware units.
+  initial begin : p_run_vectors
+    // Test object bound to the hardware interface.
     peripheral_noc_main_test test_case;
-    test_case = new(vif);
+    test_case = new(u_vif);
     test_case.run();
     $display("NoC suite PASS");
     $finish;

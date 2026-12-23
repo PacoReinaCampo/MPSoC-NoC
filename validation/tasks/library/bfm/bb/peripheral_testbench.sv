@@ -42,29 +42,37 @@
 
 import peripheral_bb_pkg::*;
 
-module peripheral_testbench;
+// Run the BB tests with task-based stimulus.
+module peripheral_tb;
+  // Simulation clock for the transfer interface.
   bit mclk;
 
-  always #5 mclk = ~mclk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    mclk = ~mclk;
+  end
 
-  peripheral_design_if vif (mclk);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (mclk);
 
+  // Connect the 16-bit BB target to the bus interface.
   peripheral_design #(
     .BASE_ADDR(BB_BASE_ADDR)
-  ) dut (
-    .per_dout(vif.per_dout),
-    .mclk    (vif.mclk),
-    .per_addr(vif.per_addr),
-    .per_din (vif.per_din),
-    .per_en  (vif.per_en),
-    .per_we  (vif.per_we),
-    .puc_rst (vif.puc_rst)
+  ) u_dut (
+    .per_dout(u_vif.per_dout),
+    .mclk    (u_vif.mclk),
+    .per_addr(u_vif.per_addr),
+    .per_din (u_vif.per_din),
+    .per_en  (u_vif.per_en),
+    .per_we  (u_vif.per_we),
+    .puc_rst (u_vif.puc_rst)
   );
 
-  initial begin
+  // Start the bus test after simulation initialization.
+  initial begin : p_run_test
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_testbench);
-    vif.run();
+    $dumpvars(0, peripheral_tb);
+    u_vif.run();
     $display("Peripheral tasks BB template PASS");
     $finish;
   end

@@ -40,31 +40,38 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.vhdl_pkg.all;
 
-use work.vhdl_pkg.all;
+-- Select one virtual channel for the shared physical data path.
 
 entity peripheral_noc_vchannel_mux is
   generic (
+    -- Configure the payload width in bits and the link geometry.
     FLIT_WIDTH : integer := 32;
     CHANNELS   : integer := 7
-    );
+  );
   port (
-    clk : in std_logic;
-    rst : in std_logic;
+    -- Clock and reset for this interface.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
-    in_flit  : in  std_logic_matrix(CHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-    in_last  : in  std_logic_vector(CHANNELS-1 downto 0);
-    in_valid : in  std_logic_vector(CHANNELS-1 downto 0);
-    in_ready : out std_logic_vector(CHANNELS-1 downto 0);
+    -- Incoming flits and packet boundaries use the valid and ready handshake.
+    in_flit  : in    std_logic_matrix_t(CHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+    in_last  : in    std_logic_vector(CHANNELS - 1 downto 0);
+    in_valid : in    std_logic_vector(CHANNELS - 1 downto 0);
+    in_ready : out   std_logic_vector(CHANNELS - 1 downto 0);
 
-    out_flit  : out std_logic_vector(FLIT_WIDTH-1 downto 0);
-    out_last  : out std_logic;
-    out_valid : out std_logic_vector(CHANNELS-1 downto 0);
-    out_ready : in  std_logic_vector(CHANNELS-1 downto 0)
-    );
-end peripheral_noc_vchannel_mux;
+    -- Outgoing payload and packet boundaries follow the selected route.
+    out_flit  : out   std_logic_vector(FLIT_WIDTH - 1 downto 0);
+    out_last  : out   std_logic;
+    out_valid : out   std_logic_vector(CHANNELS - 1 downto 0);
+    out_ready : in    std_logic_vector(CHANNELS - 1 downto 0)
+  );
+end entity peripheral_noc_vchannel_mux;
+
+-- Select one virtual channel for the shared physical data path.
 
 architecture rtl of peripheral_noc_vchannel_mux is
 
@@ -74,60 +81,74 @@ architecture rtl of peripheral_noc_vchannel_mux is
 
   component peripheral_arbiter_rr
     generic (
+      -- Number of requesters competing for the grant.
       N : integer := 2
-      );
+    );
     port (
-      req     : in  std_logic_vector(N-1 downto 0);
-      en      : in  std_logic;
-      gnt     : in  std_logic_vector(N-1 downto 0);
-      nxt_gnt : out std_logic_vector(N-1 downto 0)
-      );
+      -- Request and grant masks share the same requester bit order.
+      req     : in    std_logic_vector(N - 1 downto 0);
+      en      : in    std_logic;
+      gnt     : in    std_logic_vector(N - 1 downto 0);
+      nxt_gnt : out   std_logic_vector(N - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
   -- Variables
   ------------------------------------------------------------------------------
-  signal selected     : std_logic_vector(CHANNELS-1 downto 0);
-  signal nxt_selected : std_logic_vector(CHANNELS-1 downto 0);
+  -- Channel selection for the current flit.
+  signal selected     : std_logic_vector(CHANNELS - 1 downto 0);
+  signal nxt_selected : std_logic_vector(CHANNELS - 1 downto 0);
 
-  signal req_rr : std_logic_vector(CHANNELS-1 downto 0);
+  -- Requests and advance control for the round-robin arbiter.
+  signal req_rr  : std_logic_vector(CHANNELS - 1 downto 0);
   signal advance : std_logic;
 
 begin
+
   ------------------------------------------------------------------------------
   -- Module Body
   ------------------------------------------------------------------------------
   out_valid <= in_valid and selected;
   in_ready  <= out_ready and selected;
 
-  processing_0 : process (selected, in_flit, in_last)
+  -- Drive the output payload and last flag from the granted channel.
+  p_select_flit : process (selected, in_flit, in_last)
   begin
+
     out_flit <= (others => 'X');
     out_last <= 'X';
+
     for c in 0 to CHANNELS - 1 loop
+
       if (selected(c) = '1') then
         out_flit <= in_flit(c);
         out_last <= in_last(c);
       end if;
-    end loop;
-  end process;
 
-  arbiter_rr : peripheral_arbiter_rr
+    end loop;
+
+  end process p_select_flit;
+
+  -- Compute a one-hot round-robin grant, retaining the current grant when disabled.
+  u_arbiter_rr : peripheral_arbiter_rr
     generic map (
       N => CHANNELS
-      )
+    )
     port map (
       req     => req_rr,
       en      => advance,
       gnt     => selected,
       nxt_gnt => nxt_selected
-      );
+    );
 
-  req_rr <= in_valid and out_ready;
+  req_rr  <= in_valid and out_ready;
   advance <= '1' when (out_valid and not out_ready) = (out_valid'range => '0') else '0';
 
-  processing_1 : process (clk)
+  -- Retain the selected channel between arbitration updates.
+  p_hold_grant : process (clk)
   begin
+
     if (rising_edge(clk)) then
       if (rst = '1') then
         selected <= std_logic_vector(to_unsigned(1, CHANNELS));
@@ -135,5 +156,7 @@ begin
         selected <= nxt_selected;
       end if;
     end if;
-  end process;
-end rtl;
+
+  end process p_hold_grant;
+
+end architecture rtl;

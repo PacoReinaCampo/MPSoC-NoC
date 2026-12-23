@@ -42,37 +42,46 @@ import peripheral_wb_pkg::*;
 
 // Wishbone B4 Slave Template
 module peripheral_design #(
+  // Bus width and target configuration.
   parameter MEM_DEPTH = 64
 ) (
-  input  logic                     wb_clk_i,
-  input  logic                     wb_rst_i,
+  // Bus clock and active-high synchronous reset.
+  input logic wb_clk_i,
+  input logic wb_rst_i,
 
-  input  logic [WB_ADDR_WIDTH-1:0] wb_adr_i,
-  input  logic [WB_DATA_WIDTH-1:0] wb_dat_i,
-  input  logic [ WB_SEL_WIDTH-1:0] wb_sel_i,
-  input  logic                     wb_we_i,
-  input  logic                     wb_cyc_i,
-  input  logic                     wb_stb_i,
-  input  logic [              2:0] wb_cti_i,
-  input  logic [              1:0] wb_bte_i,
+  // Cycle, strobe, address and data inputs.
+  input logic [WB_ADDR_WIDTH-1:0] wb_adr_i,
+  input logic [WB_DATA_WIDTH-1:0] wb_dat_i,
+  input logic [ WB_SEL_WIDTH-1:0] wb_sel_i,
+  input logic                     wb_we_i,
+  input logic                     wb_cyc_i,
+  input logic                     wb_stb_i,
+  input logic [              2:0] wb_cti_i,
+  input logic [              1:0] wb_bte_i,
 
+  // Read data and transfer termination.
   output logic [WB_DATA_WIDTH-1:0] wb_dat_o,
   output logic                     wb_ack_o,
   output logic                     wb_err_o,
   output logic                     wb_rty_o
 );
 
-  logic [WB_DATA_WIDTH-1:0] memory [0:MEM_DEPTH-1];
+  // Bus model storage indexed by word address.
+  logic [WB_DATA_WIDTH-1:0] memory[0:MEM_DEPTH-1];
 
+  // Word index and address range check.
   wire [5:0] word_idx = wb_adr_i[7:2];
   wire       addr_oob = (wb_adr_i[WB_ADDR_WIDTH-1:8] != '0);
   wire       req_fire = wb_cyc_i && wb_stb_i && !wb_ack_o && !wb_err_o;
 
+  // Loop indices for clearing storage and applying byte enables.
+  integer i;
+  integer b;
+
   assign wb_rty_o = 1'b0;
 
-  integer i, b;
-
-  always @(posedge wb_clk_i) begin
+  // Register transfer termination and sample the active-high reset synchronously.
+  always @(posedge wb_clk_i) begin : p_bus_response
     if (wb_rst_i) begin
       for (i = 0; i < MEM_DEPTH; i = i + 1) begin
         memory[i] <= '0;
@@ -93,7 +102,7 @@ module peripheral_design #(
           if (wb_we_i) begin
             for (b = 0; b < WB_SEL_WIDTH; b = b + 1) begin
               if (wb_sel_i[b]) begin
-                memory[word_idx][8*b +: 8] <= wb_dat_i[8*b +: 8];
+                memory[word_idx][8*b+:8] <= wb_dat_i[8*b+:8];
               end
             end
           end else begin

@@ -40,6 +40,7 @@
 
 import peripheral_axi4_pkg::*;
 
+// Load the AXI4 interface before components that reference it.
 `include "peripheral_interface.sv"
 `include "peripheral_transaction.sv"
 `include "peripheral_generator.sv"

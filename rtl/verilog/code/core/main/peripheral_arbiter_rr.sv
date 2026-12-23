@@ -38,9 +38,12 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Compute a one-hot round-robin grant, retaining the current grant when disabled.
 module peripheral_arbiter_rr #(
+  // Number of requesters competing for the grant.
   parameter N = 2
 ) (
+  // Request and grant masks share the same requester bit order.
   input  [N-1:0] req,
   input          en,
   input  [N-1:0] gnt,
@@ -54,8 +57,11 @@ module peripheral_arbiter_rr #(
   // Mask net
   reg [N-1:0] mask[0:N-1];
 
-  integer i, j;
+  // Loop indices for the round-robin request mask.
+  integer i;
+  integer j;
 
+  // One generated grant expression per requester.
   genvar k;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -63,7 +69,7 @@ module peripheral_arbiter_rr #(
   //////////////////////////////////////////////////////////////////////////////
 
   // Calculate the mask
-  always @(*) begin : calc_mask
+  always @(*) begin : p_grant_mask
     for (i = 0; i < N; i = i + 1) begin
       // Initialize mask as 0
       mask[i] = {N{1'b0}};
@@ -90,6 +96,7 @@ module peripheral_arbiter_rr #(
 
   // Calculate the nxt_gnt
   generate
+    // Evaluate a grant candidate for each requester.
     for (k = 0; k < N; k = k + 1) begin : gen_nxt_gnt
       assign nxt_gnt[k] = en ? (~|(mask[k] & req) & req[k]) | (~|req & gnt[k]) : gnt[k];
     end

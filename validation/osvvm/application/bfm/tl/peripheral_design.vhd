@@ -39,101 +39,118 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_tl_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_tl_pkg.all;
 
+-- Declare the TileLink component for the test harness.
 package peripheral_osvvm_design_pkg is
 
+  -- Match the interface of the osvvm design entity.
   component peripheral_osvvm_design is
     generic (
-    MEM_DEPTH : positive := 64
+      -- Set the number of addressable memory words.
+      MEM_DEPTH : positive := 64
     );
     port (
-    clk       : in  std_logic;
-    rst_n     : in  std_logic;
+      -- TileLink clock, active-low reset and request controls.
+      clk   : in    std_logic;
+      rst_n : in    std_logic;
 
-    -- Channel A (Master -> Slave)
-    a_valid   : in  std_logic;
-    a_ready   : out std_logic;
-    a_opcode  : in  std_logic_vector(2 downto 0);
-    a_param   : in  std_logic_vector(2 downto 0);
-    a_size    : in  std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
-    a_source  : in  std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
-    a_address : in  std_logic_vector(TL_ADDR_WIDTH - 1 downto 0);
-    a_mask    : in  std_logic_vector(TL_MASK_WIDTH - 1 downto 0);
-    a_data    : in  std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
-    a_corrupt : in  std_logic;
+      -- Channel A (Master -> Slave)
+      a_valid   : in    std_logic;
+      a_ready   : out   std_logic;
+      a_opcode  : in    std_logic_vector(2 downto 0);
+      a_param   : in    std_logic_vector(2 downto 0);
+      a_size    : in    std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
+      a_source  : in    std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
+      a_address : in    std_logic_vector(TL_ADDR_WIDTH - 1 downto 0);
+      a_mask    : in    std_logic_vector(TL_MASK_WIDTH - 1 downto 0);
+      a_data    : in    std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
+      a_corrupt : in    std_logic;
 
-    -- Channel D (Slave -> Master)
-    d_valid   : out std_logic;
-    d_ready   : in  std_logic;
-    d_opcode  : out std_logic_vector(2 downto 0);
-    d_param   : out std_logic_vector(1 downto 0);
-    d_size    : out std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
-    d_source  : out std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
-    d_sink    : out std_logic;
-    d_denied  : out std_logic;
-    d_data    : out std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
-    d_corrupt : out std_logic
+      -- Channel D (Slave -> Master)
+      d_valid   : out   std_logic;
+      d_ready   : in    std_logic;
+      d_opcode  : out   std_logic_vector(2 downto 0);
+      d_param   : out   std_logic_vector(1 downto 0);
+      d_size    : out   std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
+      d_source  : out   std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
+      d_sink    : out   std_logic;
+      d_denied  : out   std_logic;
+      d_data    : out   std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
+      d_corrupt : out   std_logic
     );
   end component peripheral_osvvm_design;
 
 end package peripheral_osvvm_design_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_tl_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_tl_pkg.all;
+
+-- Implement the TileLink test target.
 
 entity peripheral_osvvm_design is
   generic (
+    -- Set the number of addressable memory words.
     MEM_DEPTH : positive := 64
   );
   port (
-    clk       : in  std_logic;
-    rst_n     : in  std_logic;
+    -- TileLink clock, active-low reset and request controls.
+    clk   : in    std_logic;
+    rst_n : in    std_logic;
 
     -- Channel A (Master -> Slave)
-    a_valid   : in  std_logic;
-    a_ready   : out std_logic;
-    a_opcode  : in  std_logic_vector(2 downto 0);
-    a_param   : in  std_logic_vector(2 downto 0);
-    a_size    : in  std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
-    a_source  : in  std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
-    a_address : in  std_logic_vector(TL_ADDR_WIDTH - 1 downto 0);
-    a_mask    : in  std_logic_vector(TL_MASK_WIDTH - 1 downto 0);
-    a_data    : in  std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
-    a_corrupt : in  std_logic;
+    a_valid   : in    std_logic;
+    a_ready   : out   std_logic;
+    a_opcode  : in    std_logic_vector(2 downto 0);
+    a_param   : in    std_logic_vector(2 downto 0);
+    a_size    : in    std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
+    a_source  : in    std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
+    a_address : in    std_logic_vector(TL_ADDR_WIDTH - 1 downto 0);
+    a_mask    : in    std_logic_vector(TL_MASK_WIDTH - 1 downto 0);
+    a_data    : in    std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
+    a_corrupt : in    std_logic;
 
     -- Channel D (Slave -> Master)
-    d_valid   : out std_logic;
-    d_ready   : in  std_logic;
-    d_opcode  : out std_logic_vector(2 downto 0);
-    d_param   : out std_logic_vector(1 downto 0);
-    d_size    : out std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
-    d_source  : out std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
-    d_sink    : out std_logic;
-    d_denied  : out std_logic;
-    d_data    : out std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
-    d_corrupt : out std_logic
+    d_valid   : out   std_logic;
+    d_ready   : in    std_logic;
+    d_opcode  : out   std_logic_vector(2 downto 0);
+    d_param   : out   std_logic_vector(1 downto 0);
+    d_size    : out   std_logic_vector(TL_SIZE_WIDTH - 1 downto 0);
+    d_source  : out   std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0);
+    d_sink    : out   std_logic;
+    d_denied  : out   std_logic;
+    d_data    : out   std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
+    d_corrupt : out   std_logic
   );
 end entity peripheral_osvvm_design;
 
+-- Implement word storage and the TileLink response handshake.
+
 architecture rtl of peripheral_osvvm_design is
+
+  -- Store one data word at each addressable memory index.
+
   type mem_t is array (0 to MEM_DEPTH - 1) of std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
-  signal memory      : mem_t := (others => (others => '0'));
-  signal d_valid_q   : std_logic := '0';
-  signal d_opcode_q  : std_logic_vector(2 downto 0) := TL_D_ACCESS_ACK;
-  signal d_param_q   : std_logic_vector(1 downto 0) := "00";
-  signal d_size_q    : std_logic_vector(TL_SIZE_WIDTH - 1 downto 0) := (others => '0');
+
+  -- Word storage and registered transfer state.
+  signal memory      : mem_t                                          := (others => (others => '0'));
+  signal d_valid_q   : std_logic                                      := '0';
+  signal d_opcode_q  : std_logic_vector(2 downto 0)                   := OPCODE_TL_D_ACCESS_ACK;
+  signal d_param_q   : std_logic_vector(1 downto 0)                   := "00";
+  signal d_size_q    : std_logic_vector(TL_SIZE_WIDTH - 1 downto 0)   := (others => '0');
   signal d_source_q  : std_logic_vector(TL_SOURCE_WIDTH - 1 downto 0) := (others => '0');
-  signal d_sink_q    : std_logic := '0';
-  signal d_denied_q  : std_logic := '0';
-  signal d_data_q    : std_logic_vector(TL_DATA_WIDTH - 1 downto 0) := (others => '0');
-  signal d_corrupt_q : std_logic := '0';
+  signal d_sink_q    : std_logic                                      := '0';
+  signal d_denied_q  : std_logic                                      := '0';
+  signal d_data_q    : std_logic_vector(TL_DATA_WIDTH - 1 downto 0)   := (others => '0');
+  signal d_corrupt_q : std_logic                                      := '0';
   signal a_ready_i   : std_logic;
+
 begin
+
   a_ready_i <= not d_valid_q;
   a_ready   <= a_ready_i;
   d_valid   <= d_valid_q;
@@ -146,15 +163,20 @@ begin
   d_data    <= d_data_q;
   d_corrupt <= d_corrupt_q;
 
-  process (clk, rst_n)
+  -- Accept TileLink requests and retain responses until ready. Reset is asynchronous and active low.
+  p_tl_response : process (clk, rst_n)
+
+    -- Decode the memory index and prepare the selected data lanes.
     variable idx      : integer range 0 to MEM_DEPTH - 1;
     variable addr_oob : boolean;
     variable word_v   : std_logic_vector(TL_DATA_WIDTH - 1 downto 0);
+
   begin
+
     if rst_n = '0' then
       memory      <= (others => (others => '0'));
       d_valid_q   <= '0';
-      d_opcode_q  <= TL_D_ACCESS_ACK;
+      d_opcode_q  <= OPCODE_TL_D_ACCESS_ACK;
       d_param_q   <= "00";
       d_size_q    <= (others => '0');
       d_source_q  <= (others => '0');
@@ -177,8 +199,10 @@ begin
         d_sink_q   <= '0';
 
         case a_opcode is
-          when TL_A_PUT_FULL_DATA | TL_A_PUT_PARTIAL_DATA =>
-            d_opcode_q  <= TL_D_ACCESS_ACK;
+
+          when OPCODE_TL_A_PUT_FULL_DATA | OPCODE_TL_A_PUT_PARTIAL_DATA =>
+
+            d_opcode_q  <= OPCODE_TL_D_ACCESS_ACK;
             d_data_q    <= (others => '0');
             d_corrupt_q <= '0';
             if addr_oob or a_corrupt = '1' then
@@ -186,16 +210,21 @@ begin
             else
               d_denied_q <= '0';
               word_v     := memory(idx);
+
               for b in 0 to TL_MASK_WIDTH - 1 loop
+
                 if a_mask(b) = '1' then
                   word_v(8 * b + 7 downto 8 * b) := a_data(8 * b + 7 downto 8 * b);
                 end if;
+
               end loop;
+
               memory(idx) <= word_v;
             end if;
 
-          when TL_A_GET =>
-            d_opcode_q <= TL_D_ACCESS_ACK_DATA;
+          when OPCODE_TL_A_GET =>
+
+            d_opcode_q <= OPCODE_TL_D_ACCESS_ACK_DATA;
             if addr_oob then
               d_denied_q  <= '1';
               d_corrupt_q <= '1';
@@ -207,12 +236,17 @@ begin
             end if;
 
           when others =>
-            d_opcode_q  <= TL_D_ACCESS_ACK;
+
+            d_opcode_q  <= OPCODE_TL_D_ACCESS_ACK;
             d_denied_q  <= '1';
             d_corrupt_q <= '0';
             d_data_q    <= (others => '0');
+
         end case;
+
       end if;
     end if;
-  end process;
+
+  end process p_tl_response;
+
 end architecture rtl;

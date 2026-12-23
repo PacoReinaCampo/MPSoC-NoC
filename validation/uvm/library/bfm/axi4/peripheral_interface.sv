@@ -38,9 +38,12 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle AXI4 requests and responses for the test environment.
 interface peripheral_design_if (
+  // Clock for the AXI4 transfer interface.
   input logic aclk
 );
+  // AXI4 reset, request and response signals.
   logic        aresetn;
   logic [ 3:0] awid;
   logic [31:0] awaddr;

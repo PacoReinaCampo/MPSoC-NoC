@@ -39,18 +39,23 @@
 //   Andreas Lankes <andreas.lankes@tum.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Arbitrate input channels and retain the selected channel until the last flit of each packet.
 module peripheral_noc_mux #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH = 32,
   parameter CHANNELS   = 2
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input      [CHANNELS-1:0][FLIT_WIDTH-1:0] in_flit,
   input      [CHANNELS-1:0]                 in_last,
   input      [CHANNELS-1:0]                 in_valid,
   output reg [CHANNELS-1:0]                 in_ready,
 
+  // Outgoing payload and packet boundaries follow the selected route.
   output reg [FLIT_WIDTH-1:0] out_flit,
   output reg                  out_last,
   output reg                  out_valid,
@@ -61,23 +66,29 @@ module peripheral_noc_mux #(
   // Variables
   //////////////////////////////////////////////////////////////////////////////
 
-  wire    [CHANNELS-1:0] select;
-  reg     [CHANNELS-1:0] active;
+  // Channel selection for the current flit.
+  wire [CHANNELS-1:0] select;
+  // Current packet ownership and next route selection.
+  reg  [CHANNELS-1:0] active;
 
-  reg                    activeroute;
-  reg                    nxt_activeroute;
+  // Track whether a packet owns the current route.
+  reg active_route;
+  reg nxt_active_route;
 
-  wire    [CHANNELS-1:0] req_masked;
+  // Only idle, ready routes may request a new grant.
+  wire [CHANNELS-1:0] req_masked;
 
-  integer                c;
+  // Channel index for selecting the output payload.
+  integer c;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
-  assign req_masked = {CHANNELS{~activeroute & out_ready}} & in_valid;
+  assign req_masked = {CHANNELS{~active_route & out_ready}} & in_valid;
 
-  always @(*) begin
+  // Drive the output payload and last flag from the granted channel.
+  always @(*) begin : p_select_flit
     out_flit = {FLIT_WIDTH{1'b0}};
     out_last = 1'b0;
     for (c = 0; c < CHANNELS; c = c + 1) begin
@@ -88,16 +99,17 @@ module peripheral_noc_mux #(
     end
   end
 
-  always @(*) begin
-    nxt_activeroute = activeroute;
-    in_ready        = {CHANNELS{1'b0}};
+  // Choose when the current packet may release its input grant.
+  always @(*) begin : p_next_route
+    nxt_active_route = active_route;
+    in_ready         = {CHANNELS{1'b0}};
 
-    if (activeroute) begin
+    if (active_route) begin
       if (|(in_valid & active) && out_ready) begin
         in_ready  = active;
         out_valid = 1;
         if (out_last) begin
-          nxt_activeroute = 0;
+          nxt_active_route = 0;
         end
       end else begin
         out_valid = 1'b0;
@@ -106,26 +118,28 @@ module peripheral_noc_mux #(
     end else begin
       out_valid = 0;
       if (|in_valid && out_ready) begin
-        out_valid       = 1'b1;
-        nxt_activeroute = ~out_last;
-        in_ready        = select;
+        out_valid        = 1'b1;
+        nxt_active_route = ~out_last;
+        in_ready         = select;
       end
     end
   end
 
-  always @(posedge clk) begin
+  // Register the route selection and clear it on reset.
+  always @(posedge clk) begin : p_hold_route
     if (rst) begin
-      activeroute <= 0;
-      active      <= {{CHANNELS - 1{1'b0}}, 1'b1};
+      active_route <= 0;
+      active       <= {{CHANNELS - 1{1'b0}}, 1'b1};
     end else begin
-      activeroute <= nxt_activeroute;
-      active      <= select;
+      active_route <= nxt_active_route;
+      active       <= select;
     end
   end
 
+  // Compute a one-hot round-robin grant, retaining the current grant when disabled.
   peripheral_arbiter_rr #(
     .N(CHANNELS)
-  ) arbiter_rr (
+  ) u_arbiter_rr (
     .nxt_gnt(select),
     .req    (req_masked),
     .gnt    (active),

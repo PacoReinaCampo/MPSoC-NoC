@@ -38,6 +38,7 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share BB bus widths and protocol encodings.
 package peripheral_bb_pkg;
 
   //////////////////////////////////////////////////////////////////////////////
@@ -52,10 +53,10 @@ package peripheral_bb_pkg;
   // openMSP430 BackBone 16-bit peripheral bus parameters (template_periph_16b)
   localparam BB_ADDR_WIDTH = 14;
   localparam BB_DATA_WIDTH = 16;
-  localparam BB_WE_WIDTH   = 2;
+  localparam BB_WE_WIDTH = 2;
   localparam [14:0] BB_BASE_ADDR = 15'h0190;
   localparam [13:0] BB_BASE_WORD = BB_BASE_ADDR[14:1];
-  localparam BB_DEC_WD     = 3;
+  localparam BB_DEC_WD = 3;
 
   // Register word offsets (0..3 -> byte offsets 0x0, 0x2, 0x4, 0x6)
   localparam [1:0] BB_CNTRL1 = 2'd0;

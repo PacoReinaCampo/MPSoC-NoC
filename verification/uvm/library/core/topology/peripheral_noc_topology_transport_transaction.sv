@@ -37,8 +37,11 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share packet descriptors and flit encoding across the test environment.
 package peripheral_noc_transaction_pkg;
+  // Describe a routed packet and its stall scenario.
   typedef struct packed {
+    // Fabric, endpoint and traffic parameters.
     int network;
     int source;
     int destination;
@@ -46,17 +49,22 @@ package peripheral_noc_transaction_pkg;
     int length;
     int stall;
     int packet_id;
-  } peripheral_noc_transaction;
+  } peripheral_noc_transaction_t;
 
+  // Capture handshakes and output data on one cycle.
   typedef struct packed {
+    // Handshake results and selected output data.
     logic input_handshake;
     logic unexpected_valid;
     logic output_handshake;
     logic output_last;
     logic [31:0] output_data;
-  } peripheral_noc_sample;
+  } peripheral_noc_sample_t;
 
-  function automatic logic [31:0] flit(int index, int destination, int packet_id);
+  // Encode the destination in the header and tag later flits by packet and index.
+  function automatic logic [31:0] flit(input int index,  // Position in the sequence.
+                                       input int destination,  // Destination node.
+                                       input int packet_id);  // Packet identifier.
     return index == 0 ? (destination << 27) | packet_id : 32'h5a000000 | (packet_id << 8) | index;
   endfunction
 endpackage

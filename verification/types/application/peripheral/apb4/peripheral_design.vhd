@@ -39,14 +39,17 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_apb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_apb4_pkg.all;
 
+-- Declare the APB4 component for the test harness.
 package peripheral_types_design_pkg is
 
+  -- Match the interface of the types design entity.
   component peripheral_types_design is
     generic (
+      -- Configure the mesh extent, channels, buffering and peripheral address map.
       DIMENSIONS      : positive                      := 2;
       MESH_X          : positive                      := 2;
       MESH_Y          : positive                      := 2;
@@ -58,31 +61,35 @@ package peripheral_types_design_pkg is
       BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
     );
     port (
-    pclk    : in  std_logic;
-    presetn : in  std_logic;
-    irq     : out std_logic;
-    psel    : in  std_logic;
-    penable : in  std_logic;
-    paddr   : in  std_logic_vector(31 downto 0);
-    pwrite  : in  std_logic;
-    pprot   : in  std_logic_vector(2 downto 0);
-    pwdata  : in  std_logic_vector(31 downto 0);
-    pstrb   : in  std_logic_vector(3 downto 0);
-    prdata  : out std_logic_vector(31 downto 0);
-    pready  : out std_logic;
-    pslverr : out std_logic
+      -- APB clock, active-low reset and transfer controls.
+      pclk    : in    std_logic;
+      presetn : in    std_logic;
+      irq     : out   std_logic;
+      psel    : in    std_logic;
+      penable : in    std_logic;
+      paddr   : in    std_logic_vector(31 downto 0);
+      pwrite  : in    std_logic;
+      pprot   : in    std_logic_vector(2 downto 0);
+      pwdata  : in    std_logic_vector(31 downto 0);
+      pstrb   : in    std_logic_vector(3 downto 0);
+      prdata  : out   std_logic_vector(31 downto 0);
+      pready  : out   std_logic;
+      pslverr : out   std_logic
     );
   end component peripheral_types_design;
 
 end package peripheral_types_design_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_apb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_apb4_pkg.all;
+
+-- Wrap the NoC peripheral for APB4 register access.
 
 entity peripheral_types_design is
   generic (
+    -- Configure the mesh extent, channels, buffering and peripheral address map.
     DIMENSIONS      : positive                      := 2;
     MESH_X          : positive                      := 2;
     MESH_Y          : positive                      := 2;
@@ -94,25 +101,31 @@ entity peripheral_types_design is
     BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
   );
   port (
-    pclk    : in  std_logic;
-    presetn : in  std_logic;
-    irq     : out std_logic;
-    psel    : in  std_logic;
-    penable : in  std_logic;
-    paddr   : in  std_logic_vector(31 downto 0);
-    pwrite  : in  std_logic;
-    pprot   : in  std_logic_vector(2 downto 0);
-    pwdata  : in  std_logic_vector(31 downto 0);
-    pstrb   : in  std_logic_vector(3 downto 0);
-    prdata  : out std_logic_vector(31 downto 0);
-    pready  : out std_logic;
-    pslverr : out std_logic
+    -- APB clock, active-low reset and transfer controls.
+    pclk    : in    std_logic;
+    presetn : in    std_logic;
+    irq     : out   std_logic;
+    psel    : in    std_logic;
+    penable : in    std_logic;
+    paddr   : in    std_logic_vector(31 downto 0);
+    pwrite  : in    std_logic;
+    pprot   : in    std_logic_vector(2 downto 0);
+    pwdata  : in    std_logic_vector(31 downto 0);
+    pstrb   : in    std_logic_vector(3 downto 0);
+    prdata  : out   std_logic_vector(31 downto 0);
+    pready  : out   std_logic;
+    pslverr : out   std_logic
   );
 end entity peripheral_types_design;
 
+-- Forward mesh parameters and bus signals to the NoC instance.
+
 architecture rtl of peripheral_types_design is
+
 begin
-  noc_dut : entity work.peripheral_noc_apb4
+
+  -- Connect the APB4 register bus and interrupt to the configured mesh.
+  u_noc_dut : entity work.peripheral_noc_apb4
     generic map (
       DIMENSIONS      => DIMENSIONS,
       MESH_X          => MESH_X,
@@ -125,9 +138,19 @@ begin
       BASE_ADDR       => BASE_ADDR
     )
     port map (
-      pclk => pclk, presetn => presetn, irq => irq,
-      psel => psel, penable => penable, paddr => paddr, pwrite => pwrite,
-      pprot => pprot, pwdata => pwdata, pstrb => pstrb,
-      prdata => prdata, pready => pready, pslverr => pslverr
+      pclk    => pclk,
+      presetn => presetn,
+      irq     => irq,
+      psel    => psel,
+      penable => penable,
+      paddr   => paddr,
+      pwrite  => pwrite,
+      pprot   => pprot,
+      pwdata  => pwdata,
+      pstrb   => pstrb,
+      prdata  => prdata,
+      pready  => pready,
+      pslverr => pslverr
     );
+
 end architecture rtl;

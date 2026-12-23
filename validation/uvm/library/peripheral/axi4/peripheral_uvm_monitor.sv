@@ -38,38 +38,45 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Capture accepted transfers for checking.
 class peripheral_uvm_monitor extends uvm_monitor;
   `uvm_component_utils(peripheral_uvm_monitor)
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   uvm_analysis_port #(peripheral_uvm_sequence_item) item_collect_port;
 
-  function new(string name = "monitor", uvm_component parent = null);
+  // Register the component with its parent.
+  function new(input string name = "monitor",  // UVM instance name.
+               input uvm_component parent = null);  // Enclosing UVM component.
     super.new(name, parent);
     item_collect_port = new("item_collect_port", this);
   endfunction
 
-  function void build_phase(uvm_phase phase);
+  // Set up component resources before the connection phase.
+  function void build_phase(input uvm_phase phase  /* Build phase context. */);
     super.build_phase(phase);
     if (!uvm_config_db#(virtual peripheral_design_if)::get(this, "", "vif", vif))
       `uvm_fatal(get_type_name(), "Virtual interface not set")
   endfunction
 
-  task run_phase(uvm_phase phase);
-    logic [31:0] cap_awaddr;
-    logic [31:0] cap_wdata;
-    logic [ 3:0] cap_wstrb;
-    logic [31:0] cap_araddr;
-    peripheral_uvm_sequence_item obs;
+  // Sample transactions and forward them for comparison.
+  task run_phase(input uvm_phase phase);  // Run phase context.
+    // Retain request fields until the response is sampled.
+    logic                        [31:0] cap_awaddr;
+    logic                        [31:0] cap_wdata;
+    logic                        [ 3:0] cap_wstrb;
+    logic                        [31:0] cap_araddr;
+    peripheral_uvm_sequence_item        obs;
     forever begin
       @(posedge vif.aclk);
       if (vif.aresetn) begin
         if (vif.awvalid && vif.awready) cap_awaddr = vif.awaddr;
-        if (vif.wvalid  && vif.wready) begin
+        if (vif.wvalid && vif.wready) begin
           cap_wdata = vif.wdata;
           cap_wstrb = vif.wstrb;
         end
         if (vif.bvalid && vif.bready) begin
-          obs = peripheral_uvm_sequence_item::type_id::create("obs");
+          obs          = peripheral_uvm_sequence_item::type_id::create("obs");
           obs.addr     = cap_awaddr;
           obs.is_write = 1'b1;
           obs.strb     = cap_wstrb;
@@ -77,12 +84,12 @@ class peripheral_uvm_monitor extends uvm_monitor;
           obs.rdata    = 32'h0;
           obs.err      = (vif.bresp != AXI_RESPONSE_OKAY);
           @(negedge vif.aclk);
-          obs.irq      = vif.irq;
+          obs.irq = vif.irq;
           item_collect_port.write(obs);
         end
         if (vif.arvalid && vif.arready) cap_araddr = vif.araddr;
-        if (vif.rvalid  && vif.rready) begin
-          obs = peripheral_uvm_sequence_item::type_id::create("obs");
+        if (vif.rvalid && vif.rready) begin
+          obs          = peripheral_uvm_sequence_item::type_id::create("obs");
           obs.addr     = cap_araddr;
           obs.is_write = 1'b0;
           obs.strb     = 4'hF;
@@ -90,7 +97,7 @@ class peripheral_uvm_monitor extends uvm_monitor;
           obs.rdata    = vif.rdata;
           obs.err      = (vif.rresp != AXI_RESPONSE_OKAY);
           @(negedge vif.aclk);
-          obs.irq      = vif.irq;
+          obs.irq = vif.irq;
           item_collect_port.write(obs);
         end
       end

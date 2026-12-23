@@ -37,32 +37,46 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-`timescale 1ns/1ps
+`timescale 1ns / 1ps
 
+// Provide clocks and transport tasks for the topology tests.
 interface peripheral_noc_interface;
   import peripheral_noc_transaction_pkg::*;
   import peripheral_noc_generator_pkg::*;
 
-  bit clk;
-  bit rst = 1;
-  logic [1:0] network = 0;
+  // Simulation clock for the transfer interface.
+  bit            clk;
+  bit            rst = 1;
+  logic [   1:0] network = 0;
   logic [1023:0] in_flit = '0;
-  logic [31:0] in_last = '0;
-  logic [31:0] in_valid = '0;
-  wire [31:0] in_ready;
-  wire [1023:0] out_flit;
-  wire [31:0] out_last;
-  wire [31:0] out_valid;
-  logic [31:0] out_ready = '0;
+  logic [  31:0] in_last = '0;
+  logic [  31:0] in_valid = '0;
+  // Signals returned by the design under test.
+  wire  [  31:0] in_ready;
+  wire  [1023:0] out_flit;
+  wire  [  31:0] out_last;
+  wire  [  31:0] out_valid;
+  // Independent output backpressure controls.
+  logic [  31:0] out_ready = '0;
 
-  always #5 clk = ~clk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    clk = ~clk;
+  end
 
-  function automatic peripheral_noc_sample snapshot(int source_lane, int output_lane);
+  // Capture the current interface values for the monitor.
+  function automatic peripheral_noc_sample_t snapshot(input int source_lane,  // Selected input lane.
+                                                      input int output_lane);  // Lane to observe.
+    // Flag valid outputs outside the selected lane.
     logic unexpected;
     unexpected = (out_valid & ~(32'b1 << output_lane)) !== 32'b0;
-    return {in_valid[source_lane] & in_ready[source_lane], unexpected,
-            out_valid[output_lane] & out_ready[output_lane], out_last[output_lane],
-            out_flit[32*output_lane+:32]};
+    return {
+      in_valid[source_lane] & in_ready[source_lane],
+      unexpected,
+      out_valid[output_lane] & out_ready[output_lane],
+      out_last[output_lane],
+      out_flit[32*output_lane+:32]
+    };
   endfunction
 
   `include "peripheral_noc_topology_tasks_driver.sv"

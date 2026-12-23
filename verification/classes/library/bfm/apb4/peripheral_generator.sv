@@ -38,16 +38,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Construct the stimulus transactions.
 class peripheral_generator;
+  // Number of stimulus iterations.
   int count;
   mailbox #(peripheral_transaction) generator_to_driver;
 
-  function new(mailbox #(peripheral_transaction) generator_to_driver);
+  // Initialize the generator with its test resources.
+  function new(input mailbox#(peripheral_transaction) generator_to_driver  /* Queue of generated requests. */);
     this.generator_to_driver = generator_to_driver;
   endfunction
 
+  // Produce the directed and randomized stimulus.
   task run();
-    peripheral_transaction wr_tr, rd_tr;
+    // Generated write and associated transaction data.
+    peripheral_transaction wr_tr;
+    peripheral_transaction rd_tr;
     // Directed + constrained-random write/read pairs
     for (int i = 0; i < count; i++) begin
       wr_tr = new();
@@ -56,7 +62,7 @@ class peripheral_generator;
       wr_tr.strb     = (i == 0) ? 4'b1111 : ((i == 1) ? 4'b0101 : 4'b1111);
       generator_to_driver.put(wr_tr);
 
-      rd_tr = new();
+      rd_tr          = new();
       rd_tr.addr     = wr_tr.addr;
       rd_tr.wdata    = '0;
       rd_tr.strb     = 4'b1111;
@@ -64,7 +70,7 @@ class peripheral_generator;
       generator_to_driver.put(rd_tr);
     end
     // Out-of-range / unselected check
-    rd_tr = new();
+    rd_tr          = new();
     rd_tr.addr     = 32'h0000_0400;
     rd_tr.wdata    = '0;
     rd_tr.strb     = 4'b1111;

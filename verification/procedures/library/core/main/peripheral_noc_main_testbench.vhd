@@ -1,22 +1,42 @@
 use std.env.all;
 
-entity peripheral_noc_traffic_testbench is
-end peripheral_noc_traffic_testbench;
+-- Run the main unit vector suite.
 
-architecture rtl of peripheral_noc_traffic_testbench is
-  signal planned, checked : natural;
-  signal done : boolean;
+entity peripheral_noc_traffic_tb is
+end entity peripheral_noc_traffic_tb;
+
+-- Coordinate stimulus, response checks and simulation completion.
+
+architecture rtl of peripheral_noc_traffic_tb is
+
+  -- Monitor the declared vector count, checked rows and completion flag.
+  signal planned : natural;
+  signal checked : natural;
+  signal done    : boolean;
+
 begin
-  runner : entity work.peripheral_noc_vector_runner
-    generic map (unit_count => 6)
-    port map (planned, checked, done);
 
-  monitor : process
+  -- Run the vector file with the unit count for this suite.
+  u_runner : entity work.peripheral_noc_vector_runner
+    generic map (UNIT_COUNT => 6)
+    port map (
+      planned => planned,
+      checked => checked,
+      done    => done
+    );
+
+  -- Wait for the runner to finish and check its vector count.
+  p_monitor : process
   begin
+
     wait until done;
-    assert checked = planned report "Incomplete NoC vector suite" severity failure;
+    -- Account for every declared test vector.
+    a_incomplete_noc_vector_suite : assert checked = planned
+      report "Incomplete NoC vector suite" severity failure;
     report "NoC suite PASS" severity note;
     finish;
     wait;
-  end process;
-end rtl;
+
+  end process p_monitor;
+
+end architecture rtl;

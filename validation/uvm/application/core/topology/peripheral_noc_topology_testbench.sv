@@ -37,8 +37,10 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-`timescale 1ns/1ps
+`timescale 1ns / 1ps
 
-module peripheral_noc_traffic_testbench;
-  peripheral_uvm_bench bench ();
+// Run the topology tests with the UVM environment.
+module peripheral_noc_traffic_tb;
+  // Run the UVM topology test.
+  peripheral_uvm_bench u_bench ();
 endmodule

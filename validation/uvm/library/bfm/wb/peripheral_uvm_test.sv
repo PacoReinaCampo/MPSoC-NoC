@@ -38,23 +38,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Coordinate the stimulus and completion checks.
 class peripheral_uvm_test extends uvm_test;
   `uvm_component_utils(peripheral_uvm_test)
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   peripheral_uvm_environment   environment;
   peripheral_uvm_sequence      base_sequence;
 
-  function new(string name = "peripheral_uvm_test", uvm_component parent = null);
+  // Register the component with its parent.
+  function new(input string name = "peripheral_uvm_test",  // UVM instance name.
+               input uvm_component parent = null);  // Enclosing UVM component.
     super.new(name, parent);
   endfunction
 
-  function void build_phase(uvm_phase phase);
+  // Set up component resources before the connection phase.
+  function void build_phase(input uvm_phase phase  /* Build phase context. */);
     super.build_phase(phase);
     if (!uvm_config_db#(virtual peripheral_design_if)::get(this, "", "vif", vif))
       `uvm_fatal(get_type_name(), "Virtual interface not set")
     environment = peripheral_uvm_environment::type_id::create("environment", this);
   endfunction
 
+  // Hold the bus idle during reset and release it before stimulus starts.
   task apply_reset();
     vif.wb_rst_i = 1'b1;
     vif.wb_adr_i = '0;
@@ -70,11 +76,12 @@ class peripheral_uvm_test extends uvm_test;
     @(negedge vif.wb_clk_i);
   endtask
 
-  task run_phase(uvm_phase phase);
+  // Launch the verification scenario.
+  task run_phase(input uvm_phase phase);  // Run phase context.
     phase.raise_objection(this);
     apply_reset();
-    base_sequence = peripheral_uvm_sequence::type_id::create("base_sequence");
-    base_sequence.count = 8;
+    base_sequence                       = peripheral_uvm_sequence::type_id::create("base_sequence");
+    base_sequence.count                 = 8;
     environment.scoreboard.expected_cnt = 2 * base_sequence.count + 1;
     base_sequence.start(environment.agent.sequencer);
     repeat (4) @(posedge vif.wb_clk_i);

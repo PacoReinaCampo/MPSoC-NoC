@@ -40,12 +40,14 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use ieee.math_real.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use ieee.math_real.all;
 
+-- Share AXI4 bus widths and protocol encodings.
 package peripheral_axi4_pkg is
 
+  -- Protocol field widths and transfer encodings.
   constant AXI_ID_WIDTH   : integer := 10;
   constant AXI_ADDR_WIDTH : integer := 64;
   constant AXI_DATA_WIDTH : integer := 64;
@@ -109,4 +111,4 @@ package peripheral_axi4_pkg is
   -- Address Test
   constant AXI_ADDRESS_TEST : std_logic_vector(31 downto 0) := X"0000000F";
 
-end peripheral_axi4_pkg;
+end package peripheral_axi4_pkg;

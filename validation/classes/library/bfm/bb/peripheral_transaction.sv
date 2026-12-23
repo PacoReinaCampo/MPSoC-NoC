@@ -38,14 +38,15 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Represent the request and its sampled response.
 class peripheral_transaction;
-  rand bit [13:0] addr;
-  rand bit [15:0] wdata;
-  rand bit [1:0] strb;
-  bit                 is_write;
+  rand bit [13:0] addr;  // Randomized address within the stimulus constraints.
+  rand bit [15:0] wdata;  // Write payload for the selected byte lanes.
+  rand bit [ 1:0] strb;  // Byte enables for the write request.
+  bit             is_write;
   bit      [15:0] rdata;
-  bit                 err;
+  bit             err;
 
-  constraint addr_c { addr inside {[BB_BASE_WORD : BB_BASE_WORD + 14'd3]}; }
-  constraint strb_c { strb != '0; }
+  constraint addr_c {addr inside {[BB_BASE_WORD : BB_BASE_WORD + 14'd3]};}
+  constraint strb_c {strb != '0;}
 endclass

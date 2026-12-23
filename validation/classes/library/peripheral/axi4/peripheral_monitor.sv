@@ -38,26 +38,32 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Capture accepted transfers for checking.
 class peripheral_monitor;
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) monitor_to_scoreboard;
 
-  function new(mailbox #(peripheral_transaction) monitor_to_scoreboard, virtual peripheral_design_if vif);
+  // Initialize the monitor with its test resources.
+  function new(input mailbox#(peripheral_transaction) monitor_to_scoreboard,  // Queue of observed transfers.
+               input virtual peripheral_design_if vif);  // Shared test interface.
     this.monitor_to_scoreboard = monitor_to_scoreboard;
-    this.vif = vif;
+    this.vif                   = vif;
   endfunction
 
+  // Sample transactions and forward them for comparison.
   task run();
-    logic [31:0] cap_awaddr;
-    logic [31:0] cap_wdata;
-    logic [ 3:0] cap_wstrb;
-    logic [31:0] cap_araddr;
-    peripheral_transaction obs;
+    // Retain request fields until the response is sampled.
+    logic                  [31:0] cap_awaddr;
+    logic                  [31:0] cap_wdata;
+    logic                  [ 3:0] cap_wstrb;
+    logic                  [31:0] cap_araddr;
+    peripheral_transaction        obs;
     forever begin
       @(posedge vif.aclk);
       if (vif.aresetn) begin
         if (vif.awvalid && vif.awready) cap_awaddr = vif.awaddr;
-        if (vif.wvalid  && vif.wready) begin
+        if (vif.wvalid && vif.wready) begin
           cap_wdata = vif.wdata;
           cap_wstrb = vif.wstrb;
         end
@@ -70,11 +76,11 @@ class peripheral_monitor;
           obs.rdata    = 32'h0;
           obs.err      = (vif.bresp != AXI_RESPONSE_OKAY);
           @(negedge vif.aclk);
-          obs.irq      = vif.irq;
+          obs.irq = vif.irq;
           monitor_to_scoreboard.put(obs);
         end
         if (vif.arvalid && vif.arready) cap_araddr = vif.araddr;
-        if (vif.rvalid  && vif.rready) begin
+        if (vif.rvalid && vif.rready) begin
           obs          = new();
           obs.addr     = cap_araddr;
           obs.is_write = 1'b0;
@@ -83,7 +89,7 @@ class peripheral_monitor;
           obs.rdata    = vif.rdata;
           obs.err      = (vif.rresp != AXI_RESPONSE_OKAY);
           @(negedge vif.aclk);
-          obs.irq      = vif.irq;
+          obs.irq = vif.irq;
           monitor_to_scoreboard.put(obs);
         end
       end

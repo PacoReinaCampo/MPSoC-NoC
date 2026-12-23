@@ -40,37 +40,45 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use ieee.math_real.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use ieee.math_real.all;
+  use work.vhdl_pkg.all;
 
-use work.vhdl_pkg.all;
+-- Buffer each virtual channel before destination lookup.
 
 entity peripheral_noc_router_input is
   generic (
+    -- Configure the payload width in bits and the link geometry.
     FLIT_WIDTH   : integer := 32;
     VCHANNELS    : integer := 1;
     DESTS        : integer := 1;
     OUTPUTS      : integer := 1;
     BUFFER_DEPTH : integer := 4
-    );
+  );
   port (
-    clk : in std_logic;
-    rst : in std_logic;
+    -- Clock and reset for this interface.
+    clk : in    std_logic;
+    rst : in    std_logic;
 
-    ROUTES : in std_logic_vector(OUTPUTS*DESTS-1 downto 0);
+    -- Each destination selects one slice of the output port mask table.
+    routes : in    std_logic_vector(OUTPUTS * DESTS - 1 downto 0);
 
-    in_flit  : in  std_logic_vector(FLIT_WIDTH-1 downto 0);
-    in_last  : in  std_logic;
-    in_valid : in  std_logic_vector(VCHANNELS-1 downto 0);
-    in_ready : out std_logic_vector(VCHANNELS-1 downto 0);
+    -- Incoming flits and packet boundaries use the valid and ready handshake.
+    in_flit  : in    std_logic_vector(FLIT_WIDTH - 1 downto 0);
+    in_last  : in    std_logic;
+    in_valid : in    std_logic_vector(VCHANNELS - 1 downto 0);
+    in_ready : out   std_logic_vector(VCHANNELS - 1 downto 0);
 
-    out_valid : out std_logic_matrix(VCHANNELS-1 downto 0)(OUTPUTS-1 downto 0);
-    out_last  : out std_logic_vector(VCHANNELS-1 downto 0);
-    out_flit  : out std_logic_matrix(VCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-    out_ready : in  std_logic_matrix(VCHANNELS-1 downto 0)(OUTPUTS-1 downto 0)
-    );
-end peripheral_noc_router_input;
+    -- Downstream validity and acceptance are tracked per channel.
+    out_valid : out   std_logic_matrix_t(VCHANNELS - 1 downto 0)(OUTPUTS - 1 downto 0);
+    out_last  : out   std_logic_vector(VCHANNELS - 1 downto 0);
+    out_flit  : out   std_logic_matrix_t(VCHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+    out_ready : in    std_logic_matrix_t(VCHANNELS - 1 downto 0)(OUTPUTS - 1 downto 0)
+  );
+end entity peripheral_noc_router_input;
+
+-- Buffer each virtual channel before destination lookup.
 
 architecture rtl of peripheral_noc_router_input is
 
@@ -80,72 +88,85 @@ architecture rtl of peripheral_noc_router_input is
 
   component peripheral_noc_buffer
     generic (
+      -- Configure the payload width in bits and the link geometry.
       FLIT_WIDTH : integer := 32;
       DEPTH      : integer := 16
-      );
+    );
     port (
       -- the width of the index
-      clk : in std_logic;
-      rst : in std_logic;
+      clk : in    std_logic;
+      rst : in    std_logic;
 
       -- FIFO input side
-      in_flit  : in  std_logic_vector(FLIT_WIDTH-1 downto 0);
-      in_last  : in  std_logic;
-      in_valid : in  std_logic;
-      in_ready : out std_logic;
+      in_flit  : in    std_logic_vector(FLIT_WIDTH - 1 downto 0);
+      in_last  : in    std_logic;
+      in_valid : in    std_logic;
+      in_ready : out   std_logic;
 
       -- FIFO output side
-      out_flit  : out std_logic_vector(FLIT_WIDTH-1 downto 0);
-      out_last  : out std_logic;
-      out_valid : out std_logic;
-      out_ready : in  std_logic;
+      out_flit  : out   std_logic_vector(FLIT_WIDTH - 1 downto 0);
+      out_last  : out   std_logic;
+      out_valid : out   std_logic;
+      out_ready : in    std_logic;
 
-      packet_size : out std_logic_vector(integer(log2(real(DEPTH))) downto 0)
-      );
+      -- Report packet length when complete-packet buffering is enabled.
+      packet_size : out   std_logic_vector(integer(log2(real(DEPTH))) downto 0)
+    );
   end component;
 
   component peripheral_noc_router_lookup
     generic (
+      -- Configure the payload width in bits and the link geometry.
       FLIT_WIDTH : integer := 32;
       DESTS      : integer := 1;
       OUTPUTS    : integer := 1
-      );
+    );
     port (
-      clk : in std_logic;
-      rst : in std_logic;
+      -- Clock and reset for this interface.
+      clk : in    std_logic;
+      rst : in    std_logic;
 
-      ROUTES : in std_logic_vector(OUTPUTS*DESTS-1 downto 0);
+      -- Each destination selects one slice of the output port mask table.
+      routes : in    std_logic_vector(OUTPUTS * DESTS - 1 downto 0);
 
-      in_flit  : in  std_logic_vector(FLIT_WIDTH-1 downto 0);
-      in_last  : in  std_logic;
-      in_valid : in  std_logic;
-      in_ready : out std_logic;
+      -- Incoming flits and packet boundaries use the valid and ready handshake.
+      in_flit  : in    std_logic_vector(FLIT_WIDTH - 1 downto 0);
+      in_last  : in    std_logic;
+      in_valid : in    std_logic;
+      in_ready : out   std_logic;
 
-      out_valid : out std_logic_vector(OUTPUTS-1 downto 0);
-      out_last  : out std_logic;
-      out_flit  : out std_logic_vector(FLIT_WIDTH-1 downto 0);
-      out_ready : in  std_logic_vector(OUTPUTS-1 downto 0)
-      );
+      -- Downstream validity and acceptance are tracked per channel.
+      out_valid : out   std_logic_vector(OUTPUTS - 1 downto 0);
+      out_last  : out   std_logic;
+      out_flit  : out   std_logic_vector(FLIT_WIDTH - 1 downto 0);
+      out_ready : in    std_logic_vector(OUTPUTS - 1 downto 0)
+    );
   end component;
 
   ------------------------------------------------------------------------------
   -- Variables
   ------------------------------------------------------------------------------
-  signal buffer_flit  : std_logic_matrix(VCHANNELS-1 downto 0)(FLIT_WIDTH-1 downto 0);
-  signal buffer_last  : std_logic_vector(VCHANNELS-1 downto 0);
-  signal buffer_valid : std_logic_vector(VCHANNELS-1 downto 0);
-  signal buffer_ready : std_logic_vector(VCHANNELS-1 downto 0);
+  -- Buffered input flits and their channel handshakes.
+  signal buffer_flit  : std_logic_matrix_t(VCHANNELS - 1 downto 0)(FLIT_WIDTH - 1 downto 0);
+  signal buffer_last  : std_logic_vector(VCHANNELS - 1 downto 0);
+  signal buffer_valid : std_logic_vector(VCHANNELS - 1 downto 0);
+  signal buffer_ready : std_logic_vector(VCHANNELS - 1 downto 0);
 
 ------------------------------------------------------------------------------
 -- Module Body
 ------------------------------------------------------------------------------
+
 begin
-  generating_0 : for v in 0 to VCHANNELS - 1 generate
-    U_buffer : peripheral_noc_buffer
+
+  -- Give each virtual channel its own buffer and route selection.
+
+  gen_input_channel : for v in 0 to VCHANNELS - 1 generate
+    -- Queue flits in RAM with a bypass path to the extra output slot.
+    u_buffer : peripheral_noc_buffer
       generic map (
         FLIT_WIDTH => FLIT_WIDTH,
         DEPTH      => BUFFER_DEPTH
-        )
+      )
       port map (
         clk => clk,
         rst => rst,
@@ -161,19 +182,20 @@ begin
         out_ready => buffer_ready (v),
 
         packet_size => open
-        );
+      );
 
-    router_lookup : peripheral_noc_router_lookup
+    -- Decode the header destination and retain its route through the packet.
+    u_router_lookup : peripheral_noc_router_lookup
       generic map (
         FLIT_WIDTH => FLIT_WIDTH,
         DESTS      => DESTS,
         OUTPUTS    => OUTPUTS
-        )
+      )
       port map (
         clk => clk,
         rst => rst,
 
-        ROUTES => ROUTES,
+        routes => routes,
 
         in_flit  => buffer_flit (v),
         in_last  => buffer_last (v),
@@ -184,6 +206,8 @@ begin
         out_last  => out_last (v),
         out_valid => out_valid (v),
         out_ready => out_ready (v)
-        );
-  end generate;
-end rtl;
+      );
+
+  end generate gen_input_channel;
+
+end architecture rtl;

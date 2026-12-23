@@ -40,11 +40,25 @@
 
 import peripheral_wb_pkg::*;
 
+// Bundle Wishbone requests and responses for the test environment.
 interface peripheral_design_if #(
+  // Register window base address.
   parameter logic [31:0] BASE_ADDR = 32'h0000_0000
 ) (
+  // Clock for the Wishbone transfer interface.
   input logic clk_i
 );
+  // Tile register byte offsets.
+  localparam logic [31:0] REG_TX_DATA = 32'h0000_0000;
+  localparam logic [31:0] REG_TX_DEST = 32'h0000_0004;
+  localparam logic [31:0] REG_COMMAND = 32'h0000_0008;
+  localparam logic [31:0] REG_RX_DATA = 32'h0000_000C;
+  localparam logic [31:0] REG_RX_SOURCE = 32'h0000_0010;
+  localparam logic [31:0] REG_STATUS = 32'h0000_0014;
+  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
+  localparam logic [31:0] REG_NODE_INFO = 32'h0000_001C;
+
+  // Wishbone reset, request and response signals.
   logic                     rst_i;
   logic                     irq;
   logic [WB_ADDR_WIDTH-1:0] adr_i;
@@ -57,23 +71,18 @@ interface peripheral_design_if #(
   logic                     ack_o;
   logic                     err_o;
 
-  localparam logic [31:0] REG_TX_DATA    = 32'h0000_0000;
-  localparam logic [31:0] REG_TX_DEST    = 32'h0000_0004;
-  localparam logic [31:0] REG_COMMAND    = 32'h0000_0008;
-  localparam logic [31:0] REG_RX_DATA    = 32'h0000_000C;
-  localparam logic [31:0] REG_RX_SOURCE  = 32'h0000_0010;
-  localparam logic [31:0] REG_STATUS     = 32'h0000_0014;
-  localparam logic [31:0] REG_IRQ_ENABLE = 32'h0000_0018;
-  localparam logic [31:0] REG_NODE_INFO  = 32'h0000_001C;
-
-  function automatic logic [31:0] tile_addr(input int tile, input logic [31:0] reg_off);
+  // Map a register offset into the selected 32-byte tile window.
+  function automatic logic [31:0] tile_addr(input int tile,  // Tile index.
+                                            input logic [31:0] reg_off);  // Byte offset within the tile.
     return BASE_ADDR + (tile * 32) + reg_off;
   endfunction
 
-  function automatic logic [31:0] exp_node_info(input int tile);
+  // Encode mesh dimensions and tile identity for the discovery check.
+  function automatic logic [31:0] exp_node_info(input int tile  /* Tile index. */);
     return {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
   endfunction
 
+  // Initialize request lines and deassert reset after the startup interval.
   task automatic reset_bus;
     rst_i = 1'b1;
     adr_i = 32'h0;
@@ -89,12 +98,11 @@ interface peripheral_design_if #(
     @(negedge clk_i);
   endtask
 
-  task automatic write_transfer(
-    input logic [31:0] address,
-    input logic [31:0] data,
-    input logic [ 3:0] sel     = 4'hF,
-    input bit          exp_err = 1'b0
-  );
+  // Issue a bus write and observe the response.
+  task automatic write_transfer(input logic [31:0] address,  // Transfer address.
+                                input logic [31:0] data,  // Transfer payload.
+                                input logic [3:0] sel = 4'hF,  // Byte lane selection.
+                                input bit exp_err = 1'b0);  // Expected error flag.
     @(negedge clk_i);
     adr_i = address;
     dat_i = data;
@@ -103,8 +111,7 @@ interface peripheral_design_if #(
     cyc_i = 1'b1;
     stb_i = 1'b1;
     do @(posedge clk_i); while (!ack_o && !err_o);
-    if (ack_o && err_o)
-      $fatal(1, "WB ack_o and err_o asserted simultaneously");
+    if (ack_o && err_o) $fatal(1, "WB ack_o and err_o asserted simultaneously");
     if (exp_err ? (err_o !== 1'b1) : (ack_o !== 1'b1))
       $fatal(1, "WB write at %h failed (ack_o=%b err_o=%b exp_err=%b)", address, ack_o, err_o, exp_err);
     @(negedge clk_i);
@@ -114,11 +121,10 @@ interface peripheral_design_if #(
     sel_i = 4'h0;
   endtask
 
-  task automatic read_transfer(
-    input  logic [31:0] address,
-    output logic [31:0] rdata_out,
-    input  bit          exp_err = 1'b0
-  );
+  // Issue a bus read and sample the response.
+  task automatic read_transfer(input logic [31:0] address,  // Transfer address.
+                               output logic [31:0] rdata_out,  // Captured read data.
+                               input bit exp_err = 1'b0);  // Expected error flag.
     @(negedge clk_i);
     adr_i = address;
     dat_i = 32'h0;
@@ -127,8 +133,7 @@ interface peripheral_design_if #(
     cyc_i = 1'b1;
     stb_i = 1'b1;
     do @(posedge clk_i); while (!ack_o && !err_o);
-    if (ack_o && err_o)
-      $fatal(1, "WB ack_o and err_o asserted simultaneously");
+    if (ack_o && err_o) $fatal(1, "WB ack_o and err_o asserted simultaneously");
     if (exp_err ? (err_o !== 1'b1) : (ack_o !== 1'b1))
       $fatal(1, "WB read at %h failed (ack_o=%b err_o=%b exp_err=%b)", address, ack_o, err_o, exp_err);
     rdata_out = dat_o;
@@ -138,12 +143,12 @@ interface peripheral_design_if #(
     sel_i = 4'h0;
   endtask
 
-  task automatic send_and_verify_packet(
-    input int          src_tile,
-    input int          dst_tile,
-    input logic [31:0] payload,
-    input bit          irq_first
-  );
+  // Program a transfer and check receive data, source and status.
+  task automatic send_and_verify_packet(input int src_tile,  // Transmitting tile.
+                                        input int dst_tile,  // Receiving tile.
+                                        input logic [31:0] payload,  // Transmit data word.
+                                        input bit irq_first);  // Enable the interrupt before transmission.
+    // Readback value used by the register checks.
     logic [31:0] rd;
     bit          arrived;
     if (irq_first) begin
@@ -188,7 +193,9 @@ interface peripheral_design_if #(
     write_transfer(tile_addr(dst_tile, REG_IRQ_ENABLE), 32'h0000_0000);
   endtask
 
+  // Reset the bus and exercise the directed access scenarios.
   task automatic run;
+    // Readback value used by the register checks.
     logic [31:0] rd;
     reset_bus();
     read_transfer(tile_addr(0, REG_NODE_INFO), rd);
@@ -199,10 +206,10 @@ interface peripheral_design_if #(
     // Full and partial SEL register writes
     write_transfer(tile_addr(0, REG_TX_DATA), 32'h1234_5678, 4'b1111);
     write_transfer(tile_addr(0, REG_TX_DATA), 32'h0000_AA00, 4'b0010);
-    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    read_transfer(tile_addr(0, REG_TX_DATA), rd);
     if (rd !== 32'h1234_AA78) $fatal(1, "WB byte SEL mismatch: %h", rd);
     write_transfer(tile_addr(0, REG_TX_DATA), 32'hBEEF_0000, 4'b1100);
-    read_transfer (tile_addr(0, REG_TX_DATA), rd);
+    read_transfer(tile_addr(0, REG_TX_DATA), rd);
     if (rd !== 32'hBEEF_AA78) $fatal(1, "WB halfword SEL mismatch: %h", rd);
 
     // Multi-hop, reverse, loopback, and diagonal NoC packets + IRQ
@@ -212,7 +219,7 @@ interface peripheral_design_if #(
     send_and_verify_packet(2, 1, 32'hA55A_1234, 1'b1);
 
     // Protocol error checks (ERR_O)
-    read_transfer (BASE_ADDR + 32'h0000_0400, rd, 1'b1);
+    read_transfer(BASE_ADDR + 32'h0000_0400, rd, 1'b1);
     write_transfer(tile_addr(0, REG_TX_DEST), 32'h0000_0004, 4'b1111, 1'b1);
     write_transfer(tile_addr(0, REG_NODE_INFO), 32'h5555_5555, 4'b1111, 1'b1);
   endtask

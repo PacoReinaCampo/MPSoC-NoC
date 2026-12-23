@@ -38,21 +38,27 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Capture accepted transfers for checking.
 class peripheral_monitor;
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) monitor_to_scoreboard;
 
-  function new(mailbox #(peripheral_transaction) monitor_to_scoreboard, virtual peripheral_design_if vif);
+  // Initialize the monitor with its test resources.
+  function new(input mailbox#(peripheral_transaction) monitor_to_scoreboard,  // Queue of observed transfers.
+               input virtual peripheral_design_if vif);  // Shared test interface.
     this.monitor_to_scoreboard = monitor_to_scoreboard;
-    this.vif = vif;
+    this.vif                   = vif;
   endfunction
 
+  // Sample transactions and forward them for comparison.
   task run();
+    // Transaction reconstructed from the interface.
     peripheral_transaction obs;
     forever begin
       @(posedge vif.hclk);
-      if (vif.hresetn && vif.hsel && vif.hready &&
-          (vif.htrans == HTRANS_NONSEQ || vif.htrans == HTRANS_SEQ)) begin
+      if (vif.hresetn && vif.hsel && vif.hready && (vif.htrans == HTRANS_NONSEQ || vif.htrans == HTRANS_SEQ)) begin
+        // Retain request fields until the response is sampled.
         logic [31:0] cap_addr;
         logic        cap_write;
         logic [ 2:0] cap_size;
@@ -64,13 +70,12 @@ class peripheral_monitor;
         obs          = new();
         obs.addr     = cap_addr;
         obs.is_write = cap_write;
-        obs.strb     = (cap_size == HSIZE_BYTE)  ? 4'b0001 :
-                       (cap_size == HSIZE_HWORD) ? 4'b0011 : 4'b1111;
+        obs.strb     = (cap_size == HSIZE_BYTE) ? 4'b0001 : (cap_size == HSIZE_HWORD) ? 4'b0011 : 4'b1111;
         obs.wdata    = vif.hwdata;
         obs.rdata    = vif.hrdata;
         obs.err      = (vif.hresp == HRESP_ERROR);
         @(negedge vif.hclk);
-        obs.irq      = vif.irq;
+        obs.irq = vif.irq;
         monitor_to_scoreboard.put(obs);
       end
     end

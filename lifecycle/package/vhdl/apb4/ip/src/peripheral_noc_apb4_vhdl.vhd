@@ -39,47 +39,53 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
+  use ieee.std_logic_1164.all;
+
+-- Map the packaged bus pins to the native NoC peripheral interface.
 
 entity peripheral_noc_apb4_vhdl is
   port (
     -- Common and peripheral signals
-    pclk                      : in  std_logic;
-    presetn                   : in  std_logic;
-    irq                       : out std_logic;
+    pclk    : in    std_logic;
+    presetn : in    std_logic;
+    irq     : out   std_logic;
 
     -- APB4 slave interface
-    s_apb4_psel               : in  std_logic;
-    s_apb4_penable            : in  std_logic;
-    s_apb4_paddr              : in  std_logic_vector(31 downto 0);
-    s_apb4_pwrite             : in  std_logic;
-    s_apb4_pprot              : in  std_logic_vector(2 downto 0);
-    s_apb4_pwdata             : in  std_logic_vector(31 downto 0);
-    s_apb4_pstrb              : in  std_logic_vector(3 downto 0);
-    s_apb4_prdata             : out std_logic_vector(31 downto 0);
-    s_apb4_pready             : out std_logic;
-    s_apb4_pslverr            : out std_logic
+    s_apb4_psel    : in    std_logic;
+    s_apb4_penable : in    std_logic;
+    s_apb4_paddr   : in    std_logic_vector(31 downto 0);
+    s_apb4_pwrite  : in    std_logic;
+    s_apb4_pprot   : in    std_logic_vector(2 downto 0);
+    s_apb4_pwdata  : in    std_logic_vector(31 downto 0);
+    s_apb4_pstrb   : in    std_logic_vector(3 downto 0);
+    s_apb4_prdata  : out   std_logic_vector(31 downto 0);
+    s_apb4_pready  : out   std_logic;
+    s_apb4_pslverr : out   std_logic
   );
 end entity peripheral_noc_apb4_vhdl;
 
+-- Keep the IP bus naming separate from the core port names.
+
 architecture rtl of peripheral_noc_apb4_vhdl is
+
 begin
 
+  -- Connect the packaged ports to the NoC bus interface.
   u_peripheral : entity work.peripheral_noc_apb4
     port map (
-      pclk                      => pclk,
-      presetn                   => presetn,
-      irq                       => irq,
-      psel                      => s_apb4_psel,
-      penable                   => s_apb4_penable,
-      paddr                     => s_apb4_paddr,
-      pwrite                    => s_apb4_pwrite,
-      pprot                     => s_apb4_pprot,
-      pwdata                    => s_apb4_pwdata,
-      pstrb                     => s_apb4_pstrb,
-      prdata                    => s_apb4_prdata,
-      pready                    => s_apb4_pready,
-      pslverr                   => s_apb4_pslverr
+      pclk    => pclk,
+      presetn => presetn,
+      irq     => irq,
+      psel    => s_apb4_psel,
+      penable => s_apb4_penable,
+      paddr   => s_apb4_paddr,
+      pwrite  => s_apb4_pwrite,
+      pprot   => s_apb4_pprot,
+      pwdata  => s_apb4_pwdata,
+      pstrb   => s_apb4_pstrb,
+      prdata  => s_apb4_prdata,
+      pready  => s_apb4_pready,
+      pslverr => s_apb4_pslverr
     );
 
 end architecture rtl;

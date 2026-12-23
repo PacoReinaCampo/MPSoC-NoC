@@ -43,9 +43,12 @@
 //
 //------------------------------------------------------------------------------
 
-class uvm_tlm_req_rsp_channel #(type REQ=int, type RSP=REQ) extends uvm_component;
+class uvm_tlm_req_rsp_channel #(
+  type REQ = int,
+  type RSP = REQ
+) extends uvm_component;
 
-  typedef uvm_tlm_req_rsp_channel #(REQ, RSP) this_type;
+  typedef uvm_tlm_req_rsp_channel#(REQ, RSP) this_type;
 
   const static string type_name = "uvm_tlm_req_rsp_channel #(REQ,RSP)";
 
@@ -137,7 +140,7 @@ class uvm_tlm_req_rsp_channel #(type REQ=int, type RSP=REQ) extends uvm_componen
   //
   // All connected analysis exports and imps will receive these transactions.
 
-  uvm_analysis_port   #(RSP) response_ap;
+  uvm_analysis_port #(RSP) response_ap;
 
 
   // Port: master_export
@@ -155,38 +158,36 @@ class uvm_tlm_req_rsp_channel #(type REQ=int, type RSP=REQ) extends uvm_componen
   // to put responses. It is a combination of the get_peek_request_export
   // and put_response_export.
 
-  uvm_slave_imp  #(REQ, RSP, this_type, uvm_tlm_fifo #(REQ), uvm_tlm_fifo #(RSP)) slave_export;
+  uvm_slave_imp #(REQ, RSP, this_type, uvm_tlm_fifo #(REQ), uvm_tlm_fifo #(RSP)) slave_export;
 
   // port aliases for backward compatibility
-  uvm_put_export      #(REQ) blocking_put_request_export,
-                             nonblocking_put_request_export;
-  uvm_get_peek_export #(REQ) get_request_export,
-                             blocking_get_request_export,
-                             nonblocking_get_request_export,
-                             peek_request_export,
-                             blocking_peek_request_export,
-                             nonblocking_peek_request_export,
-                             blocking_get_peek_request_export,
-                             nonblocking_get_peek_request_export;
+  uvm_put_export #(REQ) blocking_put_request_export, nonblocking_put_request_export;
+  uvm_get_peek_export #(REQ)
+    get_request_export,
+    blocking_get_request_export,
+    nonblocking_get_request_export,
+    peek_request_export,
+    blocking_peek_request_export,
+    nonblocking_peek_request_export,
+    blocking_get_peek_request_export,
+    nonblocking_get_peek_request_export;
 
-  uvm_put_export      #(RSP) blocking_put_response_export,
-                             nonblocking_put_response_export;
-  uvm_get_peek_export #(RSP) get_response_export,
-                             blocking_get_response_export,
-                             nonblocking_get_response_export,
-                             peek_response_export,
-                             blocking_peek_response_export,
-                             nonblocking_peek_response_export,
-                             blocking_get_peek_response_export,
-                             nonblocking_get_peek_response_export;
+  uvm_put_export #(RSP) blocking_put_response_export, nonblocking_put_response_export;
+  uvm_get_peek_export #(RSP)
+    get_response_export,
+    blocking_get_response_export,
+    nonblocking_get_response_export,
+    peek_response_export,
+    blocking_peek_response_export,
+    nonblocking_peek_response_export,
+    blocking_get_peek_response_export,
+    nonblocking_get_peek_response_export;
 
   uvm_master_imp #(REQ, RSP, this_type, uvm_tlm_fifo #(REQ), uvm_tlm_fifo #(RSP))
-                             blocking_master_export, 
-                             nonblocking_master_export;
+    blocking_master_export, nonblocking_master_export;
 
-  uvm_slave_imp  #(REQ, RSP, this_type, uvm_tlm_fifo #(REQ), uvm_tlm_fifo #(RSP))
-                             blocking_slave_export, 
-                             nonblocking_slave_export;
+  uvm_slave_imp #(REQ, RSP, this_type, uvm_tlm_fifo #(REQ), uvm_tlm_fifo #(RSP))
+    blocking_slave_export, nonblocking_slave_export;
   // internal fifos
   protected uvm_tlm_fifo #(REQ) m_request_fifo;
   protected uvm_tlm_fifo #(RSP) m_response_fifo;
@@ -200,26 +201,24 @@ class uvm_tlm_req_rsp_channel #(type REQ=int, type RSP=REQ) extends uvm_componen
   // arguments specify the request and response FIFO sizes, which have default
   // values of 1.
 
-  function new (string name, uvm_component parent=null, 
-                int request_fifo_size=1,
-                int response_fifo_size=1);
+  function new(string name, uvm_component parent = null, int request_fifo_size = 1, int response_fifo_size = 1);
 
-    super.new (name, parent);
+    super.new(name, parent);
 
-    m_request_fifo  = new ("request_fifo",  this, request_fifo_size);
-    m_response_fifo = new ("response_fifo", this, response_fifo_size);
+    m_request_fifo  = new("request_fifo", this, request_fifo_size);
+    m_response_fifo = new("response_fifo", this, response_fifo_size);
 
-    request_ap      = new ("request_ap",  this);
-    response_ap     = new ("response_ap", this);
-            
-    put_request_export       = new ("put_request_export",       this);
-    get_peek_request_export  = new ("get_peek_request_export",  this);
+    request_ap  = new("request_ap", this);
+    response_ap = new("response_ap", this);
 
-    put_response_export      = new ("put_response_export",      this); 
-    get_peek_response_export = new ("get_peek_response_export", this);
+    put_request_export      = new("put_request_export", this);
+    get_peek_request_export = new("get_peek_request_export", this);
 
-    master_export   = new ("master_export", this, m_request_fifo, m_response_fifo);
-    slave_export    = new ("slave_export",  this, m_request_fifo, m_response_fifo);
+    put_response_export      = new("put_response_export", this);
+    get_peek_response_export = new("get_peek_response_export", this);
+
+    master_export = new("master_export", this, m_request_fifo, m_response_fifo);
+    slave_export  = new("slave_export", this, m_request_fifo, m_response_fifo);
 
     create_aliased_exports();
 
@@ -228,12 +227,12 @@ class uvm_tlm_req_rsp_channel #(type REQ=int, type RSP=REQ) extends uvm_componen
   endfunction
 
   virtual function void connect_phase(uvm_phase phase);
-    put_request_export.connect       (m_request_fifo.put_export);
-    get_peek_request_export.connect  (m_request_fifo.get_peek_export);
-    m_request_fifo.put_ap.connect    (request_ap);
-    put_response_export.connect      (m_response_fifo.put_export);
-    get_peek_response_export.connect (m_response_fifo.get_peek_export);
-    m_response_fifo.put_ap.connect   (response_ap);
+    put_request_export.connect(m_request_fifo.put_export);
+    get_peek_request_export.connect(m_request_fifo.get_peek_export);
+    m_request_fifo.put_ap.connect(request_ap);
+    put_response_export.connect(m_response_fifo.put_export);
+    get_peek_response_export.connect(m_response_fifo.get_peek_export);
+    m_response_fifo.put_ap.connect(response_ap);
   endfunction
 
   function void create_aliased_exports();
@@ -248,7 +247,7 @@ class uvm_tlm_req_rsp_channel #(type REQ=int, type RSP=REQ) extends uvm_componen
     nonblocking_peek_request_export     = get_peek_request_export;
     blocking_get_peek_request_export    = get_peek_request_export;
     nonblocking_get_peek_request_export = get_peek_request_export;
-  
+
     // response
     blocking_put_response_export         = put_response_export;
     nonblocking_put_response_export      = put_response_export;
@@ -260,28 +259,28 @@ class uvm_tlm_req_rsp_channel #(type REQ=int, type RSP=REQ) extends uvm_componen
     nonblocking_peek_response_export     = get_peek_response_export;
     blocking_get_peek_response_export    = get_peek_response_export;
     nonblocking_get_peek_response_export = get_peek_response_export;
-  
+
     // master/slave
-    blocking_master_export    = master_export; 
+    blocking_master_export    = master_export;
     nonblocking_master_export = master_export;
     blocking_slave_export     = slave_export;
     nonblocking_slave_export  = slave_export;
   endfunction
-  
+
   // get_type_name
   // -------------
 
-  function string get_type_name ();
+  function string get_type_name();
     return type_name;
   endfunction
 
 
   // create
   // ------
-  
-  function uvm_object create (string name=""); 
+
+  function uvm_object create(string name = "");
     this_type v;
-    v=new(name);
+    v = new(name);
     return v;
   endfunction
 
@@ -301,10 +300,12 @@ endclass
 //
 //------------------------------------------------------------------------------
 
-class uvm_tlm_transport_channel #(type REQ=int, type RSP=REQ) 
-                                     extends uvm_tlm_req_rsp_channel #(REQ, RSP);
+class uvm_tlm_transport_channel #(
+  type REQ = int,
+  type RSP = REQ
+) extends uvm_tlm_req_rsp_channel #(REQ, RSP);
 
-  typedef uvm_tlm_transport_channel #(REQ, RSP) this_type;
+  typedef uvm_tlm_transport_channel#(REQ, RSP) this_type;
 
   // Port: transport_export
   //
@@ -328,21 +329,19 @@ class uvm_tlm_transport_channel #(type REQ=int, type RSP=REQ)
   // statically elaborated construct such as a module, program block, or
   // interface.
 
-  function new (string name, uvm_component parent=null);
+  function new(string name, uvm_component parent = null);
     super.new(name, parent, 1, 1);
     transport_export = new("transport_export", this);
   endfunction
 
-  task transport (REQ request, output RSP response );
-    this.m_request_fifo.put( request );
-    this.m_response_fifo.get( response );
+  task transport(REQ request, output RSP response);
+    this.m_request_fifo.put(request);
+    this.m_response_fifo.get(response);
   endtask
 
-  function bit nb_transport (REQ req, output RSP rsp );
-    if(this.m_request_fifo.try_put(req)) 
-      return this.m_response_fifo.try_get(rsp);
-    else
-      return 0;
+  function bit nb_transport(REQ req, output RSP rsp);
+    if (this.m_request_fifo.try_put(req)) return this.m_response_fifo.try_get(rsp);
+    else return 0;
   endfunction
 
 endclass

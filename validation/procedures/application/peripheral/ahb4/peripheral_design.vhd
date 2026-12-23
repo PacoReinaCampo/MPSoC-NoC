@@ -39,14 +39,17 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_ahb4_pkg.all;
 
+-- Declare the AHB4 component for the test harness.
 package peripheral_types_design_pkg is
 
+  -- Match the interface of the types design entity.
   component peripheral_types_design is
     generic (
+      -- Configure the mesh extent, channels, buffering and peripheral address map.
       DIMENSIONS      : positive                      := 2;
       MESH_X          : positive                      := 2;
       MESH_Y          : positive                      := 2;
@@ -58,34 +61,38 @@ package peripheral_types_design_pkg is
       BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
     );
     port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
-    irq       : out std_logic;
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    hmastlock : in  std_logic;
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hready    : in  std_logic;
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+      -- AHB clock, active-low reset and transfer controls.
+      hclk      : in    std_logic;
+      hresetn   : in    std_logic;
+      irq       : out   std_logic;
+      hsel      : in    std_logic;
+      haddr     : in    std_logic_vector(31 downto 0);
+      htrans    : in    std_logic_vector(1 downto 0);
+      hwrite    : in    std_logic;
+      hsize     : in    std_logic_vector(2 downto 0);
+      hburst    : in    std_logic_vector(2 downto 0);
+      hprot     : in    std_logic_vector(3 downto 0);
+      hmastlock : in    std_logic;
+      hwdata    : in    std_logic_vector(31 downto 0);
+      hready    : in    std_logic;
+      hrdata    : out   std_logic_vector(31 downto 0);
+      hreadyout : out   std_logic;
+      hresp     : out   std_logic
     );
   end component peripheral_types_design;
 
 end package peripheral_types_design_pkg;
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_ahb4_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_ahb4_pkg.all;
+
+-- Wrap the NoC peripheral for AHB4 register access.
 
 entity peripheral_types_design is
   generic (
+    -- Configure the mesh extent, channels, buffering and peripheral address map.
     DIMENSIONS      : positive                      := 2;
     MESH_X          : positive                      := 2;
     MESH_Y          : positive                      := 2;
@@ -97,28 +104,34 @@ entity peripheral_types_design is
     BASE_ADDR       : std_logic_vector(31 downto 0) := x"00000000"
   );
   port (
-    hclk      : in  std_logic;
-    hresetn   : in  std_logic;
-    irq       : out std_logic;
-    hsel      : in  std_logic;
-    haddr     : in  std_logic_vector(31 downto 0);
-    htrans    : in  std_logic_vector(1 downto 0);
-    hwrite    : in  std_logic;
-    hsize     : in  std_logic_vector(2 downto 0);
-    hburst    : in  std_logic_vector(2 downto 0);
-    hprot     : in  std_logic_vector(3 downto 0);
-    hmastlock : in  std_logic;
-    hwdata    : in  std_logic_vector(31 downto 0);
-    hready    : in  std_logic;
-    hrdata    : out std_logic_vector(31 downto 0);
-    hreadyout : out std_logic;
-    hresp     : out std_logic
+    -- AHB clock, active-low reset and transfer controls.
+    hclk      : in    std_logic;
+    hresetn   : in    std_logic;
+    irq       : out   std_logic;
+    hsel      : in    std_logic;
+    haddr     : in    std_logic_vector(31 downto 0);
+    htrans    : in    std_logic_vector(1 downto 0);
+    hwrite    : in    std_logic;
+    hsize     : in    std_logic_vector(2 downto 0);
+    hburst    : in    std_logic_vector(2 downto 0);
+    hprot     : in    std_logic_vector(3 downto 0);
+    hmastlock : in    std_logic;
+    hwdata    : in    std_logic_vector(31 downto 0);
+    hready    : in    std_logic;
+    hrdata    : out   std_logic_vector(31 downto 0);
+    hreadyout : out   std_logic;
+    hresp     : out   std_logic
   );
 end entity peripheral_types_design;
 
+-- Forward mesh parameters and bus signals to the NoC instance.
+
 architecture rtl of peripheral_types_design is
+
 begin
-  noc_dut : entity work.peripheral_noc_ahb4
+
+  -- Connect the AHB4 register bus and interrupt to the configured mesh.
+  u_noc_dut : entity work.peripheral_noc_ahb4
     generic map (
       DIMENSIONS      => DIMENSIONS,
       MESH_X          => MESH_X,
@@ -131,10 +144,22 @@ begin
       BASE_ADDR       => BASE_ADDR
     )
     port map (
-      hclk => hclk, hresetn => hresetn, irq => irq,
-      hsel => hsel, haddr => haddr, htrans => htrans, hwrite => hwrite,
-      hsize => hsize, hburst => hburst, hprot => hprot, hmastlock => hmastlock,
-      hwdata => hwdata, hready => hready, hrdata => hrdata,
-      hreadyout => hreadyout, hresp => hresp
+      hclk      => hclk,
+      hresetn   => hresetn,
+      irq       => irq,
+      hsel      => hsel,
+      haddr     => haddr,
+      htrans    => htrans,
+      hwrite    => hwrite,
+      hsize     => hsize,
+      hburst    => hburst,
+      hprot     => hprot,
+      hmastlock => hmastlock,
+      hwdata    => hwdata,
+      hready    => hready,
+      hrdata    => hrdata,
+      hreadyout => hreadyout,
+      hresp     => hresp
     );
+
 end architecture rtl;

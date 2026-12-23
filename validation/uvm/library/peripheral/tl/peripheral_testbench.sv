@@ -43,47 +43,55 @@ import uvm_pkg::*;
 
 `include "peripheral_model.sv"
 
-module peripheral_uvm_testbench;
+// Run the TileLink tests with the UVM environment.
+module peripheral_uvm_tb;
+  // Simulation clock for the transfer interface.
   bit clk;
 
-  always #5 clk = ~clk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    clk = ~clk;
+  end
 
-  peripheral_design_if vif (clk);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (clk);
 
+  // Connect the TileLink bus and interrupt signals.
   peripheral_design #(
     .DIMENSIONS(2),
     .MESH_X    (2),
     .MESH_Y    (2)
-  ) dut (
-    .clk      (vif.clk),
-    .rst      (vif.rst),
-    .irq      (vif.irq),
-    .a_valid  (vif.a_valid),
-    .a_ready  (vif.a_ready),
-    .a_opcode (vif.a_opcode),
-    .a_param  (vif.a_param),
-    .a_size   (vif.a_size),
-    .a_source (vif.a_source),
-    .a_address(vif.a_address),
-    .a_mask   (vif.a_mask),
-    .a_data   (vif.a_data),
-    .a_corrupt(vif.a_corrupt),
-    .d_valid  (vif.d_valid),
-    .d_ready  (vif.d_ready),
-    .d_opcode (vif.d_opcode),
-    .d_param  (vif.d_param),
-    .d_size   (vif.d_size),
-    .d_source (vif.d_source),
-    .d_sink   (vif.d_sink),
-    .d_denied (vif.d_denied),
-    .d_data   (vif.d_data),
-    .d_corrupt(vif.d_corrupt)
+  ) u_dut (
+    .clk      (u_vif.clk),
+    .rst      (u_vif.rst),
+    .irq      (u_vif.irq),
+    .a_valid  (u_vif.a_valid),
+    .a_ready  (u_vif.a_ready),
+    .a_opcode (u_vif.a_opcode),
+    .a_param  (u_vif.a_param),
+    .a_size   (u_vif.a_size),
+    .a_source (u_vif.a_source),
+    .a_address(u_vif.a_address),
+    .a_mask   (u_vif.a_mask),
+    .a_data   (u_vif.a_data),
+    .a_corrupt(u_vif.a_corrupt),
+    .d_valid  (u_vif.d_valid),
+    .d_ready  (u_vif.d_ready),
+    .d_opcode (u_vif.d_opcode),
+    .d_param  (u_vif.d_param),
+    .d_size   (u_vif.d_size),
+    .d_source (u_vif.d_source),
+    .d_sink   (u_vif.d_sink),
+    .d_denied (u_vif.d_denied),
+    .d_data   (u_vif.d_data),
+    .d_corrupt(u_vif.d_corrupt)
   );
 
-  initial begin
-    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
+  // Publish the interface handle and start the UVM test.
+  initial begin : p_run_uvm
+    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", u_vif);
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_uvm_testbench);
+    $dumpvars(0, peripheral_uvm_tb);
     run_test("peripheral_uvm_test");
   end
 endmodule

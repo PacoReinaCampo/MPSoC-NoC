@@ -38,7 +38,9 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Connect input routing stages to per-output arbitration through the request matrix.
 module peripheral_noc_router #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH      = 32,
   parameter VCHANNELS       = 1,
   parameter INPUTS          = 'x,
@@ -47,16 +49,20 @@ module peripheral_noc_router #(
   parameter BUFFER_SIZE_OUT = 4,
   parameter DESTS           = 'x
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
-  input [OUTPUTS*DESTS-1:0] ROUTES,
+  // Each destination selects one slice of the output port mask table.
+  input [OUTPUTS*DESTS-1:0] routes,
 
+  // Outgoing payload and packet boundaries follow the selected route.
   output [OUTPUTS-1:0][FLIT_WIDTH-1:0] out_flit,
   output [OUTPUTS-1:0]                 out_last,
   output [OUTPUTS-1:0][ VCHANNELS-1:0] out_valid,
   input  [OUTPUTS-1:0][ VCHANNELS-1:0] out_ready,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input  [INPUTS-1:0][FLIT_WIDTH-1:0] in_flit,
   input  [INPUTS-1:0]                 in_last,
   input  [INPUTS-1:0][ VCHANNELS-1:0] in_valid,
@@ -73,25 +79,30 @@ module peripheral_noc_router #(
 
   // The input valid signals are one (or zero) hot and hence share
   // the flit signal.
-  wire [ INPUTS-1:0][VCHANNELS-1:0][FLIT_WIDTH-1:0]                 switch_in_flit;
-  wire [ INPUTS-1:0][VCHANNELS-1:0]                                 switch_in_last;
-  wire [ INPUTS-1:0][VCHANNELS-1:0][   OUTPUTS-1:0]                 switch_in_valid;
-  wire [ INPUTS-1:0][VCHANNELS-1:0][   OUTPUTS-1:0]                 switch_in_ready;
+  wire [INPUTS-1:0][VCHANNELS-1:0][FLIT_WIDTH-1:0] switch_in_flit;
+  wire [INPUTS-1:0][VCHANNELS-1:0]                 switch_in_last;
+  wire [INPUTS-1:0][VCHANNELS-1:0][   OUTPUTS-1:0] switch_in_valid;
+  wire [INPUTS-1:0][VCHANNELS-1:0][   OUTPUTS-1:0] switch_in_ready;
 
   // Outputs are fully wired to receive all input requests.
-  wire [OUTPUTS-1:0][VCHANNELS-1:0][    INPUTS-1:0][FLIT_WIDTH-1:0] switch_out_flit;
-  wire [OUTPUTS-1:0][VCHANNELS-1:0][    INPUTS-1:0]                 switch_out_last;
-  wire [OUTPUTS-1:0][VCHANNELS-1:0][    INPUTS-1:0]                 switch_out_valid;
-  wire [OUTPUTS-1:0][VCHANNELS-1:0][    INPUTS-1:0]                 switch_out_ready;
+  wire [OUTPUTS-1:0][VCHANNELS-1:0][INPUTS-1:0][FLIT_WIDTH-1:0] switch_out_flit;
+  wire [OUTPUTS-1:0][VCHANNELS-1:0][INPUTS-1:0]                 switch_out_last;
+  wire [OUTPUTS-1:0][VCHANNELS-1:0][INPUTS-1:0]                 switch_out_valid;
+  wire [OUTPUTS-1:0][VCHANNELS-1:0][INPUTS-1:0]                 switch_out_ready;
 
-  genvar i, v, o;
+  // Loop indices for the round-robin request mask.
+  genvar i;
+  // Index the virtual channel instances.
+  genvar v;
+  genvar o;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
   //////////////////////////////////////////////////////////////////////////////
 
   generate
-    for (i = 0; i < INPUTS; i = i + 1) begin : inputs
+    // Create a routing stage for each incoming link.
+    for (i = 0; i < INPUTS; i = i + 1) begin : gen_inputs
       // The input stages
       peripheral_noc_router_input #(
         .FLIT_WIDTH  (FLIT_WIDTH),
@@ -104,7 +115,7 @@ module peripheral_noc_router #(
         .clk(clk),
         .rst(rst),
 
-        .ROUTES(ROUTES),
+        .routes(routes),
 
         .in_flit (in_flit[i]),
         .in_last (in_last[i]),
@@ -119,9 +130,11 @@ module peripheral_noc_router #(
     end
 
     // The switching logic
-    for (o = 0; o < OUTPUTS; o = o + 1) begin
-      for (v = 0; v < VCHANNELS; v = v + 1) begin
-        for (i = 0; i < INPUTS; i = i + 1) begin
+    for (o = 0; o < OUTPUTS; o = o + 1) begin : gen_switch_outputs
+      // Preserve channel identity across each switch connection.
+      for (v = 0; v < VCHANNELS; v = v + 1) begin : gen_switch_channels
+        // Connect each requesting input to the selected output matrix.
+        for (i = 0; i < INPUTS; i = i + 1) begin : gen_switch_inputs
           assign switch_out_flit[o][v][i]  = switch_in_flit[i][v];
           assign switch_out_last[o][v][i]  = switch_in_last[i][v];
           assign switch_out_valid[o][v][i] = switch_in_valid[i][v][o];
@@ -130,7 +143,8 @@ module peripheral_noc_router #(
       end
     end
 
-    for (o = 0; o < OUTPUTS; o = o + 1) begin : outputs
+    // Collect competing requests at each output link.
+    for (o = 0; o < OUTPUTS; o = o + 1) begin : gen_outputs
       // The output stages
       peripheral_noc_router_output #(
         .FLIT_WIDTH  (FLIT_WIDTH),

@@ -48,8 +48,8 @@ build:
 	xvhdl -prj system.prj
 
 simulate:
-	xelab peripheral_osvvm_testbench
-	xsim -R peripheral_osvvm_testbench
+	xelab peripheral_osvvm_tb
+	xsim -R peripheral_osvvm_tb
 
 clean:
 	rm -rf *.dir *.jou *.log *.pb *.vcd .Xil

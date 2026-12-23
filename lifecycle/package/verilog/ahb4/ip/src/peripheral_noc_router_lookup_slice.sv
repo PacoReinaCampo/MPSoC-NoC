@@ -38,18 +38,23 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Absorb backpressure between route lookup and output arbitration.
 module peripheral_noc_router_lookup_slice #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH = 32,
   parameter OUTPUTS    = 7
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input  [FLIT_WIDTH-1:0] in_flit,
   input                   in_last,
   input  [   OUTPUTS-1:0] in_valid,
   output                  in_ready,
 
+  // Mark the final transfer of a packet.
   output reg                  out_last,
   output reg [FLIT_WIDTH-1:0] out_flit,
   output reg [   OUTPUTS-1:0] out_valid,
@@ -67,7 +72,7 @@ module peripheral_noc_router_lookup_slice #(
   reg [   OUTPUTS-1:0] reg_valid;
 
   // This signal selects where to store the next incoming flit
-  reg                  pressure;
+  reg pressure;
 
   //////////////////////////////////////////////////////////////////////////////
   // Body
@@ -77,7 +82,8 @@ module peripheral_noc_router_lookup_slice #(
   // input with one cycle delay
   assign in_ready = !pressure;
 
-  always @(posedge clk) begin
+  // Retain the stalled flit until downstream backpressure clears.
+  always @(posedge clk) begin : p_pipeline_flit
     if (rst) begin
       pressure  <= 0;
       out_valid <= 0;

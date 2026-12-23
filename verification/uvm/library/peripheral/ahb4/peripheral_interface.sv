@@ -38,9 +38,12 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle AHB-Lite requests and responses for the test environment.
 interface peripheral_design_if (
+  // Clock for the AHB-Lite transfer interface.
   input logic hclk
 );
+  // AHB-Lite reset, request and response signals.
   logic        hresetn;
   logic        irq;
   logic        hsel;

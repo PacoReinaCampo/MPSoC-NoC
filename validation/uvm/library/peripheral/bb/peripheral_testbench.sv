@@ -43,32 +43,40 @@ import uvm_pkg::*;
 
 `include "peripheral_model.sv"
 
-module peripheral_uvm_testbench;
+// Run the BB tests with the UVM environment.
+module peripheral_uvm_tb;
+  // Simulation clock for the transfer interface.
   bit mclk;
 
-  always #5 mclk = ~mclk;
+  // Toggle the test clock every five simulation time units.
+  always #5 begin : p_clock
+    mclk = ~mclk;
+  end
 
-  peripheral_design_if vif (mclk);
+  // Share the interface between stimulus and the design.
+  peripheral_design_if u_vif (mclk);
 
+  // Connect the BB bus and interrupt signals.
   peripheral_design #(
     .DIMENSIONS(2),
     .MESH_X    (2),
     .MESH_Y    (2)
-  ) dut (
-    .mclk    (vif.mclk),
-    .puc_rst (vif.puc_rst),
-    .irq     (vif.irq),
-    .per_addr(vif.per_addr),
-    .per_en  (vif.per_en),
-    .per_we  (vif.per_we),
-    .per_din (vif.per_din),
-    .per_dout(vif.per_dout)
+  ) u_dut (
+    .mclk    (u_vif.mclk),
+    .puc_rst (u_vif.puc_rst),
+    .irq     (u_vif.irq),
+    .per_addr(u_vif.per_addr),
+    .per_en  (u_vif.per_en),
+    .per_we  (u_vif.per_we),
+    .per_din (u_vif.per_din),
+    .per_dout(u_vif.per_dout)
   );
 
-  initial begin
-    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", vif);
+  // Publish the interface handle and start the UVM test.
+  initial begin : p_run_uvm
+    uvm_config_db#(virtual peripheral_design_if)::set(uvm_root::get(), "*", "vif", u_vif);
     $dumpfile("dump.vcd");
-    $dumpvars(0, peripheral_uvm_testbench);
+    $dumpvars(0, peripheral_uvm_tb);
     run_test("peripheral_uvm_test");
   end
 endmodule

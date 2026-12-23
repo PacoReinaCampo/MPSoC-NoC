@@ -37,29 +37,35 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share route generation and directed scenarios across the test environment.
 package peripheral_noc_generator_pkg;
   import peripheral_noc_transaction_pkg::*;
 
+  // Route coverage and directed packet counts.
   localparam int PACKETS = 9;
   localparam int ROUTES = 704;
   localparam int FIRST_ROUTE_ID = 1000;
 
-  function automatic peripheral_noc_transaction route(int index);
-    peripheral_noc_transaction request;
-    int offset, nodes, routes_at_node_count;
+  // Decode the route index into a fabric, endpoint pair and virtual channel.
+  function automatic peripheral_noc_transaction_t route(input int index  /* Position in the sequence. */);
+    // Expected transaction for the current comparison.
+    peripheral_noc_transaction_t request;
+    int                          offset;
+    int                          nodes;
+    int                          routes_at_node_count;
 
     offset = index;
     for (int fabric = 0; fabric < 4; fabric++) begin
-      nodes = fabric == 0 ? 4 : 2 << fabric;
-      routes_at_node_count = 2*nodes*nodes;
+      nodes                = fabric == 0 ? 4 : 2 << fabric;
+      routes_at_node_count = 2 * nodes * nodes;
       if (offset < routes_at_node_count) begin
-        request.network = fabric;
-        request.source = offset/(2*nodes);
-        request.destination = (offset/2)%nodes;
-        request.channel = offset%2;
-        request.length = 1;
-        request.stall = 0;
-        request.packet_id = FIRST_ROUTE_ID + index;
+        request.network     = fabric;
+        request.source      = offset / (2 * nodes);
+        request.destination = (offset / 2) % nodes;
+        request.channel     = offset % 2;
+        request.length      = 1;
+        request.stall       = 0;
+        request.packet_id   = FIRST_ROUTE_ID + index;
         return request;
       end
       offset -= routes_at_node_count;
@@ -68,7 +74,8 @@ package peripheral_noc_generator_pkg;
     return '0;
   endfunction
 
-  function automatic peripheral_noc_transaction packet(int packet_id);
+  // Select a directed transfer by packet identifier.
+  function automatic peripheral_noc_transaction_t packet(input int packet_id);  // Packet identifier.
     case (packet_id)
       1: packet = {32'd0, 32'd0, 32'd3, 32'd0, 32'd8, 32'd24, 32'd1};
       2: packet = {32'd0, 32'd3, 32'd0, 32'd1, 32'd8, 32'd20, 32'd2};

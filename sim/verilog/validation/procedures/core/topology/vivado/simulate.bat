@@ -45,7 +45,7 @@
 @echo off
 call ../../../../../../../settings64_vivado.bat
 
-xelab peripheral_noc_traffic_testbench -prj system.prj -timescale 1ns/1ps
-xsim -R peripheral_noc_traffic_testbench
+xelab peripheral_noc_traffic_tb -prj system.prj -timescale 1ns/1ps
+xsim -R peripheral_noc_traffic_tb
 findstr /C:"NoC core PASS" xsim.log >nul || exit /b 1
 pause

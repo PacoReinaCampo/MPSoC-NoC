@@ -39,10 +39,11 @@
 --   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
 library ieee;
-use ieee.std_logic_1164.all;
-use ieee.numeric_std.all;
-use work.peripheral_tl_pkg.all;
+  use ieee.std_logic_1164.all;
+  use ieee.numeric_std.all;
+  use work.peripheral_tl_pkg.all;
 
+-- Provide the TileLink register offsets and expected NoC readback helpers.
 package peripheral_types_model_pkg is
 
   -- Per-tile 32-byte NoC register offsets
@@ -56,95 +57,136 @@ package peripheral_types_model_pkg is
   constant REG_IRQ_ENABLE  : natural := 24;
   constant REG_NODE_INFO   : natural := 28;
 
-  function noc_tile_addr(
-    base_addr : std_logic_vector(31 downto 0);
-    tile      : natural;
-    reg_off   : natural
+  -- Add the tile stride and register offset to the bus base address.
+
+  function noc_tile_addr (
+    -- Supply the peripheral base, tile index and byte offset.
+    constant BASE_ADDR : std_logic_vector(31 downto 0);
+    constant TILE      : natural;
+    constant REG_OFF   : natural
   ) return std_logic_vector;
 
-  function noc_exp_node_info(
-    dims   : positive;
-    mesh_x : positive;
-    mesh_y : positive;
-    mesh_z : positive;
-    mesh_t : positive;
-    tile   : natural
+  -- Pack the active mesh dimensions and tile number into the expected register value.
+
+  function noc_exp_node_info (
+    -- Describe the mesh dimensions and tile encoded in the node information word.
+    constant DIMS   : positive;
+    constant MESH_X : positive;
+    constant MESH_Y : positive;
+    constant MESH_Z : positive;
+    constant MESH_T : positive;
+    constant TILE   : natural
   ) return std_logic_vector;
 
-  procedure check_noc_word(
-    constant label_s : in string;
-    constant got_val : in std_logic_vector(31 downto 0);
-    constant exp_val : in std_logic_vector(31 downto 0)
+  -- Compare the complete register value with the expected word.
+
+  procedure check_noc_word (
+    -- Supply diagnostic context and the values to compare.
+    constant LABEL_S : in string;
+    constant GOT_VAL : in std_logic_vector(31 downto 0);
+    constant EXP_VAL : in std_logic_vector(31 downto 0)
   );
 
-  procedure check_noc_bit(
-    constant label_s : in string;
-    constant got_bit : in std_logic;
-    constant exp_bit : in std_logic
+  -- Compare a single status bit with its expected value.
+
+  procedure check_noc_bit (
+    -- Supply diagnostic context and the values to compare.
+    constant LABEL_S : in string;
+    constant GOT_BIT : in std_logic;
+    constant EXP_BIT : in std_logic
   );
 
 end package peripheral_types_model_pkg;
 
+-- Calculate register addresses and pack the expected node information word.
+
 package body peripheral_types_model_pkg is
 
-  function noc_tile_addr(
-    base_addr : std_logic_vector(31 downto 0);
-    tile      : natural;
-    reg_off   : natural
+  -- Add the tile stride and register offset to the bus base address.
+
+  function noc_tile_addr (
+    -- Supply the peripheral base, tile index and byte offset.
+    constant BASE_ADDR : std_logic_vector(31 downto 0);
+    constant TILE      : natural;
+    constant REG_OFF   : natural
   ) return std_logic_vector is
   begin
-    return std_logic_vector(unsigned(base_addr) + to_unsigned(tile * NOC_TILE_STRIDE + reg_off, 32));
-  end function;
 
-  function noc_exp_node_info(
-    dims   : positive;
-    mesh_x : positive;
-    mesh_y : positive;
-    mesh_z : positive;
-    mesh_t : positive;
-    tile   : natural
+    return std_logic_vector(unsigned(BASE_ADDR) + to_unsigned(TILE * NOC_TILE_STRIDE + REG_OFF, 32));
+
+  end function noc_tile_addr;
+
+  -- Pack the active mesh dimensions and tile number into the expected register value.
+
+  function noc_exp_node_info (
+    -- Describe the mesh dimensions and tile encoded in the node information word.
+    constant DIMS   : positive;
+    constant MESH_X : positive;
+    constant MESH_Y : positive;
+    constant MESH_Z : positive;
+    constant MESH_T : positive;
+    constant TILE   : natural
   ) return std_logic_vector is
+
+    -- Encode the optional mesh axes as four-bit fields.
     variable z4 : std_logic_vector(3 downto 0);
     variable t4 : std_logic_vector(3 downto 0);
+
   begin
-    if dims >= 3 then
-      z4 := std_logic_vector(to_unsigned(mesh_z, 4));
+
+    if DIMS >= 3 then
+      z4 := std_logic_vector(to_unsigned(MESH_Z, 4));
     else
       z4 := (others => '0');
     end if;
-    if dims = 4 then
-      t4 := std_logic_vector(to_unsigned(mesh_t, 4));
+
+    if DIMS = 4 then
+      t4 := std_logic_vector(to_unsigned(MESH_T, 4));
     else
       t4 := (others => '0');
     end if;
+
     return t4 & z4 &
-           std_logic_vector(to_unsigned(mesh_y, 8)) &
-           std_logic_vector(to_unsigned(mesh_x, 8)) &
-           std_logic_vector(to_unsigned(tile, 8));
-  end function;
+           std_logic_vector(to_unsigned(MESH_Y, 8)) &
+           std_logic_vector(to_unsigned(MESH_X, 8)) &
+           std_logic_vector(to_unsigned(TILE, 8));
 
-  procedure check_noc_word(
-    constant label_s : in string;
-    constant got_val : in std_logic_vector(31 downto 0);
-    constant exp_val : in std_logic_vector(31 downto 0)
+  end function noc_exp_node_info;
+
+  -- Compare the complete register value with the expected word.
+
+  procedure check_noc_word (
+    -- Supply diagnostic context and the values to compare.
+    constant LABEL_S : in string;
+    constant GOT_VAL : in std_logic_vector(31 downto 0);
+    constant EXP_VAL : in std_logic_vector(31 downto 0)
   ) is
   begin
-    assert got_val = exp_val
-      report "NoC TL word mismatch in " & label_s &
-             " got=" & to_hstring(got_val) & " exp=" & to_hstring(exp_val)
-      severity failure;
-  end procedure;
 
-  procedure check_noc_bit(
-    constant label_s : in string;
-    constant got_bit : in std_logic;
-    constant exp_bit : in std_logic
+    -- Check all bits of the register readback.
+    a_noc_tl_word : assert GOT_VAL = EXP_VAL
+      report "NoC TL word mismatch in " & LABEL_S &
+             " got=" & to_hstring(GOT_VAL) & " exp=" & to_hstring(EXP_VAL)
+      severity failure;
+
+  end procedure check_noc_word;
+
+  -- Compare a single status bit with its expected value.
+
+  procedure check_noc_bit (
+    -- Supply diagnostic context and the values to compare.
+    constant LABEL_S : in string;
+    constant GOT_BIT : in std_logic;
+    constant EXP_BIT : in std_logic
   ) is
   begin
-    assert got_bit = exp_bit
-      report "NoC TL bit mismatch in " & label_s &
-             " got=" & std_logic'image(got_bit) & " exp=" & std_logic'image(exp_bit)
+
+    -- Check the selected status bit.
+    a_noc_tl_bit : assert GOT_BIT = EXP_BIT
+      report "NoC TL bit mismatch in " & LABEL_S &
+             " got=" & std_logic'image(GOT_BIT) & " exp=" & std_logic'image(EXP_BIT)
       severity failure;
-  end procedure;
+
+  end procedure check_noc_bit;
 
 end package body peripheral_types_model_pkg;

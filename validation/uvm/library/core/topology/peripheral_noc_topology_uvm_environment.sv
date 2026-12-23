@@ -37,23 +37,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Connect stimulus and checking components.
 class peripheral_uvm_environment extends uvm_env;
   `uvm_component_utils(peripheral_uvm_environment)
 
+  // Agent and checking resources.
   peripheral_uvm_agent agent;
   peripheral_uvm_scoreboard scoreboard;
 
-  function new(string name, uvm_component parent);
+  // Register the component with its parent.
+  function new(input string name,  // UVM instance name.
+               input uvm_component parent);  // Enclosing UVM component.
     super.new(name, parent);
   endfunction
 
-  function void build_phase(uvm_phase phase);
+  // Set up component resources before the connection phase.
+  function void build_phase(input uvm_phase phase  /* Build phase context. */);
     super.build_phase(phase);
-    agent = peripheral_uvm_agent::type_id::create("agent", this);
+    agent      = peripheral_uvm_agent::type_id::create("agent", this);
     scoreboard = peripheral_uvm_scoreboard::type_id::create("scoreboard", this);
   endfunction
 
-  function void connect_phase(uvm_phase phase);
+  // Connect transaction ports after component construction.
+  function void connect_phase(input uvm_phase phase  /* Connection phase context. */);
     super.connect_phase(phase);
     agent.monitor.observed.connect(scoreboard.observed);
   endfunction

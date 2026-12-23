@@ -48,8 +48,8 @@ build:
 	sh system.g
 
 simulate:
-	ghdl -e --std=08 peripheral_osvvm_testbench
-	ghdl -r --std=08 peripheral_osvvm_testbench --ieee-asserts=disable-at-0 --vcd=peripheral_osvvm_testbench.vcd --wave=system.ghw --stop-time=1ms
+	ghdl -e --std=08 peripheral_osvvm_tb
+	ghdl -r --std=08 peripheral_osvvm_tb --ieee-asserts=disable-at-0 --vcd=peripheral_osvvm_testbench.vcd --wave=system.ghw --stop-time=1ms
 
 test:
 	gtkwave system.ghw

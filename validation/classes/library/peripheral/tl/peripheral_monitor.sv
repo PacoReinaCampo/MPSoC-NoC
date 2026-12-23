@@ -38,21 +38,27 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Capture accepted transfers for checking.
 class peripheral_monitor;
+  // Interface handle for transaction-level access.
   virtual peripheral_design_if vif;
   mailbox #(peripheral_transaction) monitor_to_scoreboard;
 
-  function new(mailbox #(peripheral_transaction) monitor_to_scoreboard, virtual peripheral_design_if vif);
+  // Initialize the monitor with its test resources.
+  function new(input mailbox#(peripheral_transaction) monitor_to_scoreboard,  // Queue of observed transfers.
+               input virtual peripheral_design_if vif);  // Shared test interface.
     this.monitor_to_scoreboard = monitor_to_scoreboard;
-    this.vif = vif;
+    this.vif                   = vif;
   endfunction
 
+  // Sample transactions and forward them for comparison.
   task run();
-    logic [31:0] cap_addr;
-    logic [31:0] cap_data;
-    logic [ 3:0] cap_mask;
-    logic        cap_write;
-    peripheral_transaction obs;
+    // Retain request fields until the response is sampled.
+    logic                  [31:0] cap_addr;
+    logic                  [31:0] cap_data;
+    logic                  [ 3:0] cap_mask;
+    logic                         cap_write;
+    peripheral_transaction        obs;
     forever begin
       @(posedge vif.clk);
       if (!vif.rst) begin
@@ -60,7 +66,7 @@ class peripheral_monitor;
           cap_addr  = vif.a_address;
           cap_data  = vif.a_data;
           cap_mask  = vif.a_mask;
-          cap_write = (vif.a_opcode == TL_A_PUT_FULL_DATA || vif.a_opcode == TL_A_PUT_PARTIAL_DATA);
+          cap_write = (vif.a_opcode == OPCODE_TL_A_PUT_FULL_DATA || vif.a_opcode == OPCODE_TL_A_PUT_PARTIAL_DATA);
         end
         if (vif.d_valid && vif.d_ready) begin
           obs          = new();
@@ -71,7 +77,7 @@ class peripheral_monitor;
           obs.rdata    = vif.d_data;
           obs.err      = vif.d_denied;
           @(negedge vif.clk);
-          obs.irq      = vif.irq;
+          obs.irq = vif.irq;
           monitor_to_scoreboard.put(obs);
         end
       end

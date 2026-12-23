@@ -37,8 +37,11 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Construct the stimulus transactions.
 class peripheral_generator;
-  function peripheral_transaction generate_packet(int packet_id);
+  // Build a transaction from the directed packet table.
+  function peripheral_transaction generate_packet(input int packet_id  /* Packet identifier. */);
+    // Transaction passed to the agent.
     peripheral_transaction transaction = new(packet(packet_id));
     return transaction;
   endfunction

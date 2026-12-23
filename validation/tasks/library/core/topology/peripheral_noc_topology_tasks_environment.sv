@@ -37,11 +37,11 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Exercise reset, contention, exhaustive routes and directed packets.
 task automatic run_packets();
-  repeat (3) @(posedge vif.clk);
-  vif.exercise_contention();
-  vif.exercise_reset();
-  vif.exercise_routes();
-  for (int packet_id = 1; packet_id <= PACKETS; packet_id++)
-    vif.transfer(packet(packet_id));
+  repeat (3) @(posedge u_vif.clk);
+  u_vif.exercise_contention();
+  u_vif.exercise_reset();
+  u_vif.exercise_routes();
+  for (int packet_id = 1; packet_id <= PACKETS; packet_id++) u_vif.transfer(packet(packet_id));
 endtask

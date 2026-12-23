@@ -38,16 +38,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Build the test stimulus in issue order.
 class peripheral_uvm_sequence extends uvm_sequence #(peripheral_uvm_sequence_item);
   `uvm_object_utils(peripheral_uvm_sequence)
+  // Number of stimulus iterations.
   int count = 8;
 
-  function new(string name = "peripheral_uvm_sequence");
+  // Initialize the UVM object identity.
+  function new(input string name = "peripheral_uvm_sequence"  /* UVM instance name. */);
     super.new(name);
   endfunction
 
+  // Submit requests to the sequencer in test order.
   task body();
-    peripheral_uvm_sequence_item wr_item, rd_item;
+    // Write request and associated sequence data.
+    peripheral_uvm_sequence_item wr_item;
+    peripheral_uvm_sequence_item rd_item;
     for (int i = 0; i < count; i++) begin
       wr_item = peripheral_uvm_sequence_item::type_id::create("wr_item");
       start_item(wr_item);

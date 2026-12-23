@@ -37,22 +37,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Check completed transactions against expected values.
 class peripheral_scoreboard;
+  // Completed checks and coverage state.
   int checked;
 
-  function void compare(peripheral_noc_transaction request, int index, int sent,
-                        logic [31:0] data, logic last);
+  // Check the observed response against the expected transaction.
+  function void compare(input peripheral_noc_transaction_t request,  // Requested transfer.
+                        input int index,  // Position in the sequence.
+                        input int sent,  // Number of flits accepted.
+                        input logic [31:0] data,  // Transfer payload.
+                        input logic last);  // Sampled end-of-packet marker.
+    // Packet identifier expected at the current position.
     int expected_id;
 
     expected_id = checked < ROUTES ? FIRST_ROUTE_ID + checked : checked - ROUTES + 1;
-    if (request.packet_id != expected_id || index >= sent ||
-        data !== flit(index, request.destination, request.packet_id) ||
-        last !== (index == request.length-1))
+    if (request.packet_id != expected_id || index >= sent || data !== flit(
+        index, request.destination, request.packet_id
+      ) || last !== (index == request.length - 1))
       $fatal(1, "Wrong data, order or last for packet %0d flit %0d", request.packet_id, index);
-    if (last)
-      checked++;
+    if (last) checked++;
   endfunction
 
+  // Summarize the scoreboard results after traffic completes.
   function void report_results();
     if (checked != ROUTES + PACKETS)
       $fatal(1, "Expected %0d completed NoC packets, got %0d", ROUTES + PACKETS, checked);

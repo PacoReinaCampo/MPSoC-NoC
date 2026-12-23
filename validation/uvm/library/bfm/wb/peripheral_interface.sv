@@ -38,9 +38,12 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Bundle Wishbone requests and responses for the test environment.
 interface peripheral_design_if (
+  // Clock for the Wishbone transfer interface.
   input logic wb_clk_i
 );
+  // Wishbone reset, request and response signals.
   logic                     wb_rst_i;
   logic [WB_ADDR_WIDTH-1:0] wb_adr_i;
   logic [WB_DATA_WIDTH-1:0] wb_dat_i;

@@ -37,7 +37,8 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-initial begin
+// Run the topology checks and terminate the simulation.
+initial begin : p_run_traffic
   run_packets();
   $display("NoC core PASS");
   $finish;

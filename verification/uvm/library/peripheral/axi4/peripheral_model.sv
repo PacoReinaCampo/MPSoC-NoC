@@ -40,6 +40,7 @@
 
 import peripheral_axi4_pkg::*;
 
+// Load the AXI4 interface before components that reference it.
 `include "peripheral_interface.sv"
 `include "peripheral_uvm_sequence_item.sv"
 `include "peripheral_uvm_sequencer.sv"

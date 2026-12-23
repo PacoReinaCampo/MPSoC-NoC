@@ -193,7 +193,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>c31990da</spirit:value>
+            <spirit:value>f98d20b3</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -209,7 +209,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>c31990da</spirit:value>
+            <spirit:value>f98d20b3</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -529,7 +529,7 @@
       <spirit:file>
         <spirit:name>src/peripheral_noc_ahb4_verilog.v</spirit:name>
         <spirit:fileType>verilogSource</spirit:fileType>
-        <spirit:userFileType>CHECKSUM_a1dd355b</spirit:userFileType>
+        <spirit:userFileType>CHECKSUM_33fc8c00</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
@@ -644,7 +644,7 @@
       <xilinx:xilinxVersion>2022.2</xilinx:xilinxVersion>
       <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="3163c669"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="4ee5bc7d"/>
-      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="4de0f713"/>
+      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="8ff7be06"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="9e399e09"/>
       <xilinx:checksum xilinx:scope="parameters" xilinx:value="b3f9bba7"/>
     </xilinx:packagingInfo>

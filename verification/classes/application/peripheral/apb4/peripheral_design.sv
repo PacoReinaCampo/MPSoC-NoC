@@ -40,7 +40,9 @@
 
 import peripheral_apb4_pkg::*;
 
+// Connect the APB test interface to the NoC peripheral.
 module peripheral_design #(
+  // Mesh geometry, buffering and address decoding.
   parameter int          DIMENSIONS      = 2,
   parameter int          MESH_X          = 2,
   parameter int          MESH_Y          = 2,
@@ -51,6 +53,7 @@ module peripheral_design #(
   parameter int          BUFFER_SIZE_OUT = 4,
   parameter logic [31:0] BASE_ADDR       = 32'h0000_0000
 ) (
+  // APB transfer and control signals.
   input  logic        pclk,
   input  logic        presetn,
   output logic        irq,
@@ -66,6 +69,7 @@ module peripheral_design #(
   output logic        pslverr
 );
 
+  // Connect the APB bus and interrupt signals.
   peripheral_noc_apb4 #(
     .DIMENSIONS     (DIMENSIONS),
     .MESH_X         (MESH_X),

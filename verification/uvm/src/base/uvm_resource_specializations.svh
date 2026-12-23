@@ -127,7 +127,9 @@ endclass
 //
 // specialization of uvm_resource #(T) for T = vector of bits
 //----------------------------------------------------------------------
-class uvm_bit_rsrc #(int unsigned N=1) extends uvm_resource #(bit[N-1:0]);
+class uvm_bit_rsrc #(
+  int unsigned N = 1
+) extends uvm_resource #(bit [N-1:0]);
 
   typedef uvm_bit_rsrc#(N) this_subtype;
 
@@ -150,7 +152,9 @@ endclass
 //
 // specialization of uvm_resource #T() for T = vector of bytes
 //----------------------------------------------------------------------
-class uvm_byte_rsrc #(int unsigned N=1) extends uvm_resource #(bit[7:0][N-1:0]);
+class uvm_byte_rsrc #(
+  int unsigned N = 1
+) extends uvm_resource #(bit [7:0][N-1:0]);
 
   typedef uvm_byte_rsrc#(N) this_subtype;
 
@@ -167,4 +171,3 @@ class uvm_byte_rsrc #(int unsigned N=1) extends uvm_resource #(bit[7:0][N-1:0]);
   `UVM_RESOURCE_GET_FCNS(bit[7:0][N-1:0])
 
 endclass
-

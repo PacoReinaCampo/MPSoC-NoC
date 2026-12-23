@@ -38,27 +38,32 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Carry transaction data between the sequencer and driver.
 class peripheral_uvm_sequence_item extends uvm_sequence_item;
-  rand bit [31:0] addr;
-  rand bit [31:0] wdata;
-  rand bit [3:0] strb;
-  bit                 is_write;
+  rand bit [31:0] addr;  // Randomized address within the stimulus constraints.
+  rand bit [31:0] wdata;  // Write payload for the selected byte lanes.
+  rand bit [ 3:0] strb;  // Byte enables for the write request.
+  bit             is_write;
   bit      [31:0] rdata;
-  bit                 err;
+  bit             err;
 
-  function new(string name = "peripheral_uvm_sequence_item");
+  // Initialize the UVM object identity.
+  function new(input string name = "peripheral_uvm_sequence_item"  /* UVM instance name. */);
     super.new(name);
   endfunction
 
   `uvm_object_utils_begin(peripheral_uvm_sequence_item)
-    `uvm_field_int(addr,     UVM_ALL_ON)
-    `uvm_field_int(wdata,    UVM_ALL_ON)
-    `uvm_field_int(strb,     UVM_ALL_ON)
+    `uvm_field_int(addr, UVM_ALL_ON)
+    `uvm_field_int(wdata, UVM_ALL_ON)
+    `uvm_field_int(strb, UVM_ALL_ON)
     `uvm_field_int(is_write, UVM_ALL_ON)
-    `uvm_field_int(rdata,    UVM_ALL_ON)
-    `uvm_field_int(err,      UVM_ALL_ON)
+    `uvm_field_int(rdata, UVM_ALL_ON)
+    `uvm_field_int(err, UVM_ALL_ON)
   `uvm_object_utils_end
 
-  constraint addr_c { addr[1:0] == 2'b00; addr inside {[32'h0000_0000:32'h0000_003C]}; }
-  constraint strb_c { strb != '0; }
+  constraint addr_c {
+    addr[1:0] == 2'b00;
+    addr inside {[32'h0000_0000 : 32'h0000_003C]};
+  }
+  constraint strb_c {strb != '0;}
 endclass

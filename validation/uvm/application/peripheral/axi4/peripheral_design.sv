@@ -40,7 +40,9 @@
 
 import peripheral_axi4_pkg::*;
 
+// Connect the AXI4 test interface to the NoC peripheral.
 module peripheral_design #(
+  // Mesh geometry, buffering and address decoding.
   parameter int          DIMENSIONS      = 2,
   parameter int          MESH_X          = 2,
   parameter int          MESH_Y          = 2,
@@ -52,6 +54,7 @@ module peripheral_design #(
   parameter int          ID_WIDTH        = 4,
   parameter logic [31:0] BASE_ADDR       = 32'h0000_0000
 ) (
+  // AXI4 transfer and control signals.
   input  logic                aclk,
   input  logic                aresetn,
   output logic                irq,
@@ -96,6 +99,7 @@ module peripheral_design #(
   input  logic                rready
 );
 
+  // Connect the AXI4 bus and interrupt signals.
   peripheral_noc_axi4 #(
     .DIMENSIONS     (DIMENSIONS),
     .MESH_X         (MESH_X),

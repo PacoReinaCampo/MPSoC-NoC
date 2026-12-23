@@ -40,6 +40,7 @@
 
 import peripheral_wb_pkg::*;
 
+// Load the Wishbone interface before components that reference it.
 `include "peripheral_interface.sv"
 `include "peripheral_uvm_sequence_item.sv"
 `include "peripheral_uvm_sequencer.sv"

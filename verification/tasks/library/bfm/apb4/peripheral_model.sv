@@ -40,9 +40,12 @@
 
 import peripheral_apb4_pkg::*;
 
+// Bundle APB requests and responses for the test environment.
 interface peripheral_design_if (
+  // Clock for the APB transfer interface.
   input logic pclk
 );
+  // APB reset, request and response signals.
   logic                  presetn;
   logic [PADDR_SIZE-1:0] paddr;
   logic [           2:0] pprot;
@@ -55,6 +58,7 @@ interface peripheral_design_if (
   logic [PDATA_SIZE-1:0] prdata;
   logic                  pslverr;
 
+  // Initialize request lines and deassert reset after the startup interval.
   task automatic reset_bus;
     presetn = 1'b0;
     paddr   = '0;
@@ -69,13 +73,13 @@ interface peripheral_design_if (
     @(negedge pclk);
   endtask
 
-  task automatic access_word(
-    input logic [PADDR_SIZE-1:0] address,
-    input logic [PDATA_SIZE-1:0] value,
-    input logic [PSTRB_SIZE-1:0] strobe,
-    input bit                    write_word,
-    input bit                    expect_err
-  );
+  // Perform a word access and check the returned status.
+  task automatic access_word(input logic [PADDR_SIZE-1:0] address,  // Transfer address.
+                             input logic [PDATA_SIZE-1:0] value,  // Data word for this access.
+                             input logic [PSTRB_SIZE-1:0] strobe,  // Byte lane mask.
+                             input bit write_word,  // Select a write access.
+                             input bit expect_err);  // Expected error flag.
+    // Elapsed cycles and handshake completion state.
     int cycles;
     bit responded;
 
@@ -103,8 +107,7 @@ interface peripheral_design_if (
           $fatal(1, "APB4 read at %h returned %h, expected %h", address, prdata, value);
       end
     end
-    if (!responded)
-      $fatal(1, "APB4 access at %h timed out", address);
+    if (!responded) $fatal(1, "APB4 access at %h timed out", address);
 
     @(negedge pclk);
     psel    = 1'b0;
@@ -112,6 +115,7 @@ interface peripheral_design_if (
     @(posedge pclk);
   endtask
 
+  // Reset the bus and exercise the directed access scenarios.
   task automatic run;
     reset_bus();
     access_word(32'h0000_0004, 32'h1234_5678, 4'b1111, 1'b1, 1'b0);

@@ -37,8 +37,10 @@
 --
 
 package body OsvvmScriptSettingsPkg is
-  constant OSVVM_HOME_DIRECTORY        : string := "../OsvvmLibraries" ;
-  constant OSVVM_OUTPUT_DIRECTORY      : string := "" ;
-  constant OSVVM_BUILD_YAML_FILE       : string := "OsvvmRun.yml" ;
-  constant OSVVM_TRANSCRIPT_YAML_FILE  : string := "OSVVM_transcript.yml" ;
-end package body OsvvmScriptSettingsPkg ;
+
+  constant OSVVM_HOME_DIRECTORY       : string := "../OsvvmLibraries";
+  constant OSVVM_OUTPUT_DIRECTORY     : string := "";
+  constant OSVVM_BUILD_YAML_FILE      : string := "OsvvmRun.yml";
+  constant OSVVM_TRANSCRIPT_YAML_FILE : string := "OSVVM_transcript.yml";
+
+end package body OsvvmScriptSettingsPkg;

@@ -38,18 +38,22 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Share AHB4 bus widths and protocol encodings.
 package peripheral_ahb4_pkg;
 
+  // Protocol field widths and transfer encodings.
   localparam HADDR_SIZE = 64;
   localparam HDATA_SIZE = 64;
 
   // HTRANS
+  // AHB transfer type encodings.
   localparam HTRANS_IDLE = 2'b00;
   localparam HTRANS_BUSY = 2'b01;
   localparam HTRANS_NONSEQ = 2'b10;
   localparam HTRANS_SEQ = 2'b11;
 
   // HSIZE
+  // AHB transfer sizes encoded by the logarithm of the byte count.
   localparam HSIZE_B8 = 3'b000;
   localparam HSIZE_B16 = 3'b001;
   localparam HSIZE_B32 = 3'b010;
@@ -64,6 +68,7 @@ package peripheral_ahb4_pkg;
   localparam HSIZE_DWORD = HSIZE_B64;
 
   // HBURST
+  // AHB burst length and address progression encodings.
   localparam HBURST_SINGLE = 3'b000;
   localparam HBURST_INCR = 3'b001;
   localparam HBURST_WRAP4 = 3'b010;
@@ -74,6 +79,7 @@ package peripheral_ahb4_pkg;
   localparam HBURST_INCR16 = 3'b111;
 
   // HPROT
+  // AHB protection attribute values.
   localparam HPROT_OPCODE = 4'b0000;
   localparam HPROT_DATA = 4'b0001;
   localparam HPROT_USER = 4'b0000;
@@ -84,6 +90,7 @@ package peripheral_ahb4_pkg;
   localparam HPROT_CACHEABLE = 4'b1000;
 
   // HRESP
+  // AHB slave response encodings.
   localparam HRESP_OKAY = 1'b0;
   localparam HRESP_ERROR = 1'b1;
 

@@ -40,7 +40,9 @@
 
 import peripheral_bb_pkg::*;
 
+// Connect the BB test interface to the NoC peripheral.
 module peripheral_design #(
+  // Mesh geometry, buffering and address decoding.
   parameter int          DIMENSIONS      = 2,
   parameter int          MESH_X          = 2,
   parameter int          MESH_Y          = 2,
@@ -51,6 +53,7 @@ module peripheral_design #(
   parameter int          BUFFER_SIZE_OUT = 4,
   parameter logic [31:0] BASE_ADDR       = 32'h0000_0180
 ) (
+  // BB transfer and control signals.
   input  logic                     mclk,
   input  logic                     puc_rst,
   output logic                     irq,
@@ -61,6 +64,7 @@ module peripheral_design #(
   output logic [BB_DATA_WIDTH-1:0] per_dout
 );
 
+  // Connect the BB bus and interrupt signals.
   peripheral_noc_bb #(
     .DIMENSIONS     (DIMENSIONS),
     .MESH_X         (MESH_X),

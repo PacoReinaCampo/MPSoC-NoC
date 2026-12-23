@@ -53,7 +53,7 @@ build:
 	vcom -2008 -f system.f
 
 simulate:
-	vsim -c -do run.do work.peripheral_osvvm_testbench
+	vsim -c -do run.do work.peripheral_osvvm_tb
 
 clean:
 	rm -rf work osvvm transcript

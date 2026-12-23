@@ -38,29 +38,31 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Map the packaged bus pins to the native NoC peripheral interface.
 module peripheral_noc_bb_verilog (
   // Common and peripheral signals
-  input  wire         mclk,
-  input  wire         puc_rst,
-  output wire         irq,
+  input  wire mclk,
+  input  wire puc_rst,
+  output wire irq,
 
   // BB slave interface
-  input  wire [ 13:0] s_bb_addr,
-  input  wire         s_bb_en,
-  input  wire [  1:0] s_bb_we,
-  input  wire [ 15:0] s_bb_din,
-  output wire [ 15:0] s_bb_dout
+  input  wire [13:0] s_bb_addr,
+  input  wire        s_bb_en,
+  input  wire [ 1:0] s_bb_we,
+  input  wire [15:0] s_bb_din,
+  output wire [15:0] s_bb_dout
 );
 
+  // Connect the packaged ports to the NoC bus interface.
   peripheral_noc_bb u_peripheral (
-    .mclk                   (mclk),
-    .puc_rst                (puc_rst),
-    .irq                    (irq),
-    .per_addr               (s_bb_addr),
-    .per_en                 (s_bb_en),
-    .per_we                 (s_bb_we),
-    .per_din                (s_bb_din),
-    .per_dout               (s_bb_dout)
+    .mclk    (mclk),
+    .puc_rst (puc_rst),
+    .irq     (irq),
+    .per_addr(s_bb_addr),
+    .per_en  (s_bb_en),
+    .per_we  (s_bb_we),
+    .per_din (s_bb_din),
+    .per_dout(s_bb_dout)
   );
 
 endmodule

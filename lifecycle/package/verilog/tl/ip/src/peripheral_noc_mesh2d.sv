@@ -38,28 +38,37 @@
 //   Stefan Wallentowitz <stefan@wallentowitz.de>
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Connect routers and terminate boundary ports in a 2D mesh.
 module peripheral_noc_mesh2d #(
+  // Configure the payload width in bits and the link geometry.
   parameter FLIT_WIDTH = 32,
   parameter CHANNELS   = 1,
 
+  // Choose whether channels share physical flit wires.
   parameter logic ENABLE_VCHANNELS = 1,
 
+  // Number of router positions along each active axis.
   parameter X = 'x,
   parameter Y = 'x,
 
+  // Input and output FIFO capacities are measured in flits.
   parameter BUFFER_SIZE_IN  = 4,
   parameter BUFFER_SIZE_OUT = 4,
 
+  // Flattened router count used for the tile interfaces.
   parameter NODES = X * Y
 ) (
+  // Clock and reset for this interface.
   input clk,
   input rst,
 
+  // Incoming flits and packet boundaries use the valid and ready handshake.
   input  [NODES-1:0][CHANNELS-1:0][FLIT_WIDTH-1:0] in_flit,
   input  [NODES-1:0][CHANNELS-1:0]                 in_last,
   input  [NODES-1:0][CHANNELS-1:0]                 in_valid,
   output [NODES-1:0][CHANNELS-1:0]                 in_ready,
 
+  // Outgoing payload and packet boundaries follow the selected route.
   output [NODES-1:0][CHANNELS-1:0][FLIT_WIDTH-1:0] out_flit,
   output [NODES-1:0][CHANNELS-1:0]                 out_last,
   output [NODES-1:0][CHANNELS-1:0]                 out_valid,
@@ -94,66 +103,80 @@ module peripheral_noc_mesh2d #(
   // Variables
   //////////////////////////////////////////////////////////////////////////////
 
-  genvar c, p, x, y;
+  // Channel index for selecting the output payload.
+  genvar c;
+  genvar p;
+  genvar x;
+  genvar y;
 
-  wire [4:0][ PCHANNELS-1:0][FLIT_WIDTH-1:0] node_in_flit   [0:NODES-1];
-  wire [4:0][ PCHANNELS-1:0]                 node_in_last   [0:NODES-1];
-  wire [4:0][  CHANNELS-1:0]                 node_in_valid  [0:NODES-1];
-  wire [4:0][  CHANNELS-1:0]                 node_in_ready  [0:NODES-1];
-  wire [4:0][ PCHANNELS-1:0][FLIT_WIDTH-1:0] node_out_flit  [0:NODES-1];
-  wire [4:0][ PCHANNELS-1:0]                 node_out_last  [0:NODES-1];
-  wire [4:0][  CHANNELS-1:0]                 node_out_valid [0:NODES-1];
-  wire [4:0][  CHANNELS-1:0]                 node_out_ready [0:NODES-1];
+  // Incoming links indexed by tile, port and channel.
+  wire [4:0][PCHANNELS-1:0][FLIT_WIDTH-1:0] node_in_flit  [0:NODES-1];
+  wire [4:0][PCHANNELS-1:0]                 node_in_last  [0:NODES-1];
+  wire [4:0][ CHANNELS-1:0]                 node_in_valid [0:NODES-1];
+  wire [4:0][ CHANNELS-1:0]                 node_in_ready [0:NODES-1];
+  wire [4:0][PCHANNELS-1:0][FLIT_WIDTH-1:0] node_out_flit [0:NODES-1];
+  wire [4:0][PCHANNELS-1:0]                 node_out_last [0:NODES-1];
+  wire [4:0][ CHANNELS-1:0]                 node_out_valid[0:NODES-1];
+  wire [4:0][ CHANNELS-1:0]                 node_out_ready[0:NODES-1];
 
-  wire [4:0][FLIT_WIDTH-1:0]                 phys_in_flit;
-  wire [4:0]                                 phys_in_last;
-  wire [4:0]                                 phys_in_valid;
-  wire [4:0]                                 phys_in_ready;
-  wire [4:0][FLIT_WIDTH-1:0]                 phys_out_flit;
-  wire [4:0]                                 phys_out_last;
-  wire [4:0]                                 phys_out_valid;
-  wire [4:0]                                 phys_out_ready;
+  // Channel-local data and handshake connections to the router.
+  wire [4:0][FLIT_WIDTH-1:0] phys_in_flit;
+  wire [4:0]                 phys_in_last;
+  wire [4:0]                 phys_in_valid;
+  wire [4:0]                 phys_in_ready;
+  wire [4:0][FLIT_WIDTH-1:0] phys_out_flit;
+  wire [4:0]                 phys_out_last;
+  wire [4:0]                 phys_out_valid;
+  wire [4:0]                 phys_out_ready;
 
   //////////////////////////////////////////////////////////////////////////////
   // Functions
   //////////////////////////////////////////////////////////////////////////////
 
   // Get the node number
-  function integer nodenum(input integer x, input integer y);
-    nodenum = x + y * X;
-  endfunction  // nodenum
+  function integer node_num(input integer x,  // Position on the X axis.
+                            input integer y);
+    node_num = x + y * X;
+  endfunction
 
   // Get the node north of position
-  function integer northof(input integer x, input integer y);
-    northof = x + (y + 1) * X;
-  endfunction  // northof
+  function integer north_of(input integer x,  // Position on the X axis.
+                            input integer y);
+    north_of = x + (y + 1) * X;
+  endfunction
 
   // Get the node east of position
-  function integer eastof(input integer x, input integer y);
-    eastof = (x + 1) + y * X;
-  endfunction  // eastof
+  function integer east_of(input integer x,  // Position on the X axis.
+                           input integer y);
+    east_of = (x + 1) + y * X;
+  endfunction
 
   // Get the node south of position
-  function integer southof(input integer x, input integer y);
-    southof = x + (y - 1) * X;
-  endfunction  // southof
+  function integer south_of(input integer x,  // Position on the X axis.
+                            input integer y);
+    south_of = x + (y - 1) * X;
+  endfunction
 
   // Get the node west of position
-  function integer westof(input integer x, input integer y);
-    westof = (x - 1) + y * X;
-  endfunction  // westof
+  function integer west_of(input integer x,  // Position on the X axis.
+                           input integer y);
+    west_of = (x - 1) + y * X;
+  endfunction
 
   // This generates the lookup table for each individual node
-  function [NODES-1:0][4:0] genroutes(input integer x, input integer y);
-    integer yd, xd;
+  function [NODES-1:0][4:0] gen_routes(input integer x,  // Position on the X axis.
+                                       input integer y);
+    // Destination coordinates for constructing the routing table.
+    integer       yd;
+    integer       xd;
     integer       nd;
     reg     [4:0] d;
 
-    genroutes = {NODES{5'b00000}};
+    gen_routes = {NODES{5'b00000}};
 
     for (yd = 0; yd < Y; yd++) begin
-      for (xd = 0; xd < X; xd++) begin : inner_loop
-        nd = nodenum(xd, yd);
+      for (xd = 0; xd < X; xd++) begin : blk_destination_x
+        nd = node_num(xd, yd);
         d  = 5'b00000;
         if ((xd == x) && (yd == y)) begin
           d = DIR_LOCAL;
@@ -170,7 +193,7 @@ module peripheral_noc_mesh2d #(
             d = DIR_EAST;
           end
         end  // else: !if(xd==x)
-        genroutes[nd] = d;
+        gen_routes[nd] = d;
       end
     end
   endfunction
@@ -188,36 +211,36 @@ module peripheral_noc_mesh2d #(
     // Arrays of wires between the routers. Each router has a
     // pair of NoC wires per direction and below those are hooked
     // up.
-    for (y = 0; y < Y; y = y + 1) begin : ydir
-      for (x = 0; x < X; x = x + 1) begin : xdir
-        if (ENABLE_VCHANNELS) begin
-          // Mux inputs to virtual channels
+    for (y = 0; y < Y; y = y + 1) begin : gen_y_coordinate
+      for (x = 0; x < X; x = x + 1) begin : gen_x_coordinate
+        if (ENABLE_VCHANNELS) begin : gen_virtual_channels
           peripheral_noc_vchannel_mux #(
             .FLIT_WIDTH(FLIT_WIDTH),
             .CHANNELS  (CHANNELS)
-          ) noc_vchannel_mux (
+          )  // Arbitrate local injection into one physical link.
+            u_noc_vchannel_mux (
             .clk(clk),
             .rst(rst),
 
-            .in_flit (in_flit[nodenum(x, y)]),
-            .in_last (in_last[nodenum(x, y)]),
-            .in_valid(in_valid[nodenum(x, y)]),
-            .in_ready(in_ready[nodenum(x, y)]),
+            .in_flit (in_flit[node_num(x, y)]),
+            .in_last (in_last[node_num(x, y)]),
+            .in_valid(in_valid[node_num(x, y)]),
+            .in_ready(in_ready[node_num(x, y)]),
 
-            .out_flit (node_in_flit[nodenum(x, y)][LOCAL][0]),
-            .out_last (node_in_last[nodenum(x, y)][LOCAL][0]),
-            .out_valid(node_in_valid[nodenum(x, y)][LOCAL]),
-            .out_ready(node_in_ready[nodenum(x, y)][LOCAL])
+            .out_flit (node_in_flit[node_num(x, y)][LOCAL][0]),
+            .out_last (node_in_last[node_num(x, y)][LOCAL][0]),
+            .out_valid(node_in_valid[node_num(x, y)][LOCAL]),
+            .out_ready(node_in_ready[node_num(x, y)][LOCAL])
           );
 
           // Replicate the flit to all output channels and the
           // rest is just wiring
-          for (c = 0; c < CHANNELS; c = c + 1) begin : flit_demux
-            assign out_flit[nodenum(x, y)][c] = node_out_flit[nodenum(x, y)][LOCAL][0];
-            assign out_last[nodenum(x, y)][c] = node_out_last[nodenum(x, y)][LOCAL][0];
+          for (c = 0; c < CHANNELS; c = c + 1) begin : gen_flit_demux
+            assign out_flit[node_num(x, y)][c] = node_out_flit[node_num(x, y)][LOCAL][0];
+            assign out_last[node_num(x, y)][c] = node_out_last[node_num(x, y)][LOCAL][0];
           end
-          assign out_valid[nodenum(x, y)]             = node_out_valid[nodenum(x, y)][LOCAL];
-          assign node_out_ready[nodenum(x, y)][LOCAL] = out_ready[nodenum(x, y)];
+          assign out_valid[node_num(x, y)]             = node_out_valid[node_num(x, y)][LOCAL];
+          assign node_out_ready[node_num(x, y)][LOCAL] = out_ready[node_num(x, y)];
 
           // Instantiate the router. We call a function to
           // generate the routing table
@@ -229,36 +252,36 @@ module peripheral_noc_mesh2d #(
             .BUFFER_SIZE_IN (BUFFER_SIZE_IN),
             .BUFFER_SIZE_OUT(BUFFER_SIZE_OUT),
             .DESTS          (NODES)
-          ) noc_router (
+          ) u_noc_router (
             .clk(clk),
             .rst(rst),
 
-            .ROUTES(genroutes(x, y)),
+            .routes(gen_routes(x, y)),
 
-            .in_flit (node_in_flit[nodenum(x, y)]),
-            .in_last (node_in_last[nodenum(x, y)]),
-            .in_valid(node_in_valid[nodenum(x, y)]),
-            .in_ready(node_in_ready[nodenum(x, y)]),
+            .in_flit (node_in_flit[node_num(x, y)]),
+            .in_last (node_in_last[node_num(x, y)]),
+            .in_valid(node_in_valid[node_num(x, y)]),
+            .in_ready(node_in_ready[node_num(x, y)]),
 
-            .out_flit (node_out_flit[nodenum(x, y)]),
-            .out_last (node_out_last[nodenum(x, y)]),
-            .out_valid(node_out_valid[nodenum(x, y)]),
-            .out_ready(node_out_ready[nodenum(x, y)])
+            .out_flit (node_out_flit[node_num(x, y)]),
+            .out_last (node_out_last[node_num(x, y)]),
+            .out_valid(node_out_valid[node_num(x, y)]),
+            .out_ready(node_out_ready[node_num(x, y)])
           );
-        end else begin
-          assign out_flit[nodenum(x, y)]              = node_out_flit[nodenum(x, y)][LOCAL];
-          assign out_last[nodenum(x, y)]              = node_out_last[nodenum(x, y)][LOCAL];
-          assign out_valid[nodenum(x, y)]             = node_out_valid[nodenum(x, y)][LOCAL];
+        end else begin : gen_physical_channels
+          assign out_flit[node_num(x, y)]  = node_out_flit[node_num(x, y)][LOCAL];
+          assign out_last[node_num(x, y)]  = node_out_last[node_num(x, y)][LOCAL];
+          assign out_valid[node_num(x, y)] = node_out_valid[node_num(x, y)][LOCAL];
 
-          assign node_out_ready[nodenum(x, y)][LOCAL] = out_ready[nodenum(x, y)];
+          assign node_out_ready[node_num(x, y)][LOCAL] = out_ready[node_num(x, y)];
 
-          assign node_in_flit[nodenum(x, y)][LOCAL]   = in_flit[nodenum(x, y)];
-          assign node_in_last[nodenum(x, y)][LOCAL]   = in_last[nodenum(x, y)];
-          assign node_in_valid[nodenum(x, y)][LOCAL]  = in_valid[nodenum(x, y)];
+          assign node_in_flit[node_num(x, y)][LOCAL]  = in_flit[node_num(x, y)];
+          assign node_in_last[node_num(x, y)][LOCAL]  = in_last[node_num(x, y)];
+          assign node_in_valid[node_num(x, y)][LOCAL] = in_valid[node_num(x, y)];
 
-          assign in_ready[nodenum(x, y)]              = node_in_ready[nodenum(x, y)][LOCAL];
+          assign in_ready[node_num(x, y)] = node_in_ready[node_num(x, y)][LOCAL];
 
-          for (c = 0; c < CHANNELS; c = c + 1) begin
+          for (c = 0; c < CHANNELS; c = c + 1) begin : gen_physical_channel
             // First we just need to re-arrange the wires a bit
             // because the array structure varies a bit here:
             // The directions and channels and differently
@@ -266,18 +289,18 @@ module peripheral_noc_mesh2d #(
             // arrays.
 
             // Re-wire the ports
-            for (p = 0; p < 5; p = p + 1) begin
-              assign phys_in_flit[p]                     = node_in_flit[nodenum(x, y)][p][c];
-              assign phys_in_last[p]                     = node_in_last[nodenum(x, y)][p][c];
-              assign phys_in_valid[p]                    = node_in_valid[nodenum(x, y)][p][c];
+            for (p = 0; p < 5; p = p + 1) begin : gen_physical_port
+              assign phys_in_flit[p]  = node_in_flit[node_num(x, y)][p][c];
+              assign phys_in_last[p]  = node_in_last[node_num(x, y)][p][c];
+              assign phys_in_valid[p] = node_in_valid[node_num(x, y)][p][c];
 
-              assign node_in_ready[nodenum(x, y)][p][c]  = phys_in_ready[p];
+              assign node_in_ready[node_num(x, y)][p][c] = phys_in_ready[p];
 
-              assign node_out_flit[nodenum(x, y)][p][c]  = phys_out_flit[p];
-              assign node_out_last[nodenum(x, y)][p][c]  = phys_out_last[p];
-              assign node_out_valid[nodenum(x, y)][p][c] = phys_out_valid[p];
+              assign node_out_flit[node_num(x, y)][p][c]  = phys_out_flit[p];
+              assign node_out_last[node_num(x, y)][p][c]  = phys_out_last[p];
+              assign node_out_valid[node_num(x, y)][p][c] = phys_out_valid[p];
 
-              assign phys_out_ready[p]                   = node_out_ready[nodenum(x, y)][p][c];
+              assign phys_out_ready[p] = node_out_ready[node_num(x, y)][p][c];
             end
 
             // Instantiate the router. We call a function to
@@ -288,11 +311,11 @@ module peripheral_noc_mesh2d #(
               .INPUTS    (5),
               .OUTPUTS   (5),
               .DESTS     (NODES)
-            ) noc_router (
+            ) u_noc_router (
               .clk(clk),
               .rst(rst),
 
-              .ROUTES(genroutes(x, y)),
+              .routes(gen_routes(x, y)),
 
               .in_flit (phys_in_flit),
               .in_last (phys_in_last),
@@ -310,52 +333,52 @@ module peripheral_noc_mesh2d #(
         // The following are all the connections of the routers
         // in the four directions. If the router is on an outer
         // border, tie off.
-        if (y > 0) begin
-          assign node_in_flit[nodenum(x, y)][SOUTH]   = node_out_flit[southof(x, y)][NORTH];
-          assign node_in_last[nodenum(x, y)][SOUTH]   = node_out_last[southof(x, y)][NORTH];
-          assign node_in_valid[nodenum(x, y)][SOUTH]  = node_out_valid[southof(x, y)][NORTH];
-          assign node_out_ready[nodenum(x, y)][SOUTH] = node_in_ready[southof(x, y)][NORTH];
-        end else begin
-          assign node_in_flit[nodenum(x, y)][SOUTH]   = 'x;
-          assign node_in_last[nodenum(x, y)][SOUTH]   = 'x;
-          assign node_in_valid[nodenum(x, y)][SOUTH]  = 0;
-          assign node_out_ready[nodenum(x, y)][SOUTH] = 0;
+        if (y > 0) begin : gen_south_link
+          assign node_in_flit[node_num(x, y)][SOUTH]   = node_out_flit[south_of(x, y)][NORTH];
+          assign node_in_last[node_num(x, y)][SOUTH]   = node_out_last[south_of(x, y)][NORTH];
+          assign node_in_valid[node_num(x, y)][SOUTH]  = node_out_valid[south_of(x, y)][NORTH];
+          assign node_out_ready[node_num(x, y)][SOUTH] = node_in_ready[south_of(x, y)][NORTH];
+        end else begin : gen_south_link_boundary
+          assign node_in_flit[node_num(x, y)][SOUTH]   = 'x;
+          assign node_in_last[node_num(x, y)][SOUTH]   = 'x;
+          assign node_in_valid[node_num(x, y)][SOUTH]  = 0;
+          assign node_out_ready[node_num(x, y)][SOUTH] = 0;
         end
 
-        if (y < Y - 1) begin
-          assign node_in_flit[nodenum(x, y)][NORTH]   = node_out_flit[northof(x, y)][SOUTH];
-          assign node_in_last[nodenum(x, y)][NORTH]   = node_out_last[northof(x, y)][SOUTH];
-          assign node_in_valid[nodenum(x, y)][NORTH]  = node_out_valid[northof(x, y)][SOUTH];
-          assign node_out_ready[nodenum(x, y)][NORTH] = node_in_ready[northof(x, y)][SOUTH];
-        end else begin
-          assign node_in_flit[nodenum(x, y)][NORTH]   = 'x;
-          assign node_in_last[nodenum(x, y)][NORTH]   = 'x;
-          assign node_in_valid[nodenum(x, y)][NORTH]  = 0;
-          assign node_out_ready[nodenum(x, y)][NORTH] = 0;
+        if (y < Y - 1) begin : gen_north_link
+          assign node_in_flit[node_num(x, y)][NORTH]   = node_out_flit[north_of(x, y)][SOUTH];
+          assign node_in_last[node_num(x, y)][NORTH]   = node_out_last[north_of(x, y)][SOUTH];
+          assign node_in_valid[node_num(x, y)][NORTH]  = node_out_valid[north_of(x, y)][SOUTH];
+          assign node_out_ready[node_num(x, y)][NORTH] = node_in_ready[north_of(x, y)][SOUTH];
+        end else begin : gen_north_link_boundary
+          assign node_in_flit[node_num(x, y)][NORTH]   = 'x;
+          assign node_in_last[node_num(x, y)][NORTH]   = 'x;
+          assign node_in_valid[node_num(x, y)][NORTH]  = 0;
+          assign node_out_ready[node_num(x, y)][NORTH] = 0;
         end
 
-        if (x > 0) begin
-          assign node_in_flit[nodenum(x, y)][WEST]   = node_out_flit[westof(x, y)][EAST];
-          assign node_in_last[nodenum(x, y)][WEST]   = node_out_last[westof(x, y)][EAST];
-          assign node_in_valid[nodenum(x, y)][WEST]  = node_out_valid[westof(x, y)][EAST];
-          assign node_out_ready[nodenum(x, y)][WEST] = node_in_ready[westof(x, y)][EAST];
-        end else begin
-          assign node_in_flit[nodenum(x, y)][WEST]   = 'x;
-          assign node_in_last[nodenum(x, y)][WEST]   = 'x;
-          assign node_in_valid[nodenum(x, y)][WEST]  = 0;
-          assign node_out_ready[nodenum(x, y)][WEST] = 0;
+        if (x > 0) begin : gen_west_link
+          assign node_in_flit[node_num(x, y)][WEST]   = node_out_flit[west_of(x, y)][EAST];
+          assign node_in_last[node_num(x, y)][WEST]   = node_out_last[west_of(x, y)][EAST];
+          assign node_in_valid[node_num(x, y)][WEST]  = node_out_valid[west_of(x, y)][EAST];
+          assign node_out_ready[node_num(x, y)][WEST] = node_in_ready[west_of(x, y)][EAST];
+        end else begin : gen_west_link_boundary
+          assign node_in_flit[node_num(x, y)][WEST]   = 'x;
+          assign node_in_last[node_num(x, y)][WEST]   = 'x;
+          assign node_in_valid[node_num(x, y)][WEST]  = 0;
+          assign node_out_ready[node_num(x, y)][WEST] = 0;
         end
 
-        if (x < X - 1) begin
-          assign node_in_flit[nodenum(x, y)][EAST]   = node_out_flit[eastof(x, y)][WEST];
-          assign node_in_last[nodenum(x, y)][EAST]   = node_out_last[eastof(x, y)][WEST];
-          assign node_in_valid[nodenum(x, y)][EAST]  = node_out_valid[eastof(x, y)][WEST];
-          assign node_out_ready[nodenum(x, y)][EAST] = node_in_ready[eastof(x, y)][WEST];
-        end else begin
-          assign node_in_flit[nodenum(x, y)][EAST]   = 'x;
-          assign node_in_last[nodenum(x, y)][EAST]   = 'x;
-          assign node_in_valid[nodenum(x, y)][EAST]  = 0;
-          assign node_out_ready[nodenum(x, y)][EAST] = 0;
+        if (x < X - 1) begin : gen_east_link
+          assign node_in_flit[node_num(x, y)][EAST]   = node_out_flit[east_of(x, y)][WEST];
+          assign node_in_last[node_num(x, y)][EAST]   = node_out_last[east_of(x, y)][WEST];
+          assign node_in_valid[node_num(x, y)][EAST]  = node_out_valid[east_of(x, y)][WEST];
+          assign node_out_ready[node_num(x, y)][EAST] = node_in_ready[east_of(x, y)][WEST];
+        end else begin : gen_east_link_boundary
+          assign node_in_flit[node_num(x, y)][EAST]   = 'x;
+          assign node_in_last[node_num(x, y)][EAST]   = 'x;
+          assign node_in_valid[node_num(x, y)][EAST]  = 0;
+          assign node_out_ready[node_num(x, y)][EAST] = 0;
         end
       end
     end

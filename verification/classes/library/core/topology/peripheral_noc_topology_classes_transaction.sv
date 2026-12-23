@@ -37,10 +37,13 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Represent the request and its sampled response.
 class peripheral_transaction;
-  peripheral_noc_transaction request;
+  // Expected transaction for the current comparison.
+  peripheral_noc_transaction_t request;
 
-  function new(peripheral_noc_transaction request);
+  // Initialize the transaction with its test resources.
+  function new(input peripheral_noc_transaction_t request  /* Requested transfer. */);
     this.request = request;
   endfunction
 endclass

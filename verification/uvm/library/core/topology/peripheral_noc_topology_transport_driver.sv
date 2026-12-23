@@ -37,9 +37,15 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
-task automatic drive(peripheral_noc_transaction packet, int source_lane, logic [31:0] mask, int sent, int cycle, bit pending);
-  in_valid[source_lane] = sent < packet.length && (pending || cycle % 4 != 2);
+// Drive the selected packet through the transport interface.
+task automatic drive(input peripheral_noc_transaction_t packet,  // Packet under test.
+                     input int source_lane,  // Selected input lane.
+                     input logic [31:0] mask,  // Active lane mask.
+                     input int sent,  // Number of flits accepted.
+                     input int cycle,  // Current transfer cycle.
+                     input bit pending);  // Hold a stalled request valid.
+  in_valid[source_lane]       = sent < packet.length && (pending || cycle % 4 != 2);
   in_flit[32*source_lane+:32] = flit(sent, packet.destination, packet.packet_id);
-  in_last[source_lane] = sent == packet.length-1;
-  out_ready = cycle >= packet.stall ? '1 : ~mask;
+  in_last[source_lane]        = sent == packet.length - 1;
+  out_ready                   = cycle >= packet.stall ? '1 : ~mask;
 endtask

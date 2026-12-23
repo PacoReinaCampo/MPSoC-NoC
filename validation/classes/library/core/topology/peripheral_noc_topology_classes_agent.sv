@@ -37,19 +37,23 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Coordinate the driver and monitor.
 class peripheral_agent;
-  peripheral_driver driver;
+  // Stimulus and observation components.
+  peripheral_driver  driver;
   peripheral_monitor monitor;
 
-  function new(peripheral_virtual_interface vif, peripheral_scoreboard scoreboard);
-    driver = new(vif);
+  // Initialize the agent with its test resources.
+  function new(input peripheral_virtual_interface_t vif,  // Shared test interface.
+               input peripheral_scoreboard scoreboard);  // Checker for observed transfers.
+    driver  = new(vif);
     monitor = new(vif, scoreboard);
   endfunction
 
-  task transfer(peripheral_transaction transaction);
+  // Drive one packet and check completion at its destination.
+  task transfer(input peripheral_transaction transaction  /* Packet descriptor. */);
     monitor.expect_packet(transaction.request);
     driver.drive(transaction);
-    if (monitor.active)
-      $fatal(1, "Class monitor did not complete packet %0d", transaction.request.packet_id);
+    if (monitor.active) $fatal(1, "Class monitor did not complete packet %0d", transaction.request.packet_id);
   endtask
 endclass

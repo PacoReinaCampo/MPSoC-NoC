@@ -38,27 +38,33 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Check completed transactions against expected values.
 class peripheral_scoreboard;
+  // Comparison count, mismatches and reference state.
   int compare_cnt;
   int errors;
-  logic [15:0] golden [0:3];
+  logic [15:0] golden[0:3];
   mailbox #(peripheral_transaction) monitor_to_scoreboard;
 
-  function new(mailbox #(peripheral_transaction) monitor_to_scoreboard);
+  // Initialize the scoreboard with its test resources.
+  function new(input mailbox#(peripheral_transaction) monitor_to_scoreboard  /* Queue of observed transfers. */);
     this.monitor_to_scoreboard = monitor_to_scoreboard;
-    compare_cnt = 0;
-    errors      = 0;
+    compare_cnt                = 0;
+    errors                     = 0;
     for (int i = 0; i < 4; i++) golden[i] = '0;
   endfunction
 
+  // Compare observed transfers as they arrive.
   task run();
+    // Current transfer and its sampled bus values.
     peripheral_transaction tr;
     forever begin
       monitor_to_scoreboard.get(tr);
       begin
-        string msg;
-        bit selected;
-        logic [1:0] idx;
+        // Diagnostic text and address decoding state.
+        string       msg;
+        bit          selected;
+        logic  [1:0] idx;
         selected = (tr.addr[BB_ADDR_WIDTH-1:2] == BB_BASE_ADDR[14:3]);
         idx      = tr.addr[1:0];
         if (tr.is_write) begin
@@ -68,10 +74,11 @@ class peripheral_scoreboard;
             $fatal(1, "%s", msg);
           end
           if (selected) begin
-            if (tr.strb[0]) golden[idx][ 7:0] = tr.wdata[ 7:0];
+            if (tr.strb[0]) golden[idx][7:0] = tr.wdata[7:0];
             if (tr.strb[1]) golden[idx][15:8] = tr.wdata[15:8];
           end
         end else begin
+          // Predicted register read value.
           logic [15:0] exp_val;
           exp_val = selected ? golden[idx] : 16'h0000;
           if (tr.rdata !== exp_val) begin

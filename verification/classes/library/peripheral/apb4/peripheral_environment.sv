@@ -38,28 +38,33 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Connect stimulus and checking components.
 class peripheral_environment;
-  peripheral_agent      agent;
-  peripheral_scoreboard scoreboard;
+  // Agent and checking resources.
+  peripheral_agent                  agent;
+  peripheral_scoreboard             scoreboard;
   mailbox #(peripheral_transaction) monitor_to_scoreboard;
 
-  function new(virtual peripheral_design_if vif);
+  // Initialize the environment with its test resources.
+  function new(input virtual peripheral_design_if vif  /* Shared test interface. */);
     monitor_to_scoreboard = new();
-    agent      = new(vif, monitor_to_scoreboard);
-    scoreboard = new(monitor_to_scoreboard);
+    agent                 = new(vif, monitor_to_scoreboard);
+    scoreboard            = new(monitor_to_scoreboard);
   endfunction
 
+  // Wait for all expected comparisons before checking for failures.
   task run();
+    // Number of comparisons required before termination.
     int expected_total;
     expected_total = agent.generator.total_transactions();
-    fork
+    // Launch the agent and checker concurrently.
+    fork : blk_run_checks
       agent.run();
       scoreboard.run();
     join_none
 
     wait (scoreboard.compare_cnt == expected_total);
-    if (scoreboard.errors != 0)
-      $fatal(1, "Peripheral classes APB4 NoC FAILED (%0d errors)", scoreboard.errors);
+    if (scoreboard.errors != 0) $fatal(1, "Peripheral classes APB4 NoC FAILED (%0d errors)", scoreboard.errors);
     $display("Peripheral classes APB4 NoC PASS (%0d transactions)", scoreboard.compare_cnt);
     $finish;
   endtask

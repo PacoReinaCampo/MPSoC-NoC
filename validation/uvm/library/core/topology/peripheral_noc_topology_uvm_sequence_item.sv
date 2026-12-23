@@ -37,16 +37,19 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Carry transaction data between the sequencer and driver.
 class peripheral_uvm_sequence_item extends uvm_sequence_item;
   `uvm_object_utils(peripheral_uvm_sequence_item)
 
-  peripheral_noc_transaction request;
+  // Expected transaction for the current comparison.
+  peripheral_noc_transaction_t request;
   int index;
   int sent;
   logic [31:0] data;
   logic last;
 
-  function new(string name = "peripheral_uvm_sequence_item");
+  // Initialize the UVM object identity.
+  function new(input string name = "peripheral_uvm_sequence_item"  /* UVM instance name. */);
     super.new(name);
   endfunction
 endclass

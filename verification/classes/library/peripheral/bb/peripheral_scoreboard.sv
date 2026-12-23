@@ -38,25 +38,29 @@
 // Author(s):
 //   Paco Reina Campo <pacoreinacampo@queenfield.tech>
 
+// Check completed transactions against expected values.
 class peripheral_scoreboard;
+  // Tile address range for register access.
   localparam logic [31:0] BASE_ADDR = 32'h0000_0180;
-  localparam int          NODES     = 4;
+  localparam int NODES = 4;
 
-  int          compare_cnt;
-  int          errors;
-  logic [31:0] tx_data   [0:NODES-1];
-  logic [31:0] tx_dest   [0:NODES-1];
-  logic        irq_en    [0:NODES-1];
-  logic        rx_valid  [0:NODES-1];
-  logic [31:0] rx_source [0:NODES-1];
-  logic [31:0] rx_data   [0:NODES-1];
-  logic [15:0] rx_high   [0:NODES-1];
-  mailbox #(peripheral_transaction) monitor_to_scoreboard;
+  // Comparison count, mismatches and reference state.
+  int                                      compare_cnt;
+  int                                      errors;
+  logic                             [31:0] tx_data               [0:NODES-1];
+  logic                             [31:0] tx_dest               [0:NODES-1];
+  logic                                    irq_en                [0:NODES-1];
+  logic                                    rx_valid              [0:NODES-1];
+  logic                             [31:0] rx_source             [0:NODES-1];
+  logic                             [31:0] rx_data               [0:NODES-1];
+  logic                             [15:0] rx_high               [0:NODES-1];
+  mailbox #(peripheral_transaction)        monitor_to_scoreboard;
 
-  function new(mailbox #(peripheral_transaction) monitor_to_scoreboard);
+  // Initialize the scoreboard with its test resources.
+  function new(input mailbox#(peripheral_transaction) monitor_to_scoreboard  /* Queue of observed transfers. */);
     this.monitor_to_scoreboard = monitor_to_scoreboard;
-    compare_cnt = 0;
-    errors      = 0;
+    compare_cnt                = 0;
+    errors                     = 0;
     for (int i = 0; i < NODES; i++) begin
       tx_data[i]   = 32'h0;
       tx_dest[i]   = 32'h0;
@@ -68,17 +72,22 @@ class peripheral_scoreboard;
     end
   endfunction
 
+  // Combine pending receive events from tiles with interrupts enabled.
   function bit calc_irq();
+    // Accumulate the enabled interrupt sources.
     bit res = 1'b0;
     for (int i = 0; i < NODES; i++) res |= (rx_valid[i] & irq_en[i]);
     return res;
   endfunction
 
+  // Compare observed transfers as they arrive.
   task run();
+    // Current transfer and its sampled bus values.
     peripheral_transaction tr;
     forever begin
       monitor_to_scoreboard.get(tr);
       begin
+        // Decode the tile and register before predicting the response.
         logic [31:0] rel;
         bit          in_win;
         int          tile;
@@ -100,50 +109,51 @@ class peripheral_scoreboard;
           end
         end else if (tr.is_write) begin
           case (reg_id)
-            3'd0: begin // REG_TX_DATA
+            3'd0: begin  // REG_TX_DATA
               if (!hi_half) begin
-                if (tr.strb[0]) tx_data[tile][ 7: 0] = tr.wdata[ 7: 0];
-                if (tr.strb[1]) tx_data[tile][15: 8] = tr.wdata[15: 8];
+                if (tr.strb[0]) tx_data[tile][7:0] = tr.wdata[7:0];
+                if (tr.strb[1]) tx_data[tile][15:8] = tr.wdata[15:8];
               end else begin
-                if (tr.strb[0]) tx_data[tile][23:16] = tr.wdata[ 7: 0];
-                if (tr.strb[1]) tx_data[tile][31:24] = tr.wdata[15: 8];
+                if (tr.strb[0]) tx_data[tile][23:16] = tr.wdata[7:0];
+                if (tr.strb[1]) tx_data[tile][31:24] = tr.wdata[15:8];
               end
             end
-            3'd1: begin // REG_TX_DEST
+            3'd1: begin  // REG_TX_DEST
               if (!hi_half && tr.strb[0] && (tr.wdata[7:0] < NODES)) begin
                 tx_dest[tile] = {24'h0, tr.wdata[7:0]};
               end
             end
-            3'd2: begin // REG_COMMAND
+            3'd2: begin  // REG_COMMAND
               if (!hi_half && tr.strb[0] && tr.wdata[0]) begin
+                // Destination selected by the transmit register.
                 int dst = int'(tx_dest[tile]);
                 rx_valid[dst]  = 1'b1;
                 rx_source[dst] = tile[31:0];
                 rx_data[dst]   = tx_data[tile];
               end
             end
-            3'd6: begin // REG_IRQ_ENABLE
+            3'd6: begin  // REG_IRQ_ENABLE
               if (!hi_half && tr.strb[0]) irq_en[tile] = tr.wdata[0];
             end
             default: ;
           endcase
         end else begin
           case (reg_id)
-            3'd0: full_word = tx_data[tile];
-            3'd1: full_word = tx_dest[tile];
+            3'd0:    full_word = tx_data[tile];
+            3'd1:    full_word = tx_dest[tile];
             3'd3: begin
               if (!hi_half) begin
-                full_word     = rx_data[tile];
-                rx_high[tile] = rx_data[tile][31:16];
+                full_word      = rx_data[tile];
+                rx_high[tile]  = rx_data[tile][31:16];
                 rx_valid[tile] = 1'b0;
               end else begin
                 full_word = {rx_high[tile], 16'h0};
               end
             end
-            3'd4: full_word = rx_source[tile];
-            3'd5: full_word = {30'h0, rx_valid[tile], 1'b1};
-            3'd6: full_word = {31'h0, irq_en[tile]};
-            3'd7: full_word = {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
+            3'd4:    full_word = rx_source[tile];
+            3'd5:    full_word = {30'h0, rx_valid[tile], 1'b1};
+            3'd6:    full_word = {31'h0, irq_en[tile]};
+            3'd7:    full_word = {4'd0, 4'd0, 8'd2, 8'd2, tile[7:0]};
             default: full_word = 32'h0;
           endcase
           exp_r16 = hi_half ? full_word[31:16] : full_word[15:0];
